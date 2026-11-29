@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.5.0
+
+Linux distributions other than Ubuntu (#15). Until now capsule had only ever been run on Ubuntu.
+
+### Tested on
+
+Every suite, as root and without root, on x86-64 virtual machines:
+
+| Distribution | Kernel | systemd | Security module |
+|---|---|---|---|
+| Debian 12 | 6.1 | 252 | AppArmor |
+| Ubuntu 22.04 | 5.15 | 249 | AppArmor |
+| Ubuntu 24.04 | 6.8 | 255 | AppArmor |
+| Ubuntu 26.04 | 7.0 | 259 | AppArmor |
+| Rocky Linux 9.9 | 5.14 | 252 | SELinux, enforcing |
+| Fedora 43 | 6.17 | 258 | SELinux, enforcing |
+| openSUSE Leap 15.6 | 6.4 | 254 | AppArmor |
+
+Also on Ubuntu 25.04 on arm64, as before. On Alpine 3.23 (kernel 6.18, OpenRC, musl), as root: the smoke, mesh, cell, scale, latency, end-to-end and guide suites.
+
+### Added
+
+- **Encryption on the RHEL family.** Its kernels list ext4 encryption and then refuse the key, so encrypted volumes and the encrypted store failed there. Capsule now tries ext4's own encryption on a scrap filesystem and, where it does not work, encrypts the whole volume with dm-crypt (AES-256-XTS, through `cryptsetup`, the key passed over a pipe). An image carries a header that says which way it was made.
+- **An OpenRC service script** (`dist/openrc/capsule`), installed on hosts with OpenRC, reading the same `/etc/capsule/apps/<name>.env` as the systemd unit.
+- The install guide lists the supported distributions and the packages each needs.
+
+### Fixed
+
+- **`sudo capsule` was "command not found" on Rocky and openSUSE**, where sudo does not look in `/usr/local/bin`. The installer adds a link in `/usr/bin` on such hosts.
+- **Without root on openSUSE, capsules got no CPU or memory limits and no dedicated cores**: its own systemd settings, read after capsule's, took the controllers away again. The setting is now named to be read last (`90-capsule.conf`).
+- **`mkfs.ext4` and `cryptsetup` were not found** where root's PATH has no `sbin` (Debian after `su`).
+- The helper may now use the kernel's crypto socket, which `cryptsetup` needs.
+- Test scripts assumed Debian's name for `::1`, GNU `sed`, a busybox with every command built in, and systemd for the service tests.
+
+### Known issues and limits
+
+- **Alpine and other hosts without systemd: as root only.** Running without root, the helper, `run` orders and the tissue rely on systemd and do not work there (#16).
+- **Debian needs `dbus-user-session`** for orders obeyed without root from a user's own shell; the installed timer does not need it.
+- **The tests need Debian's build of busybox.** Fedora's package fails its own signature check, openSUSE's cannot look up names, and the RHEL family's lacks commands. Capsule itself needs no busybox.
+- **Not tested:** arm64 on distributions other than Ubuntu, RHEL itself (Rocky stands in for it), Arch, and anything older than the kernels listed.
+- A volume encrypted on one kind of kernel opens on the other only if that kernel supports the way it was made: an ext4-encrypted volume moved to a RHEL-family host will not open there.
+- Limits carried over from 0.4.0 still apply.
+
 ## 0.4.0
 
 The latency profile on real hardware (#9): measured, run with a kernel-bypass stack, and no longer root only.

@@ -202,7 +202,10 @@ sudo systemctl enable --now capsule@notes
 ```
 
 systemd now starts it at boot and restarts it if it fails.
-`sudo systemctl stop capsule@notes` stops it cleanly. To update, copy the new
+`sudo systemctl stop capsule@notes` stops it cleanly. On a host with OpenRC
+in place of systemd, the same two files are used and the service is a link:
+`ln -s capsule /etc/init.d/capsule.notes`, then `rc-update add capsule.notes
+default` and `rc-service capsule.notes start`. To update, copy the new
 sealed folder over the old one and restart the service.
 
 ## 6. Conditions before it runs
@@ -843,7 +846,7 @@ newer the AppArmor profile that `install.sh` installs. Keys in
 ```
 
 - `size` is a hard cap; it only takes disk space as it fills. It needs `mkfs.ext4` (package `e2fsprogs`) on the host.
-- `encrypt` encrypts file contents and names on disk.
+- `encrypt` encrypts file contents and names on disk. On the RHEL family, whose kernels cannot do that in ext4, the whole volume is encrypted with dm-crypt instead, which needs the `cryptsetup` package. Capsule chooses when it makes the volume, and a volume stays as it was made.
 
 **Snapshots.**
 

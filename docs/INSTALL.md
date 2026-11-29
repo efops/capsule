@@ -17,9 +17,19 @@ capsule version
 
 ## 1. What the host needs
 
-Capsule runs programs on Linux. It is tested on Ubuntu 24.04 (kernel 6.8,
-x86-64) and Ubuntu 25.04 (kernel 6.14, arm64). Other distributions with the
-same kernel features should work but have not been tested.
+Capsule runs programs on Linux. Every test suite is run on each of these:
+
+| Distribution | Kernel | Notes |
+|---|---|---|
+| Ubuntu 22.04, 24.04, 25.04, 26.04 | 5.15 to 7.0 | x86-64 and arm64 |
+| Debian 12 | 6.1 | For orders without root, also install `dbus-user-session` |
+| Rocky Linux 9 (and so the RHEL 9 family) | 5.14 | SELinux enforcing. Encryption uses dm-crypt and needs the `cryptsetup` package |
+| Fedora 43 | 6.17 | SELinux enforcing |
+| openSUSE Leap 15.6 | 6.4 | |
+| Alpine 3.23 | 6.18 | No systemd, so as root only and with fewer features: see below |
+
+Other distributions with the same kernel features should work but have not
+been tested.
 
 **Required**
 
@@ -27,7 +37,32 @@ same kernel features should work but have not been tested.
 |---|---|---|
 | Linux kernel 5.11 or newer | `uname -r` | `5.11` or higher |
 | cgroup v2 | `stat -fc %T /sys/fs/cgroup` | `cgroup2fs` |
-| systemd | `systemctl --version` | any recent version |
+| systemd, for everything; or OpenRC, for running capsules as root | `systemctl --version` | any recent version |
+
+**The packages, by distribution.** These cover every feature and the test
+scripts:
+
+| Distribution | Install |
+|---|---|
+| Ubuntu, Debian | `sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl busybox-static` |
+| Rocky, Alma, RHEL | `sudo dnf install -y epel-release && sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl` |
+| Fedora | `sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl` |
+| openSUSE | `sudo zypper install -y shadow wireguard-tools cryptsetup e2fsprogs nftables curl` |
+| Alpine | `doas apk add shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux curl` |
+
+**Without systemd (Alpine and other OpenRC hosts).** Mount cgroup v2 first:
+set `rc_cgroup_mode="unified"` in `/etc/rc.conf`, then `rc-update add cgroups
+boot && rc-service cgroups start`. As root, capsules run with every sandbox,
+policy, volume, mesh, cell, scaling and latency feature, and as a service
+through the installed OpenRC script:
+
+```sh
+ln -s capsule /etc/init.d/capsule.notes
+rc-update add capsule.notes default && rc-service capsule.notes start
+```
+
+Not available there, because each relies on systemd: running without root,
+the helper, `run` orders, and the tissue.
 
 If `stat` prints `tmpfs`, the host is on the older cgroup v1 layout and
 capsule will not run there.
@@ -37,10 +72,11 @@ capsule will not run there.
 | Feature | Needs | Check or install |
 |---|---|---|
 | Mesh networking | WireGuard and nftables in the kernel; root | `sudo modprobe wireguard && sudo modprobe nf_tables` |
-| Volumes with a `size` or `encrypt` | `mkfs.ext4`; root | `sudo apt-get install -y e2fsprogs` (usually present) |
+| Volumes with a `size` or `encrypt` | `mkfs.ext4`; root or the helper | The `e2fsprogs` package (usually present) |
+| Encryption on a kernel whose ext4 cannot encrypt (the RHEL family) | `cryptsetup` | The `cryptsetup` package. Capsule finds out by trying, and chooses by itself |
 | `timelock`, `fetch` from a bucket, URL bases in a build | Outbound HTTPS | |
 | Running without root on Ubuntu 24.04 or newer | The AppArmor profile | Installed by `install.sh` |
-| The examples and the test scripts | `curl`, `busybox` | `sudo apt-get install -y curl busybox-static` |
+| The examples and the test scripts | `curl`, and a static `busybox` | `sudo apt-get install -y curl busybox-static`. The tests are written against Debian's build of busybox; other distributions' builds differ in which commands they include and in how they look up names, so copy Debian's `/usr/bin/busybox` to the host for them |
 
 **Open ports.** Capsule itself listens on nothing. If you use the mesh
 between hosts, allow the UDP port you pass to `run -listen` through your
@@ -91,8 +127,10 @@ What it does:
 | Installs the service template | `/etc/systemd/system/capsule@.service` |
 | Installs the orders timer, not enabled | `capsule-orders.timer` and `.service`, for the system and for users |
 | Creates the `capsule` group and turns on the helper's socket | `/run/capsule-helper.sock`, open to that group only |
-| Hands users the `cpu` and `cpuset` controllers, from their next login | `/etc/systemd/system/user@.service.d/10-capsule.conf` |
+| Hands users the `cpu` and `cpuset` controllers, from their next login | `/etc/systemd/system/user@.service.d/90-capsule.conf` |
 | On hosts with AppArmor 4 (Ubuntu 24.04 and later), installs and loads the profile | `/etc/apparmor.d/capsule` |
+| Where `sudo` does not look in `/usr/local/bin` (RHEL family, openSUSE), adds a link so `sudo capsule` works | `/usr/bin/capsule` |
+| On hosts with OpenRC, installs the service script in place of the systemd units | `/etc/init.d/capsule` |
 
 It changes nothing else and is safe to run again. The only thing it turns on
 is the helper's socket, which does nothing until a member of the `capsule`
@@ -104,7 +142,7 @@ same script.
 ## 4. Check it works
 
 ```sh
-capsule version                    # capsule 0.4.0
+capsule version                    # capsule 0.5.0
 sudo capsule host                  # prints this host's id and signing key id
 ```
 

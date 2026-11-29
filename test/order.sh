@@ -47,7 +47,7 @@ hosthex() { ls ledger/orders | head -1; }
 
 mkdir -p web/rootfs/bin
 cp "$BUSYBOX" web/rootfs/bin/busybox
-for a in sh echo sleep cat grep touch hostname; do ln -sf busybox web/rootfs/bin/$a; done
+for a in sh echo sleep cat grep touch hostname tr; do ln -sf busybox web/rootfs/bin/$a; done
 cat > web/capsule.json <<JSON
 {"name":"web","command":["/bin/sleep","600"],"env":{"COLOUR":"green"},"limits":{"memory":"64M","pids":64}}
 JSON
