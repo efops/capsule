@@ -47,7 +47,8 @@ for name in $NAMES; do
 JSON
   "$CAPSULE" seal -key dev.key "$name" >/dev/null
   # Restarted whenever it ends, as a service would be, until the farm's time is up.
-  ( while [ "$(date +%s)" -lt "$END" ]; do "$CAPSULE" run -trust "$DIR/dev.pub" "$name" >> "$name.log" 2>&1; sleep 1; done ) &
+  # `|| true`: a capsule that ends with an error is the point of some incidents, not a reason to stop.
+  ( while [ "$(date +%s)" -lt "$END" ]; do "$CAPSULE" run -trust "$DIR/dev.pub" "$name" >> "$name.log" 2>&1 || true; sleep 1; done ) &
 done
 while [ "$(date +%s)" -lt "$END" ]; do sleep 20; done
 for id in $("$CAPSULE" ps | grep -E '^(web|batch|cache|db|idle)[12]-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
