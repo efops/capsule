@@ -49,6 +49,7 @@ const usage = `usage:
         [-instance <label>]                  a replica with its own volumes and mesh identity
         mesh: [-listen <udp port>] [-advertise <ip>] [-peers <dir>]
     capsule ps                               list running capsules
+    capsule metrics [-since 1h] [name...]    how capsules have done, and what is unusual
     capsule kill <id>                        kill every process in a capsule
     capsule resize [-memory 512M] [-cpus 2] [-pids 256] <id>
                                              change a running capsule's limits
@@ -131,6 +132,8 @@ func main() {
 		err = cmdRun(args)
 	case "ps":
 		err = cmdPs()
+	case "metrics":
+		err = cmdMetrics(args)
 	case "kill":
 		err = cmdKill(args)
 	case "resize":

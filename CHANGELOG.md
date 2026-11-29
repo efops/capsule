@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0
+
+Telemetry (#20): capsule now records what each capsule does over time and says when it departs from its own past. It is the first step towards an assistant that watches a fleet; this release is the part that needs no model.
+
+### Added
+
+- **Telemetry.** Each capsule's supervisor writes a line every ten seconds: cores in use, throttling, memory, kills for memory, processes, pressure (time spent waiting for a CPU, memory or a disk) and disk bytes, with a line at start and at exit. No collector, no daemon: plain files under the data folder, readable by their owner only, kept a week.
+- **`capsule metrics`** sums a period up per capsule and notes what is out of the ordinary. Kills for memory, heavy throttling, memory near its limit, repeated failures and a steady climb towards the memory limit (with the time left) are noted whatever came before. CPU, memory, processes and pressure are compared with the capsule's own past by median, so only a departure from its usual is reported. `-json` gives the figures and a code for each note.
+- **A `metrics` order** returns the same from a host.
+- **`/etc/capsule/telemetry`** sets the interval (`every`, 1s to 10m) and how long lines are kept (`keep`), or turns recording `off`.
+- `test/telemetry.sh`.
+
+### Known issues and limits
+
+- **A comparison, not a diagnosis.** The notes say what changed, not why. Nothing here is learned: the threshold (six robust standard deviations) and the 30 earlier measurements a comparison needs are fixed.
+- **Per capsule only.** The host itself (its load, its disks, its ledger) is not recorded, and nothing compares one host with another.
+- **No network figures**, and nothing from inside the program: capsule sees the capsule's cgroup, not what the program is doing.
+- **Not yet in `capsule tissue status`.** Each host's telemetry is read on that host or by an order.
+- **A capsule that lives under a second** may leave only its start and exit lines.
+- Each running capsule's supervisor wakes once per interval to read a handful of small files. The cost was not measured separately.
+- Limits carried over from 0.5.0 still apply.
+
 ## 0.5.0
 
 Linux distributions other than Ubuntu (#15). Until now capsule had only ever been run on Ubuntu.

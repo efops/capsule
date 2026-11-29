@@ -466,6 +466,7 @@ func cmdRun(args []string) error {
 	// start the capsule is garbage now: hand that memory back to the system.
 	debug.SetGCPercent(20)
 	debug.FreeOSMemory()
+	telemetry := startTelemetry(cg, m.Name, id)
 
 	err = cmd.Wait()
 	code := 0
@@ -476,8 +477,10 @@ func cmdRun(args []string) error {
 			code = 128 + int(ws.Signal())
 		}
 	} else if err != nil {
+		telemetry.finish(-1)
 		return err
 	}
+	telemetry.finish(code)
 
 	finished := entry
 	finished.Event, finished.Detail, finished.Exit = "exit", id, &code

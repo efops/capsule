@@ -546,6 +546,7 @@ machines has not been measured.
 capsule ps                          # running capsules, with usage and limits
 capsule kill <id>
 capsule resize -memory 1G -cpus 2 <id>
+capsule metrics                     # how each capsule has done, and what is out of the ordinary
 capsule log                         # every run, exit and refusal; verifies the chain
 capsule prune                       # delete stored rootfs copies nothing uses
 ```
@@ -616,6 +617,25 @@ whole history across files.
 **Log forwarding.** Put a URL in `/etc/capsule/log-forward` and every log entry
 is posted there before the run starts; if the collector cannot be reached, the
 run is refused. `capsule log -file <copy>` verifies a copy anywhere.
+
+### Telemetry
+
+Each capsule's supervisor writes a line every ten seconds for as long as the
+capsule runs: cores in use, time held back by the CPU limit, memory, kills
+for memory, processes, time spent waiting for a CPU, memory or a disk, and
+bytes read and written. There is no collector and nothing listens; the lines
+are files under `/var/lib/capsule/telemetry/`, kept for a week and then
+removed. `/etc/capsule/telemetry` changes the pace (`every 10s`, `keep 7d`)
+or turns it `off`.
+
+`capsule metrics` reads them back and says what is out of the ordinary, in
+two ways. Some things are wrong whatever came before: a kill for memory, a
+CPU limit that holds the capsule back, memory near or climbing steadily
+towards its limit, repeated failures. The rest is judged against the
+capsule's own past, by median and median absolute deviation, so a program
+that has always been busy is not reported for being busy. This is
+arithmetic, not a model, and it runs on any host. A `metrics` order returns
+the same from a host you are not logged in to.
 
 ## Files
 

@@ -31,6 +31,8 @@ test: ## unit tests, then every suite against the installed binary; needs Linux,
 	sh test/tissue.sh $(PREFIX)/bin/capsule
 	sudo sh test/takeover.sh $(PREFIX)/bin/capsule
 	sh test/takeover.sh $(PREFIX)/bin/capsule
+	sudo sh test/telemetry.sh $(PREFIX)/bin/capsule
+	sh test/telemetry.sh $(PREFIX)/bin/capsule
 	sudo sh test/latency.sh $(PREFIX)/bin/capsule
 	sg capsule -c "sh test/latency.sh $(PREFIX)/bin/capsule"
 	sudo sh test/e2e.sh $(PREFIX)/bin/capsule

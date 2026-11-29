@@ -74,6 +74,9 @@ echo "$out" | grep -q 'started web-' && host ps | grep -q '^web-' && pass "run o
 out=$(ask run web)
 echo "$out" | grep -q 'already running' && [ "$(host ps | grep -c '^web-')" = 1 ] && pass "a second run order starts nothing more" || fail "second run: $out"
 
+out=$(ask metrics web)
+echo "$out" | grep -q 'MEM MAX' && echo "$out" | grep -q '^web ' && pass "metrics order returned how the capsule has done" || fail "metrics: $out"
+
 out=$(ask resize web memory=32M)
 echo "$out" | grep -q 'resized 1' && host ps | grep '^web-' | grep -q '32.0M' && pass "resize order changed the limit" || fail "resize: $out $(host ps)"
 

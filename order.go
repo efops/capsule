@@ -37,13 +37,14 @@ const (
 
 // orderActions lists every action there is, with how it is written.
 var orderActions = map[string]string{
-	"fetch":  "fetch <name>                      install the current release of a capsule",
-	"run":    "run <name>                        start a capsule and keep it running",
-	"stop":   "stop <name>                       stop a capsule",
-	"resize": "resize <name> [memory=512M] [cpus=2] [pids=256]",
-	"revoke": "revoke <seal id>                  never run this seal on the host again",
-	"ps":     "ps                                list what is running",
-	"log":    "log [lines]                       the end of the host's signed record",
+	"fetch":   "fetch <name>                      install the current release of a capsule",
+	"run":     "run <name>                        start a capsule and keep it running",
+	"stop":    "stop <name>                       stop a capsule",
+	"resize":  "resize <name> [memory=512M] [cpus=2] [pids=256]",
+	"revoke":  "revoke <seal id>                  never run this seal on the host again",
+	"ps":      "ps                                list what is running",
+	"log":     "log [lines]                       the end of the host's signed record",
+	"metrics": "metrics <name> [since=1h]          how a capsule has done, and what is unusual about it",
 	"exec": "exec <name> [instance=<label>] [timeout=30s] -- <command>...\n" +
 		"                                         run a command inside a running capsule",
 }
@@ -129,7 +130,7 @@ func (o order) validate() error {
 	}
 	bad := func() error { return errors.New("usage: " + strings.Join(strings.Fields(usage), " ")) }
 	allowed := map[string][]string{
-		"resize": {"memory", "cpus", "pids"}, "revoke": {"seal"}, "log": {"lines"}, "exec": {"instance", "timeout"},
+		"resize": {"memory", "cpus", "pids"}, "revoke": {"seal"}, "log": {"lines"}, "exec": {"instance", "timeout"}, "metrics": {"since"},
 	}[o.Action]
 	for k := range o.Params {
 		if !slices.Contains(allowed, k) {
@@ -154,6 +155,12 @@ func (o order) validate() error {
 	case "revoke":
 		if !sealIDRE.MatchString(o.Params["seal"]) {
 			return bad()
+		}
+	case "metrics":
+		if v, set := o.Params["since"]; set {
+			if d, err := parseSpan(v); err != nil || d <= 0 || d > 366*24*time.Hour {
+				return errors.New("metrics: since wants a length of time, such as 30m, 6h or 2d")
+			}
 		}
 	case "log":
 		if v, set := o.Params["lines"]; set {

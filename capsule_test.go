@@ -1061,7 +1061,7 @@ func TestCardKem(t *testing.T) {
 
 func TestOrderParse(t *testing.T) {
 	good := [][]string{
-		{"ps"}, {"log"}, {"log", "50"}, {"fetch", "web"}, {"run", "web"}, {"stop", "web"},
+		{"ps"}, {"log"}, {"log", "50"}, {"metrics", "web"}, {"metrics", "web", "since=6h"}, {"fetch", "web"}, {"run", "web"}, {"stop", "web"},
 		{"resize", "web", "memory=512M", "cpus=1.5"}, {"exec", "web", "instance=a", "--", "ls", "-l", "x=y"},
 		{"revoke", "sha256:" + strings.Repeat("ab", 32)},
 	}

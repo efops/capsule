@@ -30,7 +30,7 @@ for the manifest's fields, see section 13 there.
 | [`build`](#build) | [`kill`](#kill) | [`delegate`](#delegate) |
 | [`seal`](#seal) | [`resize`](#resize) | [`card`](#card) |
 | [`verify`](#verify) | [`volumes`](#volumes) | [`identity`](#identity) |
-| [`inspect`](#inspect) | [`log`](#log) | [`ledger check`](#ledger-check) |
+| [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics) | [`ledger check`](#ledger-check) |
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
 | [`render`](#render) | [`version`](#version) | [`witness`](#witness) |
@@ -234,6 +234,47 @@ capsule ps
 
 Lists this user's running capsules: id, process count, memory in use, memory
 limit and CPU limit. Use `sudo capsule ps` for capsules started with `sudo`.
+
+### metrics
+
+```
+capsule metrics [-since 1h] [-json] [name...]
+```
+
+Shows how capsules have done over the last hour (or `-since 30m`, `6h`,
+`2d`), from the telemetry their supervisors wrote, and what is out of the
+ordinary. With no name, every capsule this user has telemetry for.
+
+| Column | Meaning |
+|---|---|
+| `SAMPLES` | Measurements in the period |
+| `CPU AVG`, `CPU MAX` | Cores in use |
+| `MEM AVG`, `MEM MAX` | Memory in use |
+| `THROT` | Share of the time it was held back by its CPU limit |
+| `OOM` | Times the kernel killed it for memory |
+| `EXITS` | Times it ended |
+
+Below the table come the notes. Some are wrong whatever came before: killed
+for memory, held back by the CPU limit a fifth of the time or more, memory
+within a tenth of its limit, three or more failed runs, memory climbing in a
+straight line towards the limit (with the time left). The others compare the
+period with everything kept from before it, by median: CPU, memory,
+processes, and time spent waiting for a CPU, memory or a disk, when far from
+the capsule's own usual. A capsule needs 30 earlier measurements before it is
+compared. `-json` prints the figures and the notes, each with a code, for a
+program to read.
+
+The host sets the pace in `/etc/capsule/telemetry` (for a user without
+root, `~/.config/capsule/telemetry`):
+
+```
+every 10s     # how often a line is written, 1s to 10m
+keep 7d       # how long lines are kept
+off           # record nothing
+```
+
+Lines are in `/var/lib/capsule/telemetry/<name>/<day>.jsonl`, readable by
+their owner only. Use `sudo capsule metrics` for capsules started with `sudo`.
 
 ### kill
 
@@ -515,6 +556,7 @@ Works on any machine that has the `ledger` setting, macOS included.
 | `revoke <seal id>` | Never runs that seal again |
 | `ps` | Lists running capsules |
 | `log [lines]` | The end of the host's signed record (default 20, at most 1000) |
+| `metrics <name> [since=1h]` | How a capsule has done and what is unusual about it, as `capsule metrics` prints it |
 | `exec <name> [instance=<label>] [timeout=30s] -- <command>...` | Runs a command inside a running capsule |
 
 | Option | Meaning |
