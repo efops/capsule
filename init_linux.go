@@ -65,7 +65,14 @@ func initCapsule() error {
 		// The program has no capabilities, so this limit is what lets it pin its memory.
 		unlimited := unix.Rlimit{Cur: unix.RLIM_INFINITY, Max: unix.RLIM_INFINITY}
 		if err := unix.Setrlimit(unix.RLIMIT_MEMLOCK, &unlimited); err != nil {
-			return fmt.Errorf("latency: memory_lock needs root: %w", err)
+			return fmt.Errorf("latency: memory_lock: %w", err)
+		}
+	}
+	if m.Latency != nil && m.Latency.Realtime {
+		// Likewise: with this limit the program may choose a real-time priority for its threads.
+		highest := unix.Rlimit{Cur: 99, Max: 99}
+		if err := unix.Setrlimit(unix.RLIMIT_RTPRIO, &highest); err != nil {
+			return fmt.Errorf("latency: realtime: %w", err)
 		}
 	}
 	if err := dropPrivileges(m.Syscalls, m.socketsOnly()); err != nil {
@@ -237,6 +244,35 @@ func buildRoot(spec initSpec) error {
 			return err
 		}
 	}
+	// Shared memory between the capsule's own processes. What is put here
+	// counts against the capsule's memory limit like any other memory.
+	if err := os.Mkdir(dev+"/shm", 0o1777); err != nil {
+		return err
+	}
+	if err := mount("tmpfs", dev+"/shm", "tmpfs", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, "mode=1777"); err != nil {
+		return err
+	}
+	if spec.Manifest.Latency != nil {
+		// Programs of this kind lay themselves out by the machine: which
+		// cores share a memory node, where a network card sits. They read
+		// that in /sys, so they get it, read-only.
+		sys, err := at("sys")
+		if err != nil {
+			return err
+		}
+		const flags = unix.MS_NOSUID | unix.MS_NODEV | unix.MS_NOEXEC
+		err = mount("sysfs", sys, "sysfs", flags, "")
+		if err == nil {
+			if sys, err = at("sys"); err == nil { // the mount itself, not the directory beneath it
+				err = mount("", sys, "", unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|flags, "")
+			}
+		} else if errors.Is(err, unix.EPERM) && spec.Manifest.Network == "host" {
+			err = nil // without root the kernel refuses this to a capsule that shares the host's network; such a capsule goes without
+		}
+		if err != nil {
+			return fmt.Errorf("latency: /sys: %w", err)
+		}
+	}
 	if l := spec.Manifest.Latency; l != nil {
 		for _, d := range l.Devices {
 			// The device file itself, as the host has it: same device, same permissions.
@@ -260,8 +296,12 @@ func buildRoot(spec initSpec) error {
 		if err := os.Mkdir(dev+"/hugepages", 0o755); err != nil {
 			return err
 		}
-		if err := mount("hugetlbfs", dev+"/hugepages", "hugetlbfs", unix.MS_NOSUID|unix.MS_NODEV, ""); err != nil {
-			return fmt.Errorf("latency: hugepages (needs root, and huge pages set aside on the host): %w", err)
+		if spec.Hugepages != "" {
+			if err := mount(spec.Hugepages, dev+"/hugepages", "", unix.MS_BIND, ""); err != nil {
+				return fmt.Errorf("latency: hugepages: %w", err)
+			}
+		} else if err := mount("hugetlbfs", dev+"/hugepages", "hugetlbfs", unix.MS_NOSUID|unix.MS_NODEV, ""); err != nil {
+			return fmt.Errorf("latency: hugepages (are huge pages set aside on the host?): %w", err)
 		}
 	}
 	tmp, err := at("tmp")

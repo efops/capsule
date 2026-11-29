@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.4.0
+
+The latency profile on real hardware (#9): measured, run with a kernel-bypass stack, and no longer root only.
+
+### Added
+
+- **The latency profile without root.** A member of the `capsule` group gets dedicated cores, locked memory, real-time priority, huge pages and a network interface through the helper, each only if the operator's `/etc/capsule/latency` has a line for it (`cores`, `memory_lock`, `realtime`, `hugepages`, `nic <name>`). The helper keeps one account of dedicated cores for the whole host, root's capsules included, so no two capsules ever share one.
+- **`latency.realtime`**: the program may give its threads `SCHED_FIFO` or `SCHED_RR` priority. Without it a program in a capsule could not, having no privileges.
+- **`/dev/shm` in every capsule**, counted against its memory limit. Programs that use POSIX shared memory failed without it.
+- **A read-only `/sys` for capsules with a `latency` section.** `libnuma` and DPDK read the machine's layout there.
+- `test/bench-latency.sh` measures the profile against the bare host with `oslat` and `cyclictest`; `test/dpdk.sh` runs DPDK's `testpmd` in a capsule on a real card. `test/latency.sh` now also runs without root.
+- The installer hands users the `cpu` and `cpuset` controllers (`user@.service.d/10-capsule.conf`).
+
+### Measured
+
+One Xeon E3-1245 v5 (4 cores, 8 threads, Ubuntu 22.04, kernel 5.15), cores 2 and 3 with their siblings isolated at boot, every other core loaded by `stress-ng` in an ordinary capsule, 120 seconds per line, microseconds:
+
+| Where the program ran | Instrument | Min | Average | Worst |
+|---|---|---|---|---|
+| Host, isolated core | `oslat` | 1 | 1.000 | 23 |
+| Capsule, latency profile | `oslat` | 1 | 1.000 | 20 |
+| Host, shared core | `oslat` | 1 | 1.001 | 11686 |
+| Capsule, shared cores | `oslat` | 1 | 1.000 | 8001 |
+| Host, isolated core | `cyclictest` | 2 | 2 | 20 |
+| Capsule, latency profile | `cyclictest` | 2 | 2 | 14 |
+| Host, shared core | `cyclictest` | 3 | 7 | 1930 |
+| Capsule, shared cores | `cyclictest` | 3 | 7 | 2376 |
+
+- A capsule with the profile behaves like the program run directly on the host.
+- A real network port (Intel I350) was handed to a capsule, addressed, routed and returned, as root and without root.
+- DPDK's `testpmd` took the same port through `vfio-pci` inside a capsule, brought the link up and received packets, as root and without root. It needed `cores`, `memory_lock`, `hugepages` and two `devices`, and a writable `/var/run`.
+
+### Fixed
+
+- **Dedicated cores were not applied on kernels before 6.4.** There the first process of a capsule started on every core, whatever its cgroup said, and the program inherited that. The same held for the fence that keeps ordinary capsules off reserved cores, and for commands run by an `exec` order. Found on Ubuntu 22.04; no test machine until now had such a kernel.
+- **The installer failed on Ubuntu 22.04**, whose AppArmor cannot read the profile and does not need it.
+- **CPU limits did not work without root on Ubuntu 22.04**, where systemd gives users only the memory and process controllers. The installer's new setting corrects that.
+- `test/latency.sh` assumed a four-core machine.
+
+### Known issues and limits
+
+- **No latency across a wire.** Everything above was measured inside one machine. Round trips between two machines through a handed-over card or DPDK need a second machine on the same private network (#9 stays open for this).
+- **One machine, one card.** The numbers are from a 2015 processor and the DPDK run from one Intel card; other hardware may ask for more. OpenOnload has not been tried.
+- **An IOMMU group leaves the host whole.** Giving a card to DPDK takes every device of its group from the kernel. On the test machine that was both network ports.
+- **`/sys` is not given to a capsule that shares the host's network when run without root**; the kernel refuses it.
+- **Limits lifted through the helper apply to a process of the caller's, not only to a capsule.** A user the operator has allowed `memory_lock` or `realtime` can have either for any program they run.
+- A user's session gets `cpuset` only from their next login after installing.
+- Limits carried over from 0.3.1 still apply, except that the latency profile is no longer unbenchmarked or root only.
+
 ## 0.3.1
 
 ### Added

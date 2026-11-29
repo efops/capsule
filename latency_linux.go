@@ -14,6 +14,7 @@ import (
 
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
+	"golang.org/x/sys/unix"
 )
 
 // The latency profile is for programs that measure themselves in
@@ -63,22 +64,165 @@ func formatCPUList(cpus []int) string {
 	return strings.Join(parts, ",")
 }
 
-// reservedCores is the set this host keeps for latency-critical capsules, or nil.
-func reservedCores() ([]int, error) {
-	file := filepath.Join(configDir(), "latency")
+// hostLatency is the operator's file. Capsules run without root are held to
+// it whatever their own configuration says, because it is the helper, which
+// reads only this file, that gives them what they ask for.
+const hostLatency = "/etc/capsule/latency"
+
+// latencyRules is what a host's latency file says:
+//
+//	cores 2-7          # kept for capsules that ask for dedicated cores
+//	nic enp1s0f1       # interfaces a capsule run without root may be handed
+//	memory_lock        # capsules run without root may lock their memory
+//	realtime           # capsules run without root may use real-time priority
+//	hugepages          # capsules run without root may use the host's huge pages
+//
+// Root needs no leave for the last four; the lines are for the helper.
+type latencyRules struct {
+	cores      []int
+	nics       []string
+	memoryLock bool
+	realtime   bool
+	hugepages  bool
+}
+
+func latencyFile() string {
+	if realRoot() {
+		return filepath.Join(configDir(), "latency")
+	}
+	return hostLatency
+}
+
+// readLatencyRules returns empty rules for a host that has no file.
+func readLatencyRules(file string) (*latencyRules, error) {
+	rules := &latencyRules{}
 	raw, err := os.ReadFile(file)
 	if os.IsNotExist(err) {
-		return nil, nil
+		return rules, nil
 	} else if err != nil {
 		return nil, err
 	}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for n, line := range strings.Split(string(raw), "\n") {
 		line, _, _ = strings.Cut(line, "#")
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "cores"); ok {
-			return parseCPUList(rest)
+		words := strings.Fields(line)
+		if len(words) == 0 {
+			continue
+		}
+		bad := fmt.Errorf("%s line %d: want `cores 2-7`, `nic <interface>...`, `memory_lock`, `realtime` or `hugepages`", file, n+1)
+		switch words[0] {
+		case "cores":
+			cores, err := parseCPUList(strings.Join(words[1:], ""))
+			if err != nil || len(cores) == 0 {
+				return nil, bad
+			}
+			rules.cores = cores
+		case "nic":
+			if len(words) < 2 {
+				return nil, bad
+			}
+			for _, name := range words[1:] {
+				if !nicRE.MatchString(name) {
+					return nil, bad
+				}
+				rules.nics = append(rules.nics, name)
+			}
+		case "memory_lock":
+			if len(words) != 1 {
+				return nil, bad
+			}
+			rules.memoryLock = true
+		case "realtime":
+			if len(words) != 1 {
+				return nil, bad
+			}
+			rules.realtime = true
+		case "hugepages":
+			if len(words) != 1 {
+				return nil, bad
+			}
+			rules.hugepages = true
+		default:
+			return nil, bad
 		}
 	}
-	return nil, fmt.Errorf("%s: want a line like `cores 2-7`", file)
+	return rules, nil
+}
+
+// reservedCores is the set this host keeps for latency-critical capsules, or nil.
+func reservedCores() ([]int, error) {
+	rules, err := readLatencyRules(latencyFile())
+	if err != nil {
+		return nil, err
+	}
+	return rules.cores, nil
+}
+
+// Cores the helper has given to capsules run without root are recorded here,
+// one file each, locked by the helper for as long as the capsule holds them.
+const helperCoresDir = helperMounts + "/cores"
+
+// lockCores serialises every choice of dedicated cores on this host, root's
+// and the helper's alike.
+func lockCores() (*os.File, error) {
+	if err := os.MkdirAll(helperCoresDir, 0o700); err != nil {
+		return nil, err
+	}
+	lock, err := os.OpenFile(filepath.Join(helperMounts, "cores.lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		lock.Close()
+		return nil, err
+	}
+	return lock, nil
+}
+
+// coresInUse is every dedicated core a running capsule holds. Call it with lockCores held.
+func coresInUse() map[int]bool {
+	taken := map[int]bool{}
+	note := func(file string) {
+		raw, _ := os.ReadFile(file)
+		cores, _ := parseCPUList(string(raw))
+		for _, c := range cores {
+			taken[c] = true
+		}
+	}
+	for _, inst := range running() { // also clears away the records of runs that are gone
+		note(inst.stage + ".cores")
+	}
+	records, _ := filepath.Glob(helperCoresDir + "/*")
+	for _, record := range records {
+		f, err := os.Open(record)
+		if err != nil {
+			continue
+		}
+		if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
+			os.Remove(record) // its helper is gone, and so is the capsule
+		} else {
+			note(record)
+		}
+		f.Close()
+	}
+	return taken
+}
+
+// pickCores chooses wants free cores from the reserved set.
+func pickCores(reserved []int, wants int) ([]int, error) {
+	if len(reserved) == 0 {
+		return nil, errors.New("latency: this host has set no cores aside; put a line like `cores 2-7` in " + latencyFile())
+	}
+	taken := coresInUse()
+	var mine []int
+	for _, c := range reserved {
+		if !taken[c] && len(mine) < wants {
+			mine = append(mine, c)
+		}
+	}
+	if len(mine) < wants {
+		return nil, fmt.Errorf("latency: %d dedicated core(s) asked for, %d of this host's %d are free", wants, len(mine), len(reserved))
+	}
+	return mine, nil
 }
 
 // assignCores pins the capsule's cgroup. A capsule with latency.cores gets
@@ -113,39 +257,35 @@ func assignCores(cg, stage string, l *Latency) (release func(), err error) {
 		return release, nil
 	}
 	if !realRoot() {
-		return release, errors.New("latency: dedicated cores need root")
+		// The helper keeps the host's one account of who has which core.
+		list, letGo, err := helperCores(wants)
+		if errors.Is(err, errNoHelper) {
+			return release, errors.New("latency: dedicated cores need root, or the capsule helper (see docs/INSTALL.md)")
+		} else if err != nil {
+			return release, err
+		}
+		if err := os.WriteFile(filepath.Join(cg, "cpuset.cpus"), []byte(list), 0); err != nil {
+			letGo()
+			return release, fmt.Errorf("latency: cannot pin to cores %s: the cpuset controller is not handed down to this user's session. dist/install.sh sets that up; it applies from the user's next login, or once their `user@<uid>.service` is restarted", list)
+		}
+		if cores, err := parseCPUList(list); err == nil {
+			if nodes := numaNodes(cores); nodes != "" {
+				os.WriteFile(filepath.Join(cg, "cpuset.mems"), []byte(nodes), 0)
+			}
+		}
+		return letGo, nil
 	}
-	if len(reserved) == 0 {
-		return release, errors.New("latency: this host has set no cores aside; put a line like `cores 2-7` in " + filepath.Join(configDir(), "latency"))
-	}
-	runDir := filepath.Dir(stage)
-	if err := os.MkdirAll(runDir, 0o700); err != nil {
-		return release, err
-	}
-	lock, err := os.OpenFile(filepath.Join(runDir, "cores.lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	lock, err := lockCores()
 	if err != nil {
 		return release, err
 	}
 	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+	mine, err := pickCores(reserved, wants)
+	if err != nil {
 		return release, err
 	}
-	taken := map[int]bool{}
-	for _, inst := range running() { // also clears away the records of runs that are gone
-		raw, _ := os.ReadFile(inst.stage + ".cores")
-		cores, _ := parseCPUList(string(raw))
-		for _, c := range cores {
-			taken[c] = true
-		}
-	}
-	var mine []int
-	for _, c := range reserved {
-		if !taken[c] && len(mine) < wants {
-			mine = append(mine, c)
-		}
-	}
-	if len(mine) < wants {
-		return release, fmt.Errorf("latency: %d dedicated core(s) asked for, %d of this host's %d are free", wants, len(mine), len(reserved))
+	if err := os.MkdirAll(filepath.Dir(stage), 0o700); err != nil {
+		return release, err
 	}
 	list := formatCPUList(mine)
 	if err := os.WriteFile(filepath.Join(cg, "cpuset.cpus"), []byte(list), 0); err != nil {
@@ -158,6 +298,37 @@ func assignCores(cg, stage string, l *Latency) (release func(), err error) {
 		return release, err
 	}
 	return func() { os.Remove(stage + ".cores") }, nil
+}
+
+// keepToCores makes sure the capsule's first process runs only on the cores
+// its cgroup was given. Kernels before 6.4 start a process placed straight
+// into a cgroup with its parent's cores, not the cgroup's; every process
+// after it inherits from the first, so setting that one right is enough.
+// It has not yet started the program: it is still waiting to be told to.
+func keepToCores(pid int, cg string) {
+	cores := coresOf(cg)
+	if len(cores) == 0 {
+		return
+	}
+	var set unix.CPUSet
+	for _, c := range cores {
+		set.Set(c)
+	}
+	unix.SchedSetaffinity(pid, &set)
+}
+
+// coresOf is the cores a capsule's cgroup holds it to, or nil if it was given none in particular.
+func coresOf(cg string) []int {
+	own, _ := os.ReadFile(filepath.Join(cg, "cpuset.cpus"))
+	if strings.TrimSpace(string(own)) == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(filepath.Join(cg, "cpuset.cpus.effective"))
+	if err != nil {
+		return nil
+	}
+	cores, _ := parseCPUList(string(raw))
+	return cores
 }
 
 // numaNodes lists the memory nodes the given cores sit on.
@@ -178,10 +349,8 @@ func numaNodes(cores []int) string {
 // handOverNic moves one of the host's network interfaces into the capsule
 // and sets it up there, since the program has no privilege to do so itself.
 // The interface is the capsule's alone until it ends, when it is moved back.
+// Only root can do this: the helper does it for a capsule run without root.
 func handOverNic(ns *os.File, nic Nic) (giveBack func(), err error) {
-	if !realRoot() {
-		return nil, errors.New("handing a network interface to a capsule needs root")
-	}
 	link, err := netlink.LinkByName(nic.Name)
 	if err != nil {
 		return nil, fmt.Errorf("this host has no network interface %s", nic.Name)

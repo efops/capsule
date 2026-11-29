@@ -33,6 +33,9 @@ type initSpec struct {
 	Address  string // this instance's mesh address, if any
 	Volumes  []volumeMount
 	Manifest Manifest
+	// Hugepages is a mount of the host's huge pages the helper made for a
+	// capsule run without root, which cannot make its own.
+	Hugepages string `json:",omitempty"`
 }
 
 // volumeMount is a host directory to mount at a path inside the capsule.
@@ -285,6 +288,17 @@ func cmdRun(args []string) error {
 	}
 	defer cgDir.Close()
 
+	if m.Latency != nil && m.Latency.Hugepages && rootless {
+		pages, letGo, err := helperHugepages(id)
+		if errors.Is(err, errNoHelper) {
+			return refuse(errors.New("latency: hugepages needs root, or the capsule helper (see docs/INSTALL.md)"))
+		} else if err != nil {
+			return refuse(err)
+		}
+		defer letGo()
+		spec.Hugepages = pages
+	}
+
 	spec.Stage = filepath.Join(runDir, id)
 	if err := os.MkdirAll(spec.Stage, 0o700); err != nil {
 		return err
@@ -373,6 +387,7 @@ func cmdRun(args []string) error {
 		return err
 	}
 	ready.Close()
+	keepToCores(cmd.Process.Pid, cg)
 	abort := func(err error) error {
 		start.Close()
 		cmd.Wait()
@@ -403,11 +418,33 @@ func cmdRun(args []string) error {
 			return abort(err)
 		}
 		if m.Latency != nil && m.Latency.Nic != nil {
-			giveBack, err := handOverNic(ns, *m.Latency.Nic)
+			hand := handOverNic
+			if rootless {
+				hand = helperNic
+			}
+			giveBack, err := hand(ns, *m.Latency.Nic)
+			if errors.Is(err, errNoHelper) {
+				err = errors.New("handing a network interface to a capsule needs root, or the capsule helper (see docs/INSTALL.md)")
+			}
 			if err != nil {
-				return abort(fmt.Errorf("latency: %w", err))
+				return abort(fmt.Errorf("latency: %s", strings.TrimPrefix(err.Error(), "latency: ")))
 			}
 			defer giveBack()
+		}
+	}
+	if m.Latency != nil && rootless {
+		// Only root can lift these limits, and inside the capsule nobody is.
+		for which, wanted := range map[string]bool{"memory_lock": m.Latency.MemoryLock, "realtime": m.Latency.Realtime} {
+			if !wanted {
+				continue
+			}
+			err := helperLimit(cmd.Process.Pid, which)
+			if errors.Is(err, errNoHelper) {
+				err = fmt.Errorf("latency: %s needs root, or the capsule helper (see docs/INSTALL.md)", which)
+			}
+			if err != nil {
+				return abort(err)
+			}
 		}
 	}
 	if *tissueState != "" {
