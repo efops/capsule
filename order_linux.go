@@ -26,6 +26,14 @@ func carryOut(o order, left time.Duration) (string, error) {
 		var out bytes.Buffer
 		err := listRunning(&out)
 		return out.String(), err
+	case "metrics":
+		since := time.Hour
+		if v, set := o.Params["since"]; set {
+			since, _ = parseSpan(v)
+		}
+		var out bytes.Buffer
+		err := reportTelemetry(&out, []string{o.Capsule}, since, false)
+		return out.String(), err
 	case "log":
 		n := 20
 		if v, set := o.Params["lines"]; set {

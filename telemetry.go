@@ -1,0 +1,439 @@
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Telemetry is what each capsule did over time: a line every few seconds,
+// written by the capsule's own supervisor for as long as it runs. There is
+// no collector and nothing listening; the lines are plain files in the data
+// folder, kept for a set time and then removed.
+//
+// `capsule metrics` reads them back and says how a capsule compares with its
+// own past. That comparison is arithmetic, not a model: it is the floor that
+// works on every host, and the data a model can later be taught from.
+//
+// The host's operator sets the pace in <config>/telemetry:
+//
+//	every 10s     # how often a line is written (1s to 10m)
+//	keep 7d       # how long lines are kept
+//	off           # record nothing
+type telemetrySettings struct {
+	every time.Duration
+	keep  time.Duration
+	off   bool
+}
+
+func readTelemetrySettings() (telemetrySettings, error) {
+	s := telemetrySettings{every: 10 * time.Second, keep: 7 * 24 * time.Hour}
+	file := filepath.Join(configDir(), "telemetry")
+	raw, err := os.ReadFile(file)
+	if os.IsNotExist(err) {
+		return s, nil
+	} else if err != nil {
+		return s, err
+	}
+	for n, line := range strings.Split(string(raw), "\n") {
+		line, _, _ = strings.Cut(line, "#")
+		words := strings.Fields(line)
+		if len(words) == 0 {
+			continue
+		}
+		bad := fmt.Errorf("%s line %d: want `every 10s`, `keep 7d` or `off`", file, n+1)
+		switch {
+		case words[0] == "off" && len(words) == 1:
+			s.off = true
+		case words[0] == "every" && len(words) == 2:
+			d, err := parseSpan(words[1])
+			if err != nil || d < time.Second || d > 10*time.Minute {
+				return s, bad
+			}
+			s.every = d
+		case words[0] == "keep" && len(words) == 2:
+			d, err := parseSpan(words[1])
+			if err != nil || d < time.Hour || d > 366*24*time.Hour {
+				return s, bad
+			}
+			s.keep = d
+		default:
+			return s, bad
+		}
+	}
+	return s, nil
+}
+
+// parseSpan reads a duration, with days as well as Go's own units.
+func parseSpan(text string) (time.Duration, error) {
+	if days, ok := strings.CutSuffix(text, "d"); ok {
+		var n int
+		if _, err := fmt.Sscanf(days, "%d", &n); err != nil || n < 1 || fmt.Sprint(n) != days {
+			return 0, fmt.Errorf("%q is not a length of time", text)
+		}
+		return time.Duration(n) * 24 * time.Hour, nil
+	}
+	return time.ParseDuration(text)
+}
+
+// sample is one line of telemetry. Counters are differences since the line
+// before, so a line stands on its own.
+type sample struct {
+	T    int64   `json:"t"`              // seconds since 1970
+	I    string  `json:"i"`              // which instance: the end of its id
+	Ev   string  `json:"ev,omitempty"`   // "start" or "exit" on the two lines that are not measurements
+	Exit *int    `json:"exit,omitempty"` // exit status, on the exit line
+	CPU  float64 `json:"cpu"`            // cores in use
+	Thr  float64 `json:"thr,omitempty"`  // share of the time it was held back by its CPU limit
+	Mem  int64   `json:"mem"`            // bytes of memory in use
+	Lim  int64   `json:"lim,omitempty"`  // its memory limit, if it has one
+	Pids int     `json:"pids"`           // processes and threads
+	OOM  int     `json:"oom,omitempty"`  // times the kernel killed it for memory
+	High int     `json:"high,omitempty"` // times it was slowed at its soft memory limit
+	PC   float64 `json:"pc,omitempty"`   // percent of the last ten seconds some task waited for a CPU
+	PM   float64 `json:"pm,omitempty"`   // ... for memory
+	PI   float64 `json:"pi,omitempty"`   // ... for a disk
+	RB   int64   `json:"rb,omitempty"`   // bytes read from disk
+	WB   int64   `json:"wb,omitempty"`   // bytes written to disk
+}
+
+func telemetryDir(name string) string { return filepath.Join(dataDir(), "telemetry", name) }
+
+// readTelemetry returns a capsule's lines from the given moment on, oldest first.
+func readTelemetry(name string, from time.Time) ([]sample, error) {
+	files, _ := filepath.Glob(filepath.Join(telemetryDir(name), "*.jsonl"))
+	sort.Strings(files)
+	var all []sample
+	for _, file := range files {
+		day, err := time.Parse("20060102", strings.TrimSuffix(filepath.Base(file), ".jsonl"))
+		if err != nil || day.Add(24*time.Hour).Before(from) {
+			continue
+		}
+		f, err := os.Open(file)
+		if err != nil {
+			return nil, err
+		}
+		lines := bufio.NewScanner(f)
+		for lines.Scan() {
+			var s sample
+			// A line cut short by a crash is skipped: the rest is still good.
+			if json.Unmarshal(lines.Bytes(), &s) == nil && s.T >= from.Unix() {
+				all = append(all, s)
+			}
+		}
+		f.Close()
+	}
+	sort.SliceStable(all, func(a, b int) bool { return all[a].T < all[b].T })
+	return all, nil
+}
+
+// note is one thing worth a person's attention, with a code a program can act on.
+type note struct {
+	Code  string  `json:"code"`
+	Text  string  `json:"text"`
+	Value float64 `json:"value,omitempty"`
+}
+
+// digestOf is how one capsule did over a stretch of time.
+type telemetryDigest struct {
+	Capsule   string  `json:"capsule"`
+	Since     int64   `json:"since"`
+	Samples   int     `json:"samples"`
+	Instances int     `json:"instances"`
+	Starts    int     `json:"starts"`
+	Exits     int     `json:"exits"`
+	Failures  int     `json:"failures"` // exits with a status other than 0
+	CPUAvg    float64 `json:"cpu_avg"`
+	CPUMax    float64 `json:"cpu_max"`
+	MemAvg    int64   `json:"mem_avg"`
+	MemMax    int64   `json:"mem_max"`
+	MemLimit  int64   `json:"mem_limit,omitempty"`
+	Throttled float64 `json:"throttled"` // share of the time, 0 to 1
+	OOMKills  int     `json:"oom_kills"`
+	Baseline  int     `json:"baseline"` // measurements from before, that it was compared with
+	Notes     []note  `json:"notes"`
+}
+
+// How far from its usual a reading must be before it is worth a note, in
+// robust standard deviations, and how many earlier readings make a "usual".
+const (
+	unusualAt    = 6.0
+	baselineMin  = 30
+	throttledBad = 0.2
+	nearLimit    = 0.9
+)
+
+// digestTelemetry sums up the lines from `since` on, and compares them with
+// the lines before. The comparison is by median and median absolute
+// deviation, which a few wild readings cannot drag about.
+func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest {
+	d := telemetryDigest{Capsule: name, Since: since.Unix(), Notes: []note{}}
+	var before, now []sample
+	seen := map[string]bool{}
+	for _, s := range all {
+		if s.T < since.Unix() {
+			if s.Ev == "" {
+				before = append(before, s)
+			}
+			continue
+		}
+		seen[s.I] = true
+		switch s.Ev {
+		case "start":
+			d.Starts++
+		case "exit":
+			d.Exits++
+			if s.Exit != nil && *s.Exit != 0 {
+				d.Failures++
+			}
+		default:
+			now = append(now, s)
+		}
+	}
+	d.Samples, d.Instances, d.Baseline = len(now), len(seen), len(before)
+	if len(now) == 0 {
+		return d
+	}
+	var cpu, mem, thr float64
+	for _, s := range now {
+		cpu += s.CPU
+		mem += float64(s.Mem)
+		thr += s.Thr
+		d.CPUMax = math.Max(d.CPUMax, s.CPU)
+		d.MemMax = max(d.MemMax, s.Mem)
+		d.OOMKills += s.OOM
+		if s.Lim > 0 {
+			d.MemLimit = s.Lim
+		}
+	}
+	n := float64(len(now))
+	d.CPUAvg, d.MemAvg, d.Throttled = cpu/n, int64(mem/n), thr/n
+
+	add := func(code string, value float64, text string, args ...any) {
+		d.Notes = append(d.Notes, note{Code: code, Value: math.Round(value*100) / 100, Text: fmt.Sprintf(text, args...)})
+	}
+	// What needs no comparison: these are wrong whatever came before.
+	if d.OOMKills > 0 {
+		add("oom", float64(d.OOMKills), "the kernel killed it for memory %d time(s): its memory limit is too low for what it does, or it leaks", d.OOMKills)
+	}
+	if d.Throttled >= throttledBad {
+		add("throttled", d.Throttled, "it was held back by its CPU limit %.0f%% of the time", d.Throttled*100)
+	}
+	if d.MemLimit > 0 && float64(d.MemMax) >= nearLimit*float64(d.MemLimit) && d.OOMKills == 0 {
+		add("near-limit", float64(d.MemMax)/float64(d.MemLimit), "memory reached %s of its %s limit", sizeText(d.MemMax), sizeText(d.MemLimit))
+	}
+	if d.Failures >= 3 {
+		add("failing", float64(d.Failures), "it ended with an error %d times", d.Failures)
+	}
+	if hours, ok := timeToLimit(now, d.MemLimit); ok {
+		add("climbing", hours, "memory is climbing steadily; at this rate it reaches its limit in about %s", spanText(hours))
+	}
+	// What is only wrong for this capsule: far from its own usual.
+	if len(before) >= baselineMin {
+		compare := func(code, what string, floor float64, of func(sample) float64, show func(float64) string) {
+			was, spread := medianAndSpread(before, of)
+			is, _ := medianAndSpread(now, of)
+			// The floor keeps a capsule that never varied from being called unusual over nothing.
+			spread = math.Max(spread, math.Max(floor, 0.05*math.Abs(was)))
+			if z := (is - was) / spread; math.Abs(z) >= unusualAt {
+				direction := "above"
+				if z < 0 {
+					direction = "below"
+				}
+				add(code, z, "%s is far %s its usual: %s now, %s before", what, direction, show(is), show(was))
+			}
+		}
+		cores := func(v float64) string { return fmt.Sprintf("%.2f cores", v) }
+		percent := func(v float64) string { return fmt.Sprintf("%.0f%%", v) }
+		compare("cpu-unusual", "CPU use", 0.02, func(s sample) float64 { return s.CPU }, cores)
+		compare("memory-unusual", "memory", 1<<20, func(s sample) float64 { return float64(s.Mem) }, func(v float64) string { return sizeText(int64(v)) })
+		compare("processes-unusual", "the number of processes", 2, func(s sample) float64 { return float64(s.Pids) }, func(v float64) string { return fmt.Sprintf("%.0f", v) })
+		compare("cpu-pressure", "waiting for a CPU", 2, func(s sample) float64 { return s.PC }, percent)
+		compare("memory-pressure", "waiting for memory", 2, func(s sample) float64 { return s.PM }, percent)
+		compare("disk-pressure", "waiting for a disk", 2, func(s sample) float64 { return s.PI }, percent)
+	}
+	return d
+}
+
+// medianAndSpread gives the median of a reading and its spread, as the
+// median absolute deviation scaled to match a standard deviation.
+func medianAndSpread(samples []sample, of func(sample) float64) (float64, float64) {
+	values := make([]float64, len(samples))
+	for i, s := range samples {
+		values[i] = of(s)
+	}
+	mid := median(values)
+	for i, v := range values {
+		values[i] = math.Abs(v - mid)
+	}
+	return mid, 1.4826 * median(values)
+}
+
+func median(values []float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	sorted := slices.Clone(values)
+	sort.Float64s(sorted)
+	if n := len(sorted); n%2 == 1 {
+		return sorted[n/2]
+	} else {
+		return (sorted[n/2-1] + sorted[n/2]) / 2
+	}
+}
+
+// timeToLimit says in how many hours memory reaches its limit, if it has
+// been rising in close to a straight line: the signature of a leak. It needs
+// one instance's unbroken run, a rise worth mentioning, and less than a day to go.
+func timeToLimit(now []sample, limit int64) (float64, bool) {
+	if limit <= 0 || len(now) < 20 {
+		return 0, false
+	}
+	last := now[len(now)-1].I
+	var xs, ys []float64
+	for _, s := range now {
+		if s.I == last {
+			xs = append(xs, float64(s.T))
+			ys = append(ys, float64(s.Mem))
+		}
+	}
+	if len(xs) < 20 {
+		return 0, false
+	}
+	n := float64(len(xs))
+	var sx, sy float64
+	for i := range xs {
+		sx += xs[i]
+		sy += ys[i]
+	}
+	mx, my := sx/n, sy/n
+	var sxx, sxy, syy float64
+	for i := range xs {
+		sxx += (xs[i] - mx) * (xs[i] - mx)
+		sxy += (xs[i] - mx) * (ys[i] - my)
+		syy += (ys[i] - my) * (ys[i] - my)
+	}
+	if sxx == 0 || syy == 0 {
+		return 0, false
+	}
+	slope := sxy / sxx // bytes a second
+	fit := sxy * sxy / (sxx * syy)
+	rose := slope * (xs[len(xs)-1] - xs[0])
+	left := float64(limit) - ys[len(ys)-1]
+	if slope <= 0 || fit < 0.9 || rose < 0.05*float64(limit) || left <= 0 {
+		return 0, false
+	}
+	hours := left / slope / 3600
+	return hours, hours < 24
+}
+
+func sizeText(bytes int64) string {
+	switch {
+	case bytes >= 1<<30:
+		return fmt.Sprintf("%.1fG", float64(bytes)/(1<<30))
+	case bytes >= 1<<20:
+		return fmt.Sprintf("%.0fM", float64(bytes)/(1<<20))
+	default:
+		return fmt.Sprintf("%dK", bytes>>10)
+	}
+}
+
+func spanText(hours float64) string {
+	if hours < 1 {
+		return fmt.Sprintf("%.0f minutes", math.Max(1, hours*60))
+	}
+	return fmt.Sprintf("%.1f hours", hours)
+}
+
+// telemetryNames lists the capsules this host has telemetry for.
+func telemetryNames() []string {
+	entries, _ := os.ReadDir(filepath.Join(dataDir(), "telemetry"))
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() && nameRE.MatchString(e.Name()) {
+			names = append(names, e.Name())
+		}
+	}
+	return names
+}
+
+// reportTelemetry writes what `capsule metrics` and a metrics order show.
+func reportTelemetry(w io.Writer, names []string, since time.Duration, asJSON bool) error {
+	settings, err := readTelemetrySettings()
+	if err != nil {
+		return err
+	}
+	from := time.Now().Add(-since)
+	var digests []telemetryDigest
+	for _, name := range names {
+		// Everything kept is read: what came before `since` is what it is compared with.
+		all, err := readTelemetry(name, time.Now().Add(-settings.keep-24*time.Hour))
+		if err != nil {
+			return err
+		}
+		digests = append(digests, digestTelemetry(name, all, from))
+	}
+	if asJSON {
+		out := json.NewEncoder(w)
+		out.SetIndent("", " ")
+		return out.Encode(digests)
+	}
+	if len(digests) == 0 {
+		fmt.Fprintln(w, "no telemetry on this host yet: it is written while a capsule runs")
+		return nil
+	}
+	fmt.Fprintf(w, "%-20s %8s %9s %9s %9s %9s %6s %5s %6s\n", "CAPSULE", "SAMPLES", "CPU AVG", "CPU MAX", "MEM AVG", "MEM MAX", "THROT", "OOM", "EXITS")
+	for _, d := range digests {
+		fmt.Fprintf(w, "%-20s %8d %9.2f %9.2f %9s %9s %5.0f%% %5d %6d\n", d.Capsule, d.Samples, d.CPUAvg, d.CPUMax,
+			sizeText(d.MemAvg), sizeText(d.MemMax), d.Throttled*100, d.OOMKills, d.Exits)
+	}
+	quiet := true
+	for _, d := range digests {
+		for _, n := range d.Notes {
+			if quiet {
+				fmt.Fprintln(w)
+			}
+			quiet = false
+			fmt.Fprintf(w, "%s: %s\n", d.Capsule, n.Text)
+		}
+	}
+	if quiet {
+		fmt.Fprintf(w, "\nnothing out of the ordinary in the last %s\n", since)
+	}
+	return nil
+}
+
+func cmdMetrics(args []string) error {
+	fl := flag.NewFlagSet("metrics", flag.ExitOnError)
+	since := fl.String("since", "1h", "how far back to look, such as 30m, 6h or 2d")
+	asJSON := fl.Bool("json", false, "print the figures and notes as JSON")
+	fl.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: capsule metrics [-since 1h] [-json] [name...]")
+		fl.PrintDefaults()
+	}
+	fl.Parse(args)
+	span, err := parseSpan(*since)
+	if err != nil || span <= 0 {
+		return errors.New("-since wants a length of time, such as 30m, 6h or 2d")
+	}
+	names := fl.Args()
+	for _, name := range names {
+		if !nameRE.MatchString(name) {
+			return fmt.Errorf("%q is not a capsule name", name)
+		}
+	}
+	if len(names) == 0 {
+		names = telemetryNames()
+	}
+	return reportTelemetry(os.Stdout, names, span, *asJSON)
+}

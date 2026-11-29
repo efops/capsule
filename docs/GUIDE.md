@@ -597,6 +597,7 @@ command on the host.
 | `revoke <seal id>` | Never runs that seal there again |
 | `ps` | Lists what is running |
 | `log [lines]` | Returns the end of the host's signed record |
+| `metrics <name>` | Returns how a capsule has done and what is unusual about it |
 | `exec <name> -- <command>` | Runs a command **inside** a running capsule, with exactly the capsule's own confinement |
 
 **Set a host up to obey.** Operators are separate from the keys that sign
@@ -1072,6 +1073,8 @@ are often one group.
 | `/var/lib/capsule/snapshots/` | Snapshots |
 | `/var/lib/capsule/log.jsonl` | The host's record |
 | `/var/lib/capsule/users/<uid>/` | Sized volumes and encrypted stores the helper keeps for users without root |
+| `/etc/capsule/telemetry` | How often telemetry is written and how long it is kept, or `off` |
+| `/var/lib/capsule/telemetry/<name>/` | What each capsule did over time, a file a day; read with `capsule metrics` |
 
 ## 16. When something is refused
 
