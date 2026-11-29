@@ -319,9 +319,9 @@
           <button type="button" aria-pressed="true" data-a="amd64">x86-64</button>
           <button type="button" aria-pressed="false" data-a="arm64">arm64</button>
         </div>
-        <button type="button" class="copy" data-copy="start">Copy all</button>
+        <button type="button" class="copy" data-copy="start-cmds">Copy all</button>
       </div>
-<pre class="start" id="start"><span class="c"># install</span>
+<pre class="start" id="start-cmds"><span class="c"># install</span>
 tar xzf capsule-0.6.0-linux-amd64.tar.gz && cd capsule-0.6.0-linux-amd64
 sudo sh dist/install.sh capsule
 
@@ -459,7 +459,7 @@ sudo capsule run hello</pre>
   press("#distros button", function (b) { $("distro-cmd").textContent = D[b.dataset.d][0]; $("distro-note").textContent = D[b.dataset.d][1]; });
 
   // ---- the quick start for your machine ----
-  var start = $("start"), original = start.innerHTML;
+  var start = $("start-cmds"), original = start.innerHTML;
   press("#arch button", function (b) {
     start.innerHTML = b.dataset.a === "arm64" ? original.replace(/amd64/g, "arm64").replace(/x86_64/g, "aarch64") : original;
   });
