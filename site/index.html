@@ -91,6 +91,47 @@
   @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .gate .line { animation: none; opacity: 1; } html { scroll-behavior: auto; } }
 
+
+  .term { min-width: 0; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tabs button, .seg button, .chips button, .copy, .replay { font: inherit; cursor: pointer; }
+  .tabs button { border: 1px solid var(--rule); background: var(--panel); color: var(--soft); border-radius: 999px; padding: 6px 13px; font-size: 14px; }
+  .tabs button:hover { color: var(--ink); border-color: var(--faint); }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .gate .dots { align-items: center; }
+  .replay { margin-left: auto; background: none; border: 1px solid #44403c; color: var(--code-dim); border-radius: 6px; padding: 2px 9px; font-size: 12px; font-family: var(--mono); }
+  .replay:hover { color: var(--code-ink); border-color: var(--code-dim); }
+  #gate-lines { min-height: 15.5em; }
+  .gate .cursor::after { content: "▍"; color: var(--code-dim); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .term-note { font-size: 14px; color: var(--soft); margin: 12px 2px 0; min-height: 3.2em; }
+  .js .gate .line { animation: none; opacity: 1; }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .seg button { border: 0; background: none; color: var(--soft); border-radius: 999px; padding: 6px 15px; font-size: 14.5px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .bench { margin-top: 26px; }
+  .bars { margin: 18px 0 4px; display: grid; gap: 12px; }
+  .bar { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr) 6.5em; gap: 14px; align-items: center; font-size: 15px; }
+  .bar .track { height: 14px; background: var(--rule); border-radius: 7px; overflow: hidden; }
+  .bar .fill { display: block; height: 100%; width: 0; background: var(--faint); border-radius: 7px; transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .bar.ours { font-weight: 600; }
+  .bar.ours .fill { background: var(--seal); }
+  .bar .v { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .chips button { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 15px; font-size: 15px; }
+  .chips button small { color: var(--faint); font: 12.5px var(--mono); margin-left: 6px; }
+  .chips button:hover { border-color: var(--faint); }
+  .chips button[aria-pressed="true"] { border-color: var(--seal); background: var(--seal-wash); }
+  .distro { margin-top: 16px; }
+  .cmd { display: flex; gap: 12px; align-items: flex-start; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 16px; }
+  .cmd code { flex: 1; min-width: 0; font: 13.5px/1.6 var(--mono); overflow-wrap: anywhere; background: none; color: inherit; padding: 0; }
+  .copy { flex: none; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; }
+  .cmd .copy { background: none; border-color: #44403c; color: var(--code-dim); }
+  .copy:hover { border-color: var(--seal); color: var(--seal); }
+  .startbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  @media (max-width: 600px) { .bar { grid-template-columns: 1fr 5.5em; } .bar .track { grid-column: 1 / -1; order: 3; } }
+  @media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } .gate .cursor::after { animation: none; } }
   section { padding: 56px 0; border-top: 1px solid var(--rule); }
   h2 { font: 500 clamp(26px, 3.4vw, 34px)/1.15 var(--serif); letter-spacing: -0.015em; margin: 0 0 12px; text-wrap: balance; }
   .sub { color: var(--soft); max-width: 44em; margin: 0 0 34px; text-wrap: pretty; }
@@ -177,18 +218,30 @@
         </div>
         <p class="version">Version 0.6.0 · Apache 2.0 · one static binary</p>
       </div>
-      <div class="gate" role="img" aria-label="A terminal. A capsule that needs two approvals is refused, runs once both signers have approved, and is refused again after one of its files is changed.">
-        <div class="dots"><i></i><i></i><i></i></div>
-        <p class="line"><span class="dim">$</span> capsule run vault</p>
-        <p class="line"><span class="no">capsule: refusing to run: has 0 of 2 required approvals</span></p>
-        <p class="line gap"></p>
-        <p class="line"><span class="dim"># alice and bob each sign their approval</span></p>
-        <p class="line"><span class="dim">$</span> capsule run vault</p>
-        <p class="line"><span class="pass">opened</span></p>
-        <p class="line gap"></p>
-        <p class="line"><span class="dim">$</span> echo x >> vault/rootfs/etc/motd</p>
-        <p class="line"><span class="dim">$</span> capsule run vault</p>
-        <p class="line"><span class="no">capsule: refusing to run: rootfs was changed after sealing</span></p>
+      <div class="term">
+        <div class="tabs" role="tablist" aria-label="Try a situation">
+          <button role="tab" aria-selected="true" data-s="approvals">Needs approvals</button>
+          <button role="tab" aria-selected="false" data-s="changed">A file changed</button>
+          <button role="tab" aria-selected="false" data-s="signer">Unknown signer</button>
+          <button role="tab" aria-selected="false" data-s="early">Too early</button>
+          <button role="tab" aria-selected="false" data-s="metrics">What is it doing?</button>
+        </div>
+        <div class="gate" role="tabpanel" aria-live="polite" id="gate">
+          <div class="dots"><i></i><i></i><i></i><button class="replay" type="button" id="replay" hidden>Replay</button></div>
+          <div id="gate-lines">
+            <p class="line"><span class="dim">$</span> capsule run vault</p>
+            <p class="line"><span class="no">capsule: refusing to run: has 0 of 2 required approvals</span></p>
+            <p class="line gap"></p>
+            <p class="line"><span class="dim"># alice and bob each sign their approval</span></p>
+            <p class="line"><span class="dim">$</span> capsule run vault</p>
+            <p class="line"><span class="pass">opened</span></p>
+            <p class="line gap"></p>
+            <p class="line"><span class="dim">$</span> echo x >> vault/rootfs/etc/motd</p>
+            <p class="line"><span class="dim">$</span> capsule run vault</p>
+            <p class="line"><span class="no">capsule: refusing to run: rootfs was changed after sealing</span></p>
+          </div>
+        </div>
+        <p class="term-note" id="gate-note">The messages are capsule's own. Pick a situation above.</p>
       </div>
     </div>
 
@@ -229,27 +282,46 @@
           </tbody>
         </table>
       </div>
+      <div class="bench" id="bench" hidden>
+        <div class="seg" role="group" aria-label="Instrument">
+          <button type="button" aria-pressed="true" data-i="0">Busy polling</button>
+          <button type="button" aria-pressed="false" data-i="1">Wake-up</button>
+        </div>
+        <div class="bars" id="bars" role="img" aria-label="The same figures as bars, on a logarithmic scale"></div>
+        <p class="note">Bars are on a logarithmic scale: each step to the right is ten times longer. On a linear scale the first two would be invisible.</p>
+      </div>
       <p class="note">Measured with <code>oslat</code> and <code>cyclictest</code>; <code>test/bench-latency.sh</code> repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the <a href="https://github.com/efops/capsule/blob/main/CHANGELOG.md">release notes</a> list every limit.</p>
     </section>
 
     <section id="systems" aria-labelledby="h-systems">
       <h2 id="h-systems">Where it runs</h2>
       <p class="sub">Every test suite passes on each of these before a release, as root and without root. Alpine, which has no systemd, runs capsules as root with fewer features.</p>
-      <ul class="chips">
-        <li>Ubuntu <small>22.04 – 26.04</small></li>
-        <li>Debian <small>12</small></li>
-        <li>Rocky Linux <small>9 · SELinux</small></li>
-        <li>Fedora <small>43 · SELinux</small></li>
-        <li>openSUSE Leap <small>15.6</small></li>
-        <li>Alpine <small>3.23 · as root</small></li>
-      </ul>
+      <div class="chips" role="group" aria-label="Pick a distribution to see what it needs" id="distros">
+        <button type="button" aria-pressed="true" data-d="ubuntu">Ubuntu <small>22.04 – 26.04</small></button>
+        <button type="button" aria-pressed="false" data-d="debian">Debian <small>12</small></button>
+        <button type="button" aria-pressed="false" data-d="rocky">Rocky Linux <small>9 · SELinux</small></button>
+        <button type="button" aria-pressed="false" data-d="fedora">Fedora <small>43 · SELinux</small></button>
+        <button type="button" aria-pressed="false" data-d="suse">openSUSE Leap <small>15.6</small></button>
+        <button type="button" aria-pressed="false" data-d="alpine">Alpine <small>3.23 · as root</small></button>
+      </div>
+      <div class="distro" id="distro" aria-live="polite">
+        <div class="cmd"><code id="distro-cmd">sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl</code><button type="button" class="copy" data-copy="distro-cmd">Copy</button></div>
+        <p class="note" id="distro-note">Every suite passes, as root and without root, on x86-64; 25.04 also on arm64.</p>
+      </div>
       <p class="note">x86-64, and arm64 on Ubuntu. Kernel 5.11 or newer with cgroup v2. <a href="https://github.com/efops/capsule/wiki/Supported-Systems">What each distribution needs</a>.</p>
     </section>
 
     <section id="start" aria-labelledby="h-start">
       <h2 id="h-start">Five minutes to a running capsule</h2>
       <p class="sub">Download the archive for your machine from the latest release, then:</p>
-<pre class="start"><span class="c"># install</span>
+      <div class="startbar">
+        <div class="seg" role="group" aria-label="Your machine" id="arch">
+          <button type="button" aria-pressed="true" data-a="amd64">x86-64</button>
+          <button type="button" aria-pressed="false" data-a="arm64">arm64</button>
+        </div>
+        <button type="button" class="copy" data-copy="start">Copy all</button>
+      </div>
+<pre class="start" id="start"><span class="c"># install</span>
 tar xzf capsule-0.6.0-linux-amd64.tar.gz && cd capsule-0.6.0-linux-amd64
 sudo sh dist/install.sh capsule
 
@@ -283,5 +355,131 @@ sudo capsule run hello</pre>
     <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="https://github.com/efops/capsule/security/policy">Security policy</a> · <a href="https://www.buymeacoffee.com/efkanisazade">Buy me a coffee</a></span>
   </footer>
 </div>
+<script>
+(function () {
+  document.documentElement.classList.add("js");
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- the terminal: each situation is what capsule really prints ----
+  // c = a command, o = output it passes, x = a refusal, n = a comment, "" = a blank line
+  var S = {
+    approvals: { note: "Conditions are sealed into the manifest. Two named people must sign before this one runs, and any change undoes the seal.", lines: [
+      ["c", "capsule run vault"], ["x", "capsule: refusing to run: has 0 of 2 required approvals"], [""],
+      ["n", "# alice and bob each sign their approval"], ["c", "capsule run vault"], ["o", "opened"], [""],
+      ["c", "echo x >> vault/rootfs/etc/motd"], ["c", "capsule run vault"], ["x", "capsule: refusing to run: rootfs was changed after sealing"]] },
+    changed: { note: "The seal covers the manifest too, so limits and conditions cannot be loosened after signing.", lines: [
+      ["c", "capsule run vault"], ["o", "opened"], [""],
+      ["n", "# raise its memory limit by editing the manifest"], ["c", "vi vault/capsule.json"], ["c", "capsule run vault"],
+      ["x", "capsule: refusing to run: capsule.json was changed after sealing"], [""],
+      ["n", "# only someone holding a signing key can make the change stand"], ["c", "capsule seal -key dev.key vault"]] },
+    signer: { note: "A host runs only what a key in its own trust folder has sealed. A valid signature from anyone else is not enough.", lines: [
+      ["n", "# the same capsule, copied to a host that does not know the signer"], ["c", "capsule run vault"],
+      ["x", "capsule: refusing to run: sealed by a key this host does not trust"], [""],
+      ["n", "# the host's operator decides whom to trust"], ["c", "sudo cp dev.pub /etc/capsule/trust.d/"], ["c", "capsule run vault"], ["o", "opened"]] },
+    early: { note: "A time window is part of the seal. With a time lock, the capsule cannot even be decrypted before its moment.", lines: [
+      ["n", "# sealed with \"not_before\": \"2099-01-01T00:00:00Z\""], ["c", "capsule run vault"],
+      ["x", "capsule: refusing to run: time-locked until 2099-01-01T00:00:00Z"], [""],
+      ["n", "# every refusal is in the host's signed record"], ["c", "capsule log | tail -1"], ["o", "214 entries, chain intact, head sha256:9f2c41d0…"]] },
+    metrics: { note: "Each capsule's supervisor records what it does. No daemon, no collector, no model: a comparison with the capsule's own past.", lines: [
+      ["c", "capsule metrics web"],
+      ["n", "# (the table of figures is left out here)"], [""],
+      ["x", "web: the kernel killed it for memory 1 time(s): its memory"],
+      ["x", "     limit is too low for what it does, or it leaks"],
+      ["x", "web: memory is far above its usual: 212M now, 78M before"]] }
+  };
+  var box = $("gate-lines"), note = $("gate-note"), replay = $("replay"), timer = null, current = "approvals";
+  function row(kind, text) {
+    var p = document.createElement("p"); p.className = "line";
+    if (!kind) { p.className += " gap"; return p; }
+    if (kind === "c") { var d = document.createElement("span"); d.className = "dim"; d.textContent = "$ "; p.appendChild(d); p.appendChild(document.createTextNode("")); }
+    else { var s = document.createElement("span"); s.className = kind === "x" ? "no" : kind === "o" ? "pass" : "dim"; s.textContent = text; p.appendChild(s); }
+    return p;
+  }
+  function play(name) {
+    current = name; clearTimeout(timer); box.textContent = ""; note.textContent = S[name].note;
+    var lines = S[name].lines, i = 0;
+    if (still) { lines.forEach(function (l) { var p = row(l[0], l[1]); if (l[0] === "c") p.lastChild.textContent = l[1]; box.appendChild(p); }); return; }
+    (function next() {
+      if (i >= lines.length) return;
+      var l = lines[i++], p = row(l[0], l[1]); box.appendChild(p);
+      if (l[0] !== "c") { timer = setTimeout(next, l[0] ? 320 : 120); return; }
+      var t = p.lastChild, n = 0; p.classList.add("cursor");
+      (function type() {
+        t.textContent = l[1].slice(0, ++n);
+        if (n < l[1].length) timer = setTimeout(type, 22); else { p.classList.remove("cursor"); timer = setTimeout(next, 380); }
+      })();
+    })();
+  }
+  var tabs = [].slice.call(document.querySelectorAll(".tabs [role=tab]"));
+  tabs.forEach(function (b, k) {
+    b.tabIndex = k ? -1 : 0;
+    b.addEventListener("click", function () {
+      tabs.forEach(function (o) { o.setAttribute("aria-selected", o === b); o.tabIndex = o === b ? 0 : -1; });
+      play(b.dataset.s);
+    });
+    b.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { var o = tabs[(k + d + tabs.length) % tabs.length]; o.focus(); o.click(); }
+    });
+  });
+  replay.hidden = false; replay.addEventListener("click", function () { play(current); });
+  note.textContent = S.approvals.note;
+
+  // ---- the benchmark as bars ----
+  var rows = [["Host, isolated core", 23, 20], ["Capsule, latency profile", 20, 14, 1], ["Host, shared core", 11686, 1930], ["Capsule, shared cores", 8001, 2376]];
+  var bars = $("bars"); $("bench").hidden = false;
+  rows.forEach(function (r) {
+    var d = document.createElement("div"); d.className = "bar" + (r[3] ? " ours" : "");
+    d.innerHTML = '<span></span><span class="track"><span class="fill"></span></span><span class="v"></span>';
+    d.firstChild.textContent = r[0]; bars.appendChild(d);
+  });
+  function draw(i) {
+    var top = Math.log10(20000);
+    [].forEach.call(bars.children, function (d, k) {
+      var v = rows[k][i + 1];
+      d.querySelector(".fill").style.width = (100 * Math.log10(v) / top).toFixed(1) + "%";
+      d.querySelector(".v").textContent = v.toLocaleString("en") + " µs";
+    });
+  }
+  press("#bench .seg button", function (b) { draw(+b.dataset.i); });
+  if ("IntersectionObserver" in window && !still) {
+    new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { draw(0); o.disconnect(); } }, { threshold: 0.4 }).observe(bars);
+  } else draw(0);
+
+  // ---- what each distribution needs ----
+  var D = {
+    ubuntu: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl", "Every suite passes, as root and without root, on x86-64; 25.04 also on arm64."],
+    debian: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session", "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell."],
+    rocky: ["sudo dnf install -y epel-release && sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself."],
+    fedora: ["sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes with SELinux enforcing."],
+    suse: ["sudo zypper install -y shadow wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes, as root and without root."],
+    alpine: ["doas apk add shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux curl", "No systemd, so as root only: capsules, mesh, cells, scaling, the latency profile and running as an OpenRC service. Not yet: without root, the helper, run orders, the tissue."]
+  };
+  press("#distros button", function (b) { $("distro-cmd").textContent = D[b.dataset.d][0]; $("distro-note").textContent = D[b.dataset.d][1]; });
+
+  // ---- the quick start for your machine ----
+  var start = $("start"), original = start.innerHTML;
+  press("#arch button", function (b) {
+    start.innerHTML = b.dataset.a === "arm64" ? original.replace(/amd64/g, "arm64").replace(/x86_64/g, "aarch64") : original;
+  });
+
+  // ---- shared: a group of buttons where one is pressed, and copying ----
+  function press(sel, then) {
+    var all = [].slice.call(document.querySelectorAll(sel));
+    all.forEach(function (b) { b.addEventListener("click", function () {
+      all.forEach(function (o) { o.setAttribute("aria-pressed", o === b); }); then(b);
+    }); });
+  }
+  [].forEach.call(document.querySelectorAll(".copy"), function (b) {
+    if (!navigator.clipboard) { b.hidden = true; return; }
+    var label = b.textContent;
+    b.addEventListener("click", function () {
+      var text = $(b.dataset.copy).textContent.split("\n").filter(function (l) { return l.trim() && l.trim()[0] !== "#"; }).join("\n");
+      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1400); });
+    });
+  });
+})();
+</script>
 </body>
 </html>
