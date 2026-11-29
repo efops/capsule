@@ -2,16 +2,28 @@
 # Runs the commands of docs/GUIDE.md, in the guide's order, on a real host:
 #   sudo sh test/guide.sh <path to the capsule binary>
 # It installs capsule the way the guide says, so run it on a test machine. It
-# needs internet access (for a small Alpine root filesystem), systemd, and
+# needs internet access (for a small Alpine root filesystem), systemd or OpenRC, and
 # busybox for the host-side `nc`. It removes what it creates when it ends.
 set -eu
 BINARY=$(realpath "$1")
 REPO=$(dirname "$(dirname "$(realpath "$0")")")
 case $(uname -m) in aarch64) ARCH=aarch64 ;; *) ARCH=x86_64 ;; esac
+# One capsule as a service, by whichever service manager this host has.
+if command -v systemctl >/dev/null 2>&1; then
+  svc_start() { systemctl start "capsule@$1"; }
+  svc_stop() { systemctl stop "capsule@$1" 2>/dev/null || true; }
+  svc_status() { systemctl status "capsule@$1" --no-pager 2>&1 | tail -5; }
+  svc_failed() { [ "$(systemctl is-failed "capsule@$1" || true)" = failed ]; }
+else
+  svc_start() { ln -sf capsule "/etc/init.d/capsule.$1"; rc-service -q "capsule.$1" start; }
+  svc_stop() { rc-service -q "capsule.$1" stop 2>/dev/null || true; rm -f "/etc/init.d/capsule.$1"; }
+  svc_status() { rc-service "capsule.$1" status 2>&1; tail -5 "/var/log/capsule.$1.log" 2>/dev/null; }
+  svc_failed() { rc-service "capsule.$1" status 2>&1 | grep -q crashed; }
+fi
 W=$(mktemp -d)
 cleanup() {
   set +e # clearing up must not turn a passed run into a failure
-  systemctl stop capsule@notes 2>/dev/null || true
+  svc_stop notes
   pkill -TERM -P $$ 2>/dev/null || true
   sleep 2
   for id in $(capsule ps 2>/dev/null | tail -n +2 | cut -d' ' -f1); do capsule kill "$id" 2>/dev/null || true; done
@@ -74,11 +86,11 @@ pass "4. a service: published port, ps, resize, kill, data kept in a volume, log
 # ---- 5. Run it as a system service ----
 cp -a notes /var/lib/capsule/apps/notes
 echo 'CAPSULE_ARGS=-publish 127.0.0.1:8080:8080' > /etc/capsule/apps/notes.env
-systemctl start capsule@notes
+svc_start notes
 sleep 4
-[ "$(ask 8080 | wc -l)" = 3 ] || fail "the systemd service is not answering: $(systemctl status capsule@notes --no-pager 2>&1 | tail -4)"
-systemctl stop capsule@notes
-pass "5. systemd service, with the same data"
+[ "$(ask 8080 | wc -l)" = 3 ] || fail "the service is not answering: $(svc_status notes)"
+svc_stop notes
+pass "5. a system service, with the same data"
 
 # ---- 6. Conditions: approvals and a time lock ----
 capsule keygen alice; capsule keygen bob

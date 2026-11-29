@@ -4,11 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
-	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -32,7 +30,7 @@ func openSealedStore(rootfsHash string, encSize int64) (string, func(), error) {
 
 // openSealedStoreAt keeps the store's image in home and mounts it under mounts.
 func openSealedStoreAt(home, mounts, rootfsHash string, encSize int64) (string, func(), error) {
-	mkfs, err := exec.LookPath("mkfs.ext4")
+	mkfs, err := findTool("mkfs.ext4")
 	if err != nil {
 		return "", nil, errors.New("mkfs.ext4 (package e2fsprogs) is not installed")
 	}
@@ -54,6 +52,11 @@ func openSealedStoreAt(home, mounts, rootfsHash string, encSize int64) (string, 
 		return fail(err)
 	}
 	if !isMountpoint(mount) {
+		seed, err := hostDerive("capsule-sealed-store-v1\x00" + name)
+		if err != nil {
+			return fail(err)
+		}
+		key := derive(seed, "capsule-sealed-store-key-v1", 64)
 		if _, err := os.Stat(image); os.IsNotExist(err) {
 			f, err := os.OpenFile(image+".new", os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o600)
 			if err != nil {
@@ -64,9 +67,9 @@ func openSealedStoreAt(home, mounts, rootfsHash string, encSize int64) (string, 
 			if err != nil {
 				return fail(err)
 			}
-			if out, err := exec.Command(mkfs, "-q", "-F", "-m", "0", "-O", "encrypt", image+".new").CombinedOutput(); err != nil {
+			if err := formatImage(mkfs, image+".new", key); err != nil {
 				os.Remove(image + ".new")
-				return fail(fmt.Errorf("mkfs.ext4: %v: %s", err, out))
+				return fail(err)
 			}
 			if err := os.Rename(image+".new", image); err != nil {
 				return fail(err)
@@ -75,30 +78,17 @@ func openSealedStoreAt(home, mounts, rootfsHash string, encSize int64) (string, 
 		if err := os.MkdirAll(mount, 0o700); err != nil {
 			return fail(err)
 		}
-		device, held, err := attachLoop(image)
-		if err != nil {
-			return fail(err)
-		}
-		for attempt := 0; ; attempt++ {
-			err = unix.Mount(device, mount, "ext4", unix.MS_NOSUID|unix.MS_NODEV, "")
-			if err == nil || attempt == 20 || !(errors.Is(err, unix.EIO) || errors.Is(err, unix.EBUSY)) {
-				break
-			}
-			time.Sleep(250 * time.Millisecond)
-		}
-		held.Close()
+		whole, unmount, err := mountImage(image, mount, key)
 		if err != nil {
 			return fail(fmt.Errorf("mounting the encrypted store: %w", err))
 		}
-		seed, err := hostDerive("capsule-sealed-store-v1\x00" + name)
-		if err == nil {
-			data := filepath.Join(mount, "data")
-			fresh := os.Mkdir(data, 0o755) == nil
-			err = encryptDirectory(mount, data, fresh, derive(seed, "capsule-sealed-store-key-v1", 64))
-		}
-		if err != nil {
-			unix.Unmount(mount, unix.MNT_DETACH)
-			return fail(fmt.Errorf("encrypting the store: %w", err))
+		data := filepath.Join(mount, "data")
+		fresh := os.Mkdir(data, 0o755) == nil
+		if !whole {
+			if err := encryptDirectory(mount, data, fresh, key); err != nil {
+				unmount()
+				return fail(fmt.Errorf("encrypting the store: %w", err))
+			}
 		}
 	}
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_SH); err != nil {
@@ -107,7 +97,10 @@ func openSealedStoreAt(home, mounts, rootfsHash string, encSize int64) (string, 
 	release := func() {
 		// If no other run is using it, take the key away again by unmounting.
 		if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
-			unix.Unmount(mount, unix.MNT_DETACH)
+			if unix.Unmount(mount, 0) != nil {
+				unix.Unmount(mount, unix.MNT_DETACH)
+			}
+			closeWhole(image)
 		}
 		lock.Close()
 	}
@@ -133,6 +126,7 @@ func pruneSealed() int {
 		if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
 			base := strings.TrimSuffix(path, ".lock")
 			unix.Unmount(base, unix.MNT_DETACH)
+			closeWhole(base + ".img")
 			os.Remove(base)
 			os.Remove(base + ".img")
 			os.Remove(path)

@@ -10,6 +10,14 @@ set -eu
 HERE=$(dirname "$(realpath "$0")")
 
 [ "$(realpath "$1")" = /usr/local/bin/capsule ] || install -D -m 755 "$1" /usr/local/bin/capsule
+# On the RHEL family and openSUSE, sudo does not look in /usr/local/bin, so
+# `sudo capsule` would not be found. A link where sudo does look fixes that.
+if grep -rhs '^[^#]*secure_path' /etc/sudoers /etc/sudoers.d 2>/dev/null | grep -q . &&
+   ! grep -rhs '^[^#]*secure_path' /etc/sudoers /etc/sudoers.d 2>/dev/null | grep -q '/usr/local/bin'; then
+  if [ ! -e /usr/bin/capsule ] || [ "$(readlink /usr/bin/capsule 2>/dev/null)" = /usr/local/bin/capsule ]; then
+    ln -sf /usr/local/bin/capsule /usr/bin/capsule
+  fi
+fi
 install -d -m 755 /etc/capsule /etc/capsule/trust.d /etc/capsule/peers.d /etc/capsule/grants.d /etc/capsule/revoked.d \
   /etc/capsule/policy.d /etc/capsule/recovery.d /etc/capsule/apps
 install -d -m 700 /var/lib/capsule
@@ -31,11 +39,18 @@ if [ -d /etc/systemd/system ]; then
   # hands users no say over cores unless told to. It applies to each user
   # from their next login.
   install -d -m 755 /etc/systemd/system/user@.service.d
-  printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > /etc/systemd/system/user@.service.d/10-capsule.conf
+  # Named to sort after a distribution's own settings: openSUSE ships one that takes the controllers away.
+  rm -f /etc/systemd/system/user@.service.d/10-capsule.conf # where capsule 0.4.0 put it
+  printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > /etc/systemd/system/user@.service.d/90-capsule.conf
   systemctl daemon-reload 2>/dev/null || true
   if getent group capsule >/dev/null 2>&1; then
     systemctl enable --now capsule-helper.socket 2>/dev/null || true
   fi
+fi
+# A host with OpenRC in place of systemd (Alpine, Gentoo) gets the service
+# script. The helper and the orders timer need systemd and are not set up there.
+if [ -d /etc/init.d ] && command -v openrc-run >/dev/null 2>&1; then
+  install -m 755 "$HERE/openrc/capsule" /etc/init.d/capsule
 fi
 # The profile is for AppArmor 4 (Ubuntu 24.04 and later), which is what stops
 # programs without one from running capsules without root. Older AppArmor

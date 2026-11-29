@@ -272,13 +272,16 @@ sleep 2
 wait $! || true
 pass "publish: host port reaches the capsule"
 
+# A name for ::1 other than localhost: distributions call it different things.
+SIX=$(grep -E '^::1[[:space:]]' /etc/hosts | tr -s ' \t' '\n\n' | grep -E '^(ip6-localhost|localhost6|ipv6-localhost)$' | head -1)
+[ -n "$SIX" ] || fail "no name for ::1 in /etc/hosts to test egress with"
 printf '#!/bin/sh\necho outside-ok\n' > outside.sh; chmod 755 outside.sh
 busybox nc -ll -p 18090 -e "$W/outside.sh" & OUTSIDE=$!
 check "egress: reaches a listed outside host and nothing else" \
-  'nc -w 3 ip6-localhost 18090 2>/dev/null || echo blocked; nc -w 3 ip6-localhost 18091 2>/dev/null || echo blocked; nc -w 3 127.0.0.1 18090 2>/dev/null || echo blocked' \
+  "nc -w 3 $SIX 18090 2>/dev/null || echo blocked; nc -w 3 $SIX 18091 2>/dev/null || echo blocked; nc -w 3 127.0.0.1 18090 2>/dev/null || echo blocked" \
   "outside-ok
 blocked
-blocked" ',"egress":[{"host":"ip6-localhost","port":18090}]'
+blocked" ',"egress":[{"host":"'"$SIX"'","port":18090}]'
 kill $OUTSIDE
 
 if [ "$(id -u)" != 0 ]; then
@@ -361,7 +364,7 @@ fi
 mkdir victim
 mv app/rootfs/etc etc.bak 2>/dev/null || true
 ln -s "$W/victim" app/rootfs/etc
-manifest 'echo started' ',"egress":[{"host":"ip6-localhost","port":18090}]'
+manifest 'echo started' ',"egress":[{"host":"'"$SIX"'","port":18090}]'
 seal
 run | grep -q "cannot be used as a directory" || fail "a rootfs whose /etc is a symlink to the host was accepted: $(run)"
 [ -z "$(ls -A victim)" ] || fail "the runtime wrote into a host directory through a rootfs symlink"
@@ -458,7 +461,7 @@ pass "receipt: proves which seal ran and what it output; edits are detected"
 "$CAPSULE" log | tail -1 | grep -q "chain intact" || fail "log does not verify: $("$CAPSULE" log | tail -1)"
 "$CAPSULE" log | grep -q "refused.*time-locked" || fail "refusals are not in the log"
 cp "$CAPSULE_DATA/log.jsonl" log.bak
-sed -i '0,/"event":"refused"/s//"event":"allowed"/' "$CAPSULE_DATA/log.jsonl"
+awk '!done && sub(/"event":"refused"/, "\"event\":\"allowed\"") { done = 1 } { print }' log.bak > "$CAPSULE_DATA/log.jsonl" # the first refusal only
 cmp -s log.bak "$CAPSULE_DATA/log.jsonl" && fail "test did not manage to edit the log"
 "$CAPSULE" log 2>&1 | grep -q "log has been altered" || fail "edited log entry was not detected"
 sed '2d' log.bak > "$CAPSULE_DATA/log.jsonl"

@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+# Runs /var/lib/capsule/apps/<name> as a service on a host with OpenRC
+# (Alpine, Gentoo), restarted if it fails. One link per capsule:
+#   ln -s capsule /etc/init.d/capsule.<name>
+#   rc-update add capsule.<name> default && rc-service capsule.<name> start
+# Extra `capsule run` flags go in /etc/capsule/apps/<name>.env, for example:
+#   CAPSULE_ARGS=-publish 8080:8080
+
+app="${RC_SVCNAME#capsule.}"
+description="Capsule ${app}"
+
+# The supervisor is signalled alone: it stops the capsule's cgroup and cleans up.
+supervisor=supervise-daemon
+command=/usr/local/bin/capsule
+respawn_delay=2
+respawn_max=0
+retry="TERM/15/KILL/5"
+output_log="/var/log/capsule.${app}.log"
+error_log="/var/log/capsule.${app}.log"
+
+depend() {
+	need net cgroups
+	after firewall
+}
+
+start_pre() {
+	if [ "$app" = capsule ]; then
+		eerror "start a link named capsule.<name>, not this script itself"
+		return 1
+	fi
+	# The same file a systemd host reads, so it is read, not run as a script.
+	CAPSULE_ARGS=$(sed -n 's/^CAPSULE_ARGS=//p' "/etc/capsule/apps/${app}.env" 2>/dev/null | tail -1 | sed 's/^"\(.*\)"$/\1/')
+	command_args="run ${CAPSULE_ARGS} /var/lib/capsule/apps/${app}"
+	# Pick up the current release first, if this host has a ledger that holds one.
+	/usr/local/bin/capsule fetch "$app" >/dev/null 2>&1 || true
+}

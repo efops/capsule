@@ -45,7 +45,7 @@ on the drand network's own cryptography.
 
 ## Requirements
 
-- Linux 5.11 or later with cgroup v2. Tested on Ubuntu 25.04 (kernel 6.14, arm64) and Ubuntu 24.04 (kernel 6.8, x86-64).
+- Linux 5.11 or later with cgroup v2. Every suite is run on Ubuntu, Debian 12, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6; on Alpine, which has no systemd, capsules run as root with fewer features. [docs/INSTALL.md](docs/INSTALL.md) lists what each needs.
 - Go 1.26 to build.
 - For mesh networking: the WireGuard and nftables kernel modules.
 - Without root: a systemd user session (or a cgroup already delegated to you). On Ubuntu 24.04 and later, also the AppArmor profile that `make install` installs. Membership of the `capsule` group adds what otherwise needs root (see "Without root" below).
@@ -379,7 +379,7 @@ three things (and needs root, or the helper for a user in the `capsule` group):
 ```
 
 - **A hard limit.** Writes fail once it is full; it takes disk space only as it fills.
-- **Encryption at rest**, with `"encrypt": true`. File contents and file names are encrypted by the filesystem with a key derived from the host secret, so the volume is unreadable off that host.
+- **Encryption at rest**, with `"encrypt": true`. File contents and file names are encrypted by the filesystem with a key derived from the host secret, so the volume is unreadable off that host. On kernels whose ext4 cannot encrypt (the RHEL family), the whole volume is put on a dm-crypt device instead; capsule tries the first and falls back by itself.
 - **Snapshots while running.** `capsule volumes -snapshot <name>` freezes the volume for the moment of the copy and prints the snapshot's name; `capsule volumes -restore <name> <snapshot>` puts it back once the capsule is stopped. A plain directory volume can be snapshotted only while stopped.
 
 An encrypted volume's key is random and stored beside it, wrapped for each

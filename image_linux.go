@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -37,7 +42,7 @@ func openImageVolume(image, dir, size string, encrypt bool) (string, func(), err
 		return "", nil, err
 	}
 	if _, err := os.Stat(image); os.IsNotExist(err) {
-		mkfs, err := exec.LookPath("mkfs.ext4")
+		mkfs, err := findTool("mkfs.ext4")
 		if err != nil {
 			return "", nil, errors.New("a volume with a size needs mkfs.ext4 (package e2fsprogs) on this host")
 		}
@@ -50,19 +55,20 @@ func openImageVolume(image, dir, size string, encrypt bool) (string, func(), err
 		if err != nil {
 			return "", nil, err
 		}
-		args := []string{"-q", "-F", "-m", "0"}
-		if encrypt {
-			args = append(args, "-O", "encrypt")
-		}
-		if out, err := exec.Command(mkfs, append(args, image+".new")...).CombinedOutput(); err != nil {
-			os.Remove(image + ".new")
-			return "", nil, fmt.Errorf("mkfs.ext4: %v: %s", err, out)
-		}
+		var raw []byte
 		if encrypt {
 			if err := newVolumeKey(image + ".keys"); err != nil {
 				os.Remove(image + ".new")
 				return "", nil, err
 			}
+			if raw, err = volumeKey(image + ".keys"); err != nil {
+				os.Remove(image + ".new")
+				return "", nil, err
+			}
+		}
+		if err := formatImage(mkfs, image+".new", raw); err != nil {
+			os.Remove(image + ".new")
+			return "", nil, err
 		}
 		if err := os.Rename(image+".new", image); err != nil {
 			return "", nil, err
@@ -75,13 +81,143 @@ func openImageVolume(image, dir, size string, encrypt bool) (string, func(), err
 	}
 	unix.Unmount(dir, unix.MNT_DETACH) // left mounted by a supervisor that was killed; we hold this volume's lock
 
-	device, held, err := attachLoop(image)
+	var raw []byte
+	if encrypt {
+		if raw, err = volumeKey(image + ".keys"); err != nil {
+			return "", nil, fmt.Errorf("encrypting volume %s: %w", filepath.Base(dir), err)
+		}
+	}
+	whole, closeVolume, err := mountImage(image, dir, raw)
 	if err != nil {
+		return "", nil, fmt.Errorf("mounting volume %s: %w", filepath.Base(dir), err)
+	}
+	data := filepath.Join(dir, "data")
+	fresh := false
+	if err := os.Mkdir(data, 0o755); err == nil {
+		fresh = true
+	} else if !os.IsExist(err) {
+		closeVolume()
 		return "", nil, err
 	}
-	// The device detaches itself when its last user lets go. Until the
-	// mount is holding it, that user is this open handle.
-	defer held.Close()
+	if encrypt && !whole {
+		if err := encryptDirectory(dir, data, fresh, raw); err != nil {
+			closeVolume()
+			return "", nil, fmt.Errorf("encrypting volume %s: %w", filepath.Base(dir), err)
+		}
+	}
+	return data, closeVolume, nil
+}
+
+// An encrypted image is protected in one of two ways, chosen when it is
+// made. Where the kernel's ext4 can encrypt (most distributions), the
+// filesystem does it itself: file contents and names. Where it cannot (the
+// RHEL family builds its kernels without that), the whole filesystem sits
+// on a dm-crypt device instead, so nothing of it is readable on disk. Such
+// an image starts with a header that says so; an ext4 image starts with
+// zeros, so the two cannot be mistaken for each other.
+const (
+	wholeImageMagic  = "capsule image, encrypted whole (dm-crypt aes-xts-plain64) v1\n"
+	wholeImageOffset = 4096 // the header's room, in bytes
+)
+
+// ext4Encrypts finds out whether this kernel's ext4 can encrypt directories,
+// by trying it on a small filesystem made for the purpose. What the kernel
+// advertises is not enough: RHEL kernels list the feature and then refuse
+// the key.
+func ext4Encrypts(mkfs string) bool {
+	if _, err := os.Stat("/sys/fs/ext4"); err != nil {
+		exec.Command("modprobe", "ext4").Run() // not loaded yet on a host whose own disks use another filesystem
+	}
+	if _, err := os.Stat("/sys/fs/ext4/features/encryption"); err != nil {
+		return false
+	}
+	dir, err := os.MkdirTemp("", "capsule-probe-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(dir)
+	image, mount := filepath.Join(dir, "probe.img"), filepath.Join(dir, "mnt")
+	f, err := os.OpenFile(image, os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return false
+	}
+	err = f.Truncate(8 << 20)
+	f.Close()
+	if err != nil || os.Mkdir(mount, 0o700) != nil || exec.Command(mkfs, "-q", "-F", "-O", "encrypt", image).Run() != nil {
+		return false
+	}
+	if _, unmount, err := mountImage(image, mount, nil); err == nil {
+		defer unmount()
+	} else {
+		return false
+	}
+	key := make([]byte, 64)
+	rand.Read(key)
+	return addEncryptionKey(mount, key, nil) == nil
+}
+
+func encryptedWhole(image string) bool {
+	f, err := os.Open(image)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	head := make([]byte, len(wholeImageMagic))
+	_, err = io.ReadFull(f, head)
+	return err == nil && string(head) == wholeImageMagic
+}
+
+// formatImage makes the filesystem in a new image file. With a key the
+// image is prepared for encryption, in whichever way this kernel offers.
+func formatImage(mkfs, image string, key []byte) error {
+	args := []string{"-q", "-F", "-m", "0"}
+	target := image
+	if key != nil && ext4Encrypts(mkfs) {
+		args = append(args, "-O", "encrypt")
+	} else if key != nil {
+		f, err := os.OpenFile(image, os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		_, err = f.WriteString(wholeImageMagic)
+		f.Close()
+		if err != nil {
+			return err
+		}
+		device, closeDevice, err := openWhole(image, key)
+		if err != nil {
+			return err
+		}
+		defer closeDevice()
+		target = device
+	}
+	if out, err := exec.Command(mkfs, append(args, target)...).CombinedOutput(); err != nil {
+		return fmt.Errorf("mkfs.ext4: %v: %s", err, out)
+	}
+	return nil
+}
+
+// mountImage mounts an image at dir. whole reports that the image is
+// encrypted as a whole, so there is no directory left to encrypt.
+func mountImage(image, dir string, key []byte) (whole bool, unmount func(), err error) {
+	device, closeDevice := "", func() {}
+	if encryptedWhole(image) {
+		if key == nil {
+			return false, nil, errors.New("the image is encrypted and no key was given")
+		}
+		if device, closeDevice, err = openWhole(image, key); err != nil {
+			return false, nil, err
+		}
+		whole = true
+	} else {
+		var held *os.File
+		if device, held, err = attachLoop(image); err != nil {
+			return false, nil, err
+		}
+		// The device detaches itself when its last user lets go. Until the
+		// mount is holding it, that user is this open handle.
+		defer held.Close()
+	}
 	// On a busy or slow host the new device can briefly refuse reads while
 	// the system finishes examining it; give it a few moments.
 	for attempt := 0; ; attempt++ {
@@ -92,28 +228,106 @@ func openImageVolume(image, dir, size string, encrypt bool) (string, func(), err
 		time.Sleep(250 * time.Millisecond)
 	}
 	if err != nil {
-		return "", nil, fmt.Errorf("mounting volume %s: %w", filepath.Base(dir), err)
+		closeDevice()
+		return false, nil, err
 	}
-	closeVolume := func() { unix.Unmount(dir, unix.MNT_DETACH) }
-	data := filepath.Join(dir, "data")
-	fresh := false
-	if err := os.Mkdir(data, 0o755); err == nil {
-		fresh = true
-	} else if !os.IsExist(err) {
-		closeVolume()
+	return whole, func() {
+		if unix.Unmount(dir, 0) != nil {
+			unix.Unmount(dir, unix.MNT_DETACH)
+		}
+		closeDevice()
+	}, nil
+}
+
+// findTool looks beyond PATH too: on some distributions an ordinary user's
+// PATH, and root's after `su`, has no sbin.
+func findTool(name string) (string, error) {
+	if path, err := exec.LookPath(name); err == nil {
+		return path, nil
+	}
+	for _, dir := range []string{"/usr/sbin", "/sbin", "/usr/local/sbin"} {
+		if st, err := os.Stat(filepath.Join(dir, name)); err == nil && st.Mode()&0o111 != 0 {
+			return filepath.Join(dir, name), nil
+		}
+	}
+	return "", exec.ErrNotFound
+}
+
+func findCryptsetup() (string, error) {
+	path, err := findTool("cryptsetup")
+	if err != nil {
+		return "", errors.New("this kernel's ext4 cannot encrypt, so encryption here needs cryptsetup (package cryptsetup) on this host")
+	}
+	return path, nil
+}
+
+// wholeName is the device-mapper name of an image's readable form.
+func wholeName(image string) string {
+	full, err := filepath.Abs(image)
+	if err != nil {
+		full = image
+	}
+	sum := sha256.Sum256([]byte(full))
+	return "capsule-" + hex.EncodeToString(sum[:10])
+}
+
+// closeWhole takes the readable form of an image away, and the key with it.
+func closeWhole(image string) {
+	cryptsetup, err := findCryptsetup()
+	if err != nil {
+		return
+	}
+	name := wholeName(image)
+	if _, err := os.Stat("/dev/mapper/" + name); err != nil {
+		return
+	}
+	for attempt := 0; attempt < 30; attempt++ {
+		if exec.Command(cryptsetup, "close", name).Run() == nil {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	exec.Command(cryptsetup, "close", "--deferred", name).Run() // goes as soon as its last user does
+}
+
+// openWhole presents an image encrypted as a whole as a readable block
+// device, and returns a function that takes it away again, key and all.
+func openWhole(image string, key []byte) (string, func(), error) {
+	cryptsetup, err := findCryptsetup()
+	if err != nil {
 		return "", nil, err
 	}
-	if encrypt {
-		raw, err := volumeKey(image + ".keys")
-		if err == nil {
-			err = encryptDirectory(dir, data, fresh, raw)
-		}
-		if err != nil {
-			closeVolume()
-			return "", nil, fmt.Errorf("encrypting volume %s: %w", filepath.Base(dir), err)
-		}
+	name := wholeName(image)
+	closeWhole(image) // left by a supervisor that was killed; the caller holds this image's lock
+	loop, held, err := attachLoop(image)
+	if err != nil {
+		return "", nil, err
 	}
-	return data, closeVolume, nil
+	defer held.Close() // from here the mapping keeps the loop device alive
+	keyOut, keyIn, err := os.Pipe()
+	if err != nil {
+		return "", nil, err
+	}
+	// The key goes over a pipe: never on a command line, never in a file.
+	cmd := exec.Command(cryptsetup, "open", "--batch-mode", "--type", "plain", "--cipher", "aes-xts-plain64", "--key-size", "512",
+		"--offset", strconv.Itoa(wholeImageOffset/512), "--key-file", "/dev/fd/3", loop, name)
+	cmd.ExtraFiles = []*os.File{keyOut}
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	err = cmd.Start()
+	keyOut.Close()
+	if err == nil {
+		keyIn.Write(key)
+		keyIn.Close()
+		err = cmd.Wait()
+	} else {
+		keyIn.Close()
+	}
+	if err != nil {
+		return "", nil, fmt.Errorf("cryptsetup: %v: %s", err, strings.TrimSpace(out.String()))
+	}
+	closeDevice := func() { closeWhole(image) }
+	return "/dev/mapper/" + name, closeDevice, nil
 }
 
 // attachLoop presents a file as a block device. It returns the device's
@@ -248,26 +462,16 @@ func grantVolumes(unit, hostFile string) (int, error) {
 // handed to the mounted filesystem and is gone when it is unmounted; on disk
 // there is only ciphertext.
 func encryptDirectory(mount, data string, fresh bool, raw []byte) error {
-	root, err := os.Open(mount)
-	if err != nil {
+	var identifier [16]byte
+	if err := addEncryptionKey(mount, raw, &identifier); err != nil {
 		return err
-	}
-	defer root.Close()
-	// struct fscrypt_add_key_arg, immediately followed by the raw key
-	buf := make([]byte, int(unsafe.Sizeof(unix.FscryptAddKeyArg{}))+len(raw))
-	arg := (*unix.FscryptAddKeyArg)(unsafe.Pointer(&buf[0]))
-	arg.Key_spec.Type = unix.FSCRYPT_KEY_SPEC_TYPE_IDENTIFIER
-	arg.Raw_size = uint32(len(raw))
-	copy(buf[unsafe.Sizeof(*arg):], raw)
-	if _, _, errno := unix.Syscall(unix.SYS_IOCTL, root.Fd(), unix.FS_IOC_ADD_ENCRYPTION_KEY, uintptr(unsafe.Pointer(arg))); errno != 0 {
-		return fmt.Errorf("adding the key (does this kernel have filesystem encryption?): %w", errno)
 	}
 	if !fresh {
 		return nil // the directory already carries its policy; with the key added it is readable
 	}
 	policy := unix.FscryptPolicyV2{Version: 2, Contents_encryption_mode: unix.FSCRYPT_MODE_AES_256_XTS,
 		Filenames_encryption_mode: unix.FSCRYPT_MODE_AES_256_CTS, Flags: unix.FSCRYPT_POLICY_FLAGS_PAD_32}
-	copy(policy.Master_key_identifier[:], arg.Key_spec.U[:16]) // the kernel filled in the key's identifier
+	policy.Master_key_identifier = identifier
 	dir, err := os.Open(data)
 	if err != nil {
 		return err
@@ -420,6 +624,29 @@ func restoreVolumes(unit, snapshot string) error {
 		if err := copySparse(filepath.Join(source, e.Name()), target); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// addEncryptionKey hands a key to a mounted ext4 filesystem, and reports the
+// identifier the kernel gives it.
+func addEncryptionKey(mount string, raw []byte, identifier *[16]byte) error {
+	root, err := os.Open(mount)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	// struct fscrypt_add_key_arg, immediately followed by the raw key
+	buf := make([]byte, int(unsafe.Sizeof(unix.FscryptAddKeyArg{}))+len(raw))
+	arg := (*unix.FscryptAddKeyArg)(unsafe.Pointer(&buf[0]))
+	arg.Key_spec.Type = unix.FSCRYPT_KEY_SPEC_TYPE_IDENTIFIER
+	arg.Raw_size = uint32(len(raw))
+	copy(buf[unsafe.Sizeof(*arg):], raw)
+	if _, _, errno := unix.Syscall(unix.SYS_IOCTL, root.Fd(), unix.FS_IOC_ADD_ENCRYPTION_KEY, uintptr(unsafe.Pointer(arg))); errno != 0 {
+		return fmt.Errorf("adding the key (does this kernel have filesystem encryption?): %w", errno)
+	}
+	if identifier != nil {
+		copy(identifier[:], arg.Key_spec.U[:16]) // the kernel filled it in
 	}
 	return nil
 }
