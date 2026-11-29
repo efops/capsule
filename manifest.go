@@ -41,6 +41,7 @@ type Manifest struct {
 type Latency struct {
 	Cores      int  `json:"cores,omitempty"`       // whole cores of its own: pinned, shared with no other capsule, never throttled
 	MemoryLock bool `json:"memory_lock,omitempty"` // let the program lock its memory in RAM (mlockall)
+	Realtime   bool `json:"realtime,omitempty"`    // let the program give its threads real-time priority (SCHED_FIFO, SCHED_RR)
 	Hugepages  bool `json:"hugepages,omitempty"`   // give it the host's huge pages at /dev/hugepages
 	Nic        *Nic `json:"nic,omitempty"`         // a network interface of the host, handed over whole
 	// Devices are device files of the host the capsule may open, such as

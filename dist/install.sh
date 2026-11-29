@@ -27,12 +27,20 @@ if [ -d /etc/systemd/system ]; then
   # The same timer for a user who runs capsules without root: systemctl --user enable --now capsule-orders.timer
   install -d -m 755 /etc/systemd/user
   install -m 644 "$HERE/systemd/capsule-orders.service" "$HERE/systemd/capsule-orders.timer" /etc/systemd/user/
+  # Lets a capsule run without root pin itself to dedicated cores: systemd
+  # hands users no say over cores unless told to. It applies to each user
+  # from their next login.
+  install -d -m 755 /etc/systemd/system/user@.service.d
+  printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > /etc/systemd/system/user@.service.d/10-capsule.conf
   systemctl daemon-reload 2>/dev/null || true
   if getent group capsule >/dev/null 2>&1; then
     systemctl enable --now capsule-helper.socket 2>/dev/null || true
   fi
 fi
-if [ -d /etc/apparmor.d ] && command -v apparmor_parser >/dev/null 2>&1; then
+# The profile is for AppArmor 4 (Ubuntu 24.04 and later), which is what stops
+# programs without one from running capsules without root. Older AppArmor
+# neither needs the profile nor can read it.
+if [ -d /etc/apparmor.d/abi ] && [ -e /etc/apparmor.d/abi/4.0 ] && command -v apparmor_parser >/dev/null 2>&1; then
   install -m 644 "$HERE/apparmor/capsule" /etc/apparmor.d/capsule
   apparmor_parser -r /etc/apparmor.d/capsule
 fi

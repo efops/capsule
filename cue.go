@@ -97,6 +97,7 @@ const cueSchema = `
 	latency?: {
 		cores?:       int & >0
 		memory_lock?: bool
+		realtime?:    bool
 		hugepages?:   bool
 		devices?: [...string]
 		nic?: {

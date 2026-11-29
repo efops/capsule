@@ -498,12 +498,47 @@ of capsule is on the program's path.
 |---|---|
 | `cores` | Whole cores from the host's reserved set (`/etc/capsule/latency`: `cores 2-7`), exclusive to the capsule, no CPU quota, memory from the cores' NUMA node. Ordinary capsules are confined to the other cores |
 | `memory_lock` | `RLIMIT_MEMLOCK` is lifted, so the program can `mlockall` |
+| `realtime` | `RLIMIT_RTPRIO` is raised to 99, so the program can give its threads `SCHED_FIFO` or `SCHED_RR` |
 | `hugepages` | `hugetlbfs` mounted at `/dev/hugepages` |
 | `nic` | A host network interface moved into the capsule's network and configured there; returned when the capsule ends |
 | `devices` | Host device files bound into the capsule's `/dev`, for stacks that bypass the kernel |
 
-A tissue places such a cell only on hosts that offer the cores and the
-interface.
+A capsule with a `latency` section also sees the host's `/sys`, read-only,
+because programs of this kind lay themselves out by it. A tissue places such
+a cell only on hosts that offer the cores and the interface.
+
+**Without root** the same profile comes through the helper, as far as the
+operator's `/etc/capsule/latency` allows: cores from the reserved set, and
+`memory_lock`, `realtime`, `hugepages` and each `nic` only if the file has a
+line for them. Device files are opened with the host's own permissions, so
+the operator gives a device to a user in the usual way.
+
+**Measured** on a Xeon E3-1245 v5 (4 cores, 8 threads, kernel 5.15, cores
+2, 3 and their siblings isolated at boot), with `stress-ng` in an ordinary
+capsule loading every other core, 120 seconds per line, in microseconds:
+
+| Where the program ran | Instrument | Min | Average | Worst |
+|---|---|---|---|---|
+| Host, isolated core | `oslat` (busy polling) | 1 | 1.000 | 23 |
+| **Capsule, latency profile** | `oslat` | 1 | 1.000 | **20** |
+| Host, shared core | `oslat` | 1 | 1.001 | 11686 |
+| Capsule, shared cores | `oslat` | 1 | 1.000 | 8001 |
+| Host, isolated core | `cyclictest` (wake-up, FIFO 95) | 2 | 2 | 20 |
+| **Capsule, latency profile** | `cyclictest` | 2 | 2 | **14** |
+| Host, shared core | `cyclictest` | 3 | 7 | 1930 |
+| Capsule, shared cores | `cyclictest` | 3 | 7 | 2376 |
+
+A capsule with the profile is indistinguishable from the program run
+directly on the host; the differences between those two lines are within
+what repeated runs show. `test/bench-latency.sh` repeats this on your own
+hardware.
+
+**Kernel bypass.** DPDK's `testpmd` runs in a capsule, as root and without
+root: it took an Intel I350 port through `vfio-pci`, brought the link up and
+received packets with the kernel out of the path. It needed `cores`,
+`memory_lock`, `hugepages`, and `devices` naming `/dev/vfio/vfio` and the
+card's group. `test/dpdk.sh` repeats it. Latency across a wire between two
+machines has not been measured.
 
 ## Operating it
 
@@ -654,8 +689,8 @@ create a kernel WireGuard device in the host's network, and that is slower;
 a tissue reacts on a timer (seconds to place, about a lease to take over
 from a dead host) except for hot standbys with `detect`; data follows a
 cell by periodic snapshot, not replication, so a crash loses up to one
-interval; the latency profile is checked for being applied, not
-benchmarked, and no kernel-bypass stack has been run in a capsule;
+interval; the latency profile is benchmarked on one machine only, and
+not across a wire between two;
 the helper is root code reachable by a group, small and fixed in what it
 accepts but a boundary to keep reviewed; orders give no interactive terminal
 and no way to maintain the host's operating system; health checks
@@ -696,8 +731,10 @@ growth from needs, placement on different hosts, the draw, a warm and a hot
 standby, takeover with a new term and the old holder standing down, rolling
 out a release, holding back one that does not come up, tissues that are
 forged or replayed, a strict cell cut off from the ledger, and a host
-leaving. `test/latency.sh` checks dedicated cores, memory locking, huge
-pages and an interface handed to a capsule.
+leaving. `test/latency.sh` checks dedicated cores, memory locking, real-time
+priority, huge pages and an interface handed to a capsule, as root and
+without root; `test/bench-latency.sh` measures what the profile gains and
+`test/dpdk.sh` runs a kernel-bypass stack, both on real hardware only.
 
 `test/fleet.sh root@host1 root@host2 root@host3` runs a tissue on three
 separate machines over SSH, with the installed timers doing the work: an

@@ -11,6 +11,8 @@ if [ -n "$(capsule ps 2>/dev/null | tail -n +2)" ]; then
   exit 1
 fi
 systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
+rm -f /etc/systemd/system/user@.service.d/10-capsule.conf
+rmdir /etc/systemd/system/user@.service.d 2>/dev/null || true
 rm -f /usr/local/bin/capsule /etc/systemd/system/capsule@.service /etc/systemd/system/capsule-orders.service \
   /etc/systemd/system/capsule-orders.timer /etc/systemd/system/capsule-helper.socket /etc/systemd/system/capsule-helper@.service \
   /etc/systemd/user/capsule-orders.service /etc/systemd/user/capsule-orders.timer

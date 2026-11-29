@@ -10,7 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,7 +30,7 @@ import (
 // It is this same program, started as root by systemd each time an
 // unprivileged capsule connects to a socket only members of the "capsule"
 // group may open. There is no setuid program and nothing left running: one
-// helper serves one request. It takes no paths and no commands, only the four
+// helper serves one request. It takes no paths and no commands, only the
 // fixed requests below, and works out every path itself under directories
 // only root can write, so the only disk images it ever mounts are ones it
 // made. A volume or store stays mounted for as long as the capsule that asked
@@ -50,7 +52,7 @@ func helperSocket() string {
 }
 
 type helperRequest struct {
-	Op      string `json:"op"` // tunnel, listen, volume, store
+	Op      string `json:"op"` // tunnel, listen, volume, store, cores, limit, hugepages, nic
 	Unit    string `json:"unit,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Size    string `json:"size,omitempty"`
@@ -59,6 +61,8 @@ type helperRequest struct {
 	Bytes   int64  `json:"bytes,omitempty"`
 	Addr    string `json:"addr,omitempty"`
 	Port    int    `json:"port,omitempty"`
+	Count   int    `json:"count,omitempty"`
+	Gateway string `json:"gateway,omitempty"`
 }
 
 type helperReply struct {
@@ -171,6 +175,61 @@ func helperStore(rootfsHash string, encSize int64) (string, func(), error) {
 	return reply.Path, func() { conn.Close() }, nil
 }
 
+// The four requests below are the latency profile without root. Each is
+// granted only as far as the operator's /etc/capsule/latency allows, and each
+// is held for as long as the capsule keeps its connection open.
+
+// helperCores takes dedicated cores from the host's reserved set.
+func helperCores(count int) (string, func(), error) {
+	reply, _, conn, err := askHelper(helperRequest{Op: "cores", Count: count}, nil)
+	if err != nil {
+		return "", nil, err
+	}
+	return reply.Name, func() { conn.Close() }, nil
+}
+
+// helperLimit lifts one limit for one process of the caller's: "memory_lock"
+// for how much memory it may lock, "realtime" for real-time priority.
+func helperLimit(pid int, which string) error {
+	fd, err := unix.PidfdOpen(pid, 0)
+	if err != nil {
+		return err
+	}
+	process := os.NewFile(uintptr(fd), "process")
+	defer process.Close()
+	_, _, conn, err := askHelper(helperRequest{Op: "limit", Name: which}, process)
+	if err != nil {
+		return err
+	}
+	return conn.Close()
+}
+
+// helperHugepages mounts the host's huge pages for this user and returns where.
+func helperHugepages(unit string) (string, func(), error) {
+	reply, _, conn, err := askHelper(helperRequest{Op: "hugepages", Unit: unit}, nil)
+	if err != nil {
+		return "", nil, err
+	}
+	return reply.Path, func() { conn.Close() }, nil
+}
+
+// helperNic has one of the host's network interfaces moved into the given
+// network namespace and set up there, until the returned function is called.
+func helperNic(ns *os.File, nic Nic) (func(), error) {
+	_, _, conn, err := askHelper(helperRequest{Op: "nic", Name: nic.Name, Addr: nic.Address, Gateway: nic.Gateway}, ns)
+	if err != nil {
+		return nil, err
+	}
+	return func() {
+		// The helper moves the interface back when it sees the connection
+		// close; wait for it to say so, so the next capsule finds it there.
+		conn.CloseWrite()
+		conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		conn.Read(make([]byte, 1))
+		conn.Close()
+	}, nil
+}
+
 // ---- answering ----
 
 var (
@@ -240,6 +299,7 @@ func cmdHelper() error {
 			conn.Read(buf) // returns when the capsule lets go, or is gone
 		}
 		release()
+		conn.Write([]byte{0}) // for a caller that waits to know it has been put away
 	}
 	return err
 }
@@ -257,6 +317,14 @@ func helperServe(req helperRequest, cred *unix.Ucred, passed *os.File) (path, na
 		path, release, err = helperOpenVolume(req, cred)
 	case "store":
 		path, release, err = helperOpenStore(req, cred)
+	case "cores":
+		name, release, err = helperTakeCores(req.Count)
+	case "limit":
+		err = helperLiftLimit(req.Name, cred, passed)
+	case "hugepages":
+		path, release, err = helperMountHugepages(req, cred)
+	case "nic":
+		release, err = helperGiveNic(req, cred, passed)
 	default:
 		err = fmt.Errorf("%q is not something the helper does", req.Op)
 	}
@@ -269,24 +337,8 @@ func helperMakeTunnel(cred *unix.Ucred, ns *os.File, listen int) (string, error)
 	if listen != 0 && (listen < 1024 || listen > 65535) {
 		return "", errors.New("a tunnel's port must be 1024 or above")
 	}
-	if ns == nil {
-		return "", errors.New("no network namespace was passed")
-	}
-	if kind, err := unix.IoctlRetInt(int(ns.Fd()), unix.NS_GET_NSTYPE); err != nil || kind != unix.CLONE_NEWNET {
-		return "", errors.New("what was passed is not a network namespace")
-	}
-	owner, err := unix.IoctlRetInt(int(ns.Fd()), unix.NS_GET_USERNS)
-	if err != nil {
+	if err := helperOwnsNetwork(cred, ns); err != nil {
 		return "", err
-	}
-	defer unix.Close(owner)
-	uid, err := unix.IoctlGetUint32(owner, unix.NS_GET_OWNER_UID)
-	if err != nil {
-		return "", err
-	}
-	var self, theirs unix.Stat_t
-	if unix.Stat("/proc/self/ns/user", &self) != nil || unix.Fstat(owner, &theirs) != nil || self.Ino == theirs.Ino || uid != cred.Uid {
-		return "", errors.New("that network namespace does not belong to you")
 	}
 	suffix := make([]byte, 4)
 	rand.Read(suffix)
@@ -320,6 +372,206 @@ func helperMakeTunnel(cred *unix.Ucred, ns *os.File, listen int) (string, error)
 		return "", err
 	}
 	return attrs.Name, nil
+}
+
+// helperOwnsNetwork says whether what was passed is a network namespace of
+// the caller's: one owned by a user namespace that user created.
+func helperOwnsNetwork(cred *unix.Ucred, ns *os.File) error {
+	if ns == nil {
+		return errors.New("no network namespace was passed")
+	}
+	if kind, err := unix.IoctlRetInt(int(ns.Fd()), unix.NS_GET_NSTYPE); err != nil || kind != unix.CLONE_NEWNET {
+		return errors.New("what was passed is not a network namespace")
+	}
+	owner, err := unix.IoctlRetInt(int(ns.Fd()), unix.NS_GET_USERNS)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(owner)
+	return helperOwnsUserns(cred, owner, "that network namespace does not belong to you")
+}
+
+// helperOwnsUserns checks that a user namespace was created by the caller and is not the host's own.
+func helperOwnsUserns(cred *unix.Ucred, userns int, refusal string) error {
+	uid, err := unix.IoctlGetUint32(userns, unix.NS_GET_OWNER_UID)
+	if err != nil {
+		return errors.New(refusal) // the host's own user namespace has no owner to ask for
+	}
+	var self, theirs unix.Stat_t
+	if unix.Stat("/proc/self/ns/user", &self) != nil || unix.Fstat(userns, &theirs) != nil || self.Ino == theirs.Ino || uid != cred.Uid {
+		return errors.New(refusal)
+	}
+	return nil
+}
+
+// helperLatency reads what the operator allows capsules run without root.
+func helperLatency() (*latencyRules, error) {
+	return readLatencyRules(hostLatency)
+}
+
+func helperTakeCores(count int) (string, func(), error) {
+	if count < 1 || count > 4096 {
+		return "", nil, errors.New("latency: cores is out of range")
+	}
+	rules, err := helperLatency()
+	if err != nil {
+		return "", nil, err
+	}
+	lock, err := lockCores()
+	if err != nil {
+		return "", nil, err
+	}
+	defer lock.Close()
+	mine, err := pickCores(rules.cores, count)
+	if err != nil {
+		return "", nil, err
+	}
+	suffix := make([]byte, 8)
+	rand.Read(suffix)
+	record, err := os.OpenFile(filepath.Join(helperCoresDir, hex.EncodeToString(suffix)), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", nil, err
+	}
+	list := formatCPUList(mine)
+	// Locked for as long as this helper lives: if it is killed, the record is seen to be stale.
+	if err := syscall.Flock(int(record.Fd()), syscall.LOCK_EX); err == nil {
+		_, err = record.WriteString(list + "\n")
+	}
+	if err != nil {
+		os.Remove(record.Name())
+		record.Close()
+		return "", nil, err
+	}
+	return list, func() { os.Remove(record.Name()); record.Close() }, nil
+}
+
+// helperLiftLimit lets one process lock as much memory as it likes, or give
+// its threads real-time priority. The process is named by a handle the
+// caller passes, so it cannot be swapped for another, and must be running as
+// the caller: a capsule of theirs, not a program of anyone else's.
+func helperLiftLimit(which string, cred *unix.Ucred, process *os.File) error {
+	rules, err := helperLatency()
+	if err != nil {
+		return err
+	}
+	var resource int
+	var limit unix.Rlimit
+	switch {
+	case which == "memory_lock" && rules.memoryLock:
+		resource, limit = unix.RLIMIT_MEMLOCK, unix.Rlimit{Cur: unix.RLIM_INFINITY, Max: unix.RLIM_INFINITY}
+	case which == "realtime" && rules.realtime:
+		resource, limit = unix.RLIMIT_RTPRIO, unix.Rlimit{Cur: 99, Max: 99}
+	case which == "memory_lock":
+		return errors.New("latency: this host does not let capsules run without root lock their memory; that takes a `memory_lock` line in " + hostLatency)
+	case which == "realtime":
+		return errors.New("latency: this host does not let capsules run without root use real-time priority; that takes a `realtime` line in " + hostLatency)
+	default:
+		return errors.New("not a limit the helper lifts")
+	}
+	refusal := errors.New("what was passed is not a process of yours")
+	if process == nil {
+		return refusal
+	}
+	info, err := os.ReadFile(fmt.Sprintf("/proc/self/fdinfo/%d", process.Fd()))
+	if err != nil {
+		return refusal
+	}
+	pid := 0
+	for _, line := range strings.Split(string(info), "\n") {
+		if rest, ok := strings.CutPrefix(line, "Pid:"); ok {
+			pid, _ = strconv.Atoi(strings.TrimSpace(rest))
+		}
+	}
+	if pid <= 0 {
+		return refusal
+	}
+	// Every identity the process has must be the caller's: a capsule run
+	// without root is that user and nobody else, whatever it calls itself inside.
+	status, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return refusal
+	}
+	theirs := false
+	for _, line := range strings.Split(string(status), "\n") {
+		if rest, ok := strings.CutPrefix(line, "Uid:"); ok {
+			ids := strings.Fields(rest)
+			theirs = len(ids) == 4
+			for _, id := range ids {
+				theirs = theirs && id == strconv.Itoa(int(cred.Uid))
+			}
+		}
+	}
+	if !theirs {
+		return refusal
+	}
+	if err := unix.Prlimit(pid, resource, &limit, nil); err != nil {
+		return err
+	}
+	// Still the same process, so the number was not reused while we looked:
+	// a handle to a process that has ended reads as ready.
+	state := []unix.PollFd{{Fd: int32(process.Fd()), Events: unix.POLLIN}}
+	if n, err := unix.Poll(state, 0); err != nil || n != 0 {
+		return refusal
+	}
+	return nil
+}
+
+// helperMountHugepages gives one capsule a mount of the host's huge pages
+// that belongs to its user. The pages still come from the host's one pool.
+func helperMountHugepages(req helperRequest, cred *unix.Ucred) (string, func(), error) {
+	rules, err := helperLatency()
+	if err != nil {
+		return "", nil, err
+	}
+	if !rules.hugepages {
+		return "", nil, errors.New("latency: this host does not let capsules run without root use huge pages; that takes a `hugepages` line in " + hostLatency)
+	}
+	if !helperUnitRE.MatchString(req.Unit) {
+		return "", nil, errors.New("not a capsule's name")
+	}
+	_, dir, err := helperDirs(cred, "hugepages", req.Unit)
+	if err != nil {
+		return "", nil, err
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		return "", nil, err
+	}
+	options := fmt.Sprintf("uid=%d,gid=%d,mode=0700", cred.Uid, cred.Gid)
+	if err := unix.Mount("hugetlbfs", dir, "hugetlbfs", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, options); err != nil {
+		os.Remove(dir)
+		return "", nil, fmt.Errorf("latency: hugepages (are huge pages set aside on the host?): %w", err)
+	}
+	return dir, func() {
+		if err := unix.Unmount(dir, 0); err != nil {
+			unix.Unmount(dir, unix.MNT_DETACH)
+		}
+		os.Remove(dir)
+	}, nil
+}
+
+// helperGiveNic hands over an interface the operator has listed, into a
+// network namespace of the caller's, and takes it back afterwards.
+func helperGiveNic(req helperRequest, cred *unix.Ucred, ns *os.File) (func(), error) {
+	if err := helperOwnsNetwork(cred, ns); err != nil {
+		return nil, err
+	}
+	rules, err := helperLatency()
+	if err != nil {
+		return nil, err
+	}
+	nic := Nic{Name: req.Name, Address: req.Addr, Gateway: req.Gateway}
+	if !nicRE.MatchString(nic.Name) || !slices.Contains(rules.nics, nic.Name) {
+		return nil, fmt.Errorf("latency: this host does not hand %s to capsules run without root; that takes a `nic %s` line in %s", strconv.Quote(nic.Name), nic.Name, hostLatency)
+	}
+	if nic.Address != "" {
+		if _, err := netlink.ParseAddr(nic.Address); err != nil {
+			return nil, errors.New("latency: nic.address must look like 10.0.0.5/24")
+		}
+	}
+	if nic.Gateway != "" && (net.ParseIP(nic.Gateway) == nil || nic.Address == "") {
+		return nil, errors.New("latency: nic.gateway must be an IP address, and needs nic.address")
+	}
+	return handOverNic(ns, nic)
 }
 
 func helperBind(addr string) (*os.File, error) {

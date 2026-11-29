@@ -91,7 +91,8 @@ What it does:
 | Installs the service template | `/etc/systemd/system/capsule@.service` |
 | Installs the orders timer, not enabled | `capsule-orders.timer` and `.service`, for the system and for users |
 | Creates the `capsule` group and turns on the helper's socket | `/run/capsule-helper.sock`, open to that group only |
-| On hosts with AppArmor, installs and loads the profile | `/etc/apparmor.d/capsule` |
+| Hands users the `cpu` and `cpuset` controllers, from their next login | `/etc/systemd/system/user@.service.d/10-capsule.conf` |
+| On hosts with AppArmor 4 (Ubuntu 24.04 and later), installs and loads the profile | `/etc/apparmor.d/capsule` |
 
 It changes nothing else and is safe to run again. The only thing it turns on
 is the helper's socket, which does nothing until a member of the `capsule`
@@ -103,7 +104,7 @@ same script.
 ## 4. Check it works
 
 ```sh
-capsule version                    # capsule 0.3.1
+capsule version                    # capsule 0.4.0
 sudo capsule host                  # prints this host's id and signing key id
 ```
 
@@ -195,7 +196,24 @@ cores 2-7
 
 Ideally these are cores the kernel was told to leave alone at boot
 (`isolcpus=2-7 nohz_full=2-7 rcu_nocbs=2-7`). Every other capsule is then
-kept off them.
+kept off them. Reserve both threads of a core, or neither.
+
+The same file says what capsules run without root may have besides, through
+the helper. Nothing is allowed until it is listed:
+
+```
+cores 2-7
+nic enp1s0f1      # interfaces that may be handed to such a capsule
+memory_lock
+realtime
+hugepages
+```
+
+Dedicated cores without root also need the `cpuset` controller in the
+user's session. The installer arranges that, and it applies from the user's
+next login (or after `sudo systemctl restart user@<uid>.service`, which ends
+what that user is running). The guide, section 13, has the measurements and
+the remaining host settings.
 
 **More than one host.** Install the same way on each. Then give every host
 the same line in `/etc/capsule/ledger` (see the guide, section 9) and, for

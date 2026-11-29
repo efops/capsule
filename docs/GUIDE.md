@@ -905,17 +905,18 @@ it all come from that file.
 | `scale` | `min`, `max`, `cpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
-| `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `hugepages`, `nic`, `devices` (see below) |
+| `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `realtime`, `hugepages`, `nic`, `devices` (see below) |
 
 An unknown field is an error, so a typo cannot silently turn a setting off.
 
 **The latency profile.** For a program that measures itself in microseconds,
-capsule can step out of its way once it has started. All of it needs root.
+capsule can step out of its way once it has started.
 
 ```json
 "latency": {
   "cores": 2,
   "memory_lock": true,
+  "realtime": true,
   "hugepages": true,
   "nic": {"name": "eth1", "address": "10.0.0.5/24", "gateway": "10.0.0.1"},
   "devices": ["/dev/vfio/vfio"]
@@ -926,6 +927,7 @@ capsule can step out of its way once it has started. All of it needs root.
 |---|---|
 | `cores` | That many whole cores from the set in `/etc/capsule/latency`, shared with no other capsule and with no CPU quota to pause it. Memory comes from the same NUMA node. Cannot be combined with `limits.cpus` |
 | `memory_lock` | The right to lock all its memory in RAM (`mlockall`) |
+| `realtime` | The right to give its threads real-time priority (`SCHED_FIFO`, `SCHED_RR`, up to 99) |
 | `hugepages` | The host's huge pages, at `/dev/hugepages` |
 | `nic` | One of the host's network interfaces, moved into the capsule and set up there. The host does not have it while the capsule runs |
 | `devices` | Device files of the host, there for the capsule to open with the host's own permissions on them. This is what a network stack that bypasses the kernel needs, together with huge pages and locked memory |
@@ -933,10 +935,65 @@ capsule can step out of its way once it has started. All of it needs root.
 In a tissue, such a cell is only placed on hosts that list the cores and the
 interface: `{"file": "fast-1.host", "cores": 6, "nics": ["eth1"]}`.
 
-This is about removing what would slow a program down, and it is tested for
-being applied, not for speed: real numbers need your own hardware. The
-pieces a kernel-bypass stack (DPDK, OpenOnload) asks for are all here, but no
-such stack has been run in a capsule by us.
+A capsule with a `latency` section also sees the host's `/sys`, read-only:
+programs of this kind read there which cores share a memory node and where a
+network card sits. Every capsule, with or without the profile, has a
+`/dev/shm` for shared memory between its own processes, counted against its
+memory limit.
+
+**Without root.** Run by a member of the `capsule` group, such a capsule gets
+the same through the helper, but only what the host's operator has allowed
+in `/etc/capsule/latency`:
+
+```
+cores 2-3,6-7     # the reserved set, for root and everyone else alike
+nic enp1s0f1      # interfaces a capsule run without root may be handed
+memory_lock       # such capsules may lock their memory
+realtime          # ... use real-time priority
+hugepages         # ... use the host's huge pages
+```
+
+Anything not listed is refused with a message that names the missing line.
+Device files need no line: the capsule opens them with the permissions the
+host has on them, so give the device to the user (`chown alice /dev/vfio/7`,
+or a udev rule).
+
+**What to expect.** On a 4-core Xeon E3-1245 v5 with two cores and their
+siblings isolated at boot, and every other core kept busy by an ordinary
+capsule, a busy-polling program in a capsule with the profile was
+interrupted for at most 20 microseconds in two minutes, against 23 for the
+same program run directly on the host; on shared cores it was 8 to 12
+milliseconds. Woken from sleep at real-time priority, the worst delay was 14
+microseconds in the capsule and 20 on the host. In short, the profile costs
+nothing you can measure. Run `sudo sh test/bench-latency.sh
+/usr/local/bin/capsule` to see it on your own machine.
+
+Three things that are the host's to set, not the capsule's:
+
+| Setting | Why |
+|---|---|
+| `isolcpus=`, `nohz_full=`, `rcu_nocbs=`, `irqaffinity=` at boot | Keeps the kernel's own work off the reserved cores. Reserve both threads of a core |
+| `kernel.sched_rt_runtime_us=-1` | Otherwise the kernel pauses a thread that spins at real-time priority for 50 ms each second |
+| `"devices": ["/dev/cpu_dma_latency"]` in the manifest | A program that holds this file open keeps the processor from dozing; many do, and `cyclictest` is one |
+
+**A network stack that bypasses the kernel.** DPDK runs in a capsule. Bind
+the card to `vfio-pci` on the host (the IOMMU must be on), set huge pages
+aside, and give the capsule the two device files of the card's group:
+
+```json
+"latency": {
+  "cores": 2, "memory_lock": true, "hugepages": true,
+  "devices": ["/dev/vfio/vfio", "/dev/vfio/1"]
+}
+```
+
+A capsule's own files are read-only, and DPDK keeps runtime files in
+`/var/run/dpdk`: make `/var/run` in the rootfs a link to `/tmp`.
+`test/dpdk.sh` does all of this with `dpdk-testpmd` and puts the card back
+afterwards. It has been run on an Intel I350, as root and without root.
+The kernel does not let an IOMMU group be split, so every device in the
+card's group leaves the host with it; on small servers both network ports
+are often one group.
 
 ## 14. Commands
 

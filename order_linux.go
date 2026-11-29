@@ -281,6 +281,7 @@ type enterSpec struct {
 	Env      []string
 	Syscalls []string
 	UnixOnly bool
+	Cores    []int `json:",omitempty"` // the capsule's cores, if it was given any in particular
 }
 
 // limitedBuffer keeps the first part of what is written to it and counts the rest as written.
@@ -344,7 +345,7 @@ func execIn(name, label string, command []string, limit time.Duration) (string, 
 	}
 	defer cg.Close()
 
-	spec := enterSpec{Command: command, Syscalls: m.Syscalls, UnixOnly: m.socketsOnly()}
+	spec := enterSpec{Command: command, Syscalls: m.Syscalls, UnixOnly: m.socketsOnly(), Cores: coresOf(inst.cgroup)}
 	env := map[string]string{"PATH": defaultPath, "HOME": "/"}
 	for k, v := range m.Env {
 		env[k] = v
@@ -421,6 +422,14 @@ func enterCapsule() error {
 	var spec enterSpec
 	if err := json.Unmarshal([]byte(os.Getenv("CAPSULE_ENTER")), &spec); err != nil || len(spec.Command) == 0 {
 		return errors.New("this command is internal; use an exec order")
+	}
+	if len(spec.Cores) > 0 {
+		// Kernels before 6.4 start this process on its parent's cores, not the capsule's.
+		var set unix.CPUSet
+		for _, c := range spec.Cores {
+			set.Set(c)
+		}
+		unix.SchedSetaffinity(0, &set)
 	}
 	// A thread may change mount namespace only if it shares its view of the
 	// filesystem with no other thread.
