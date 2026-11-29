@@ -6,7 +6,8 @@ capsule is a security tool: it decides what may run on a host, and confines it. 
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | Yes       |
+| The latest release | Yes |
+| Anything older | No |
 
 Fixes go into the latest release. Until 1.0 there are no back-ports to older minor versions.
 

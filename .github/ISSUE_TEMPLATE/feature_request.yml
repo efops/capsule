@@ -1,0 +1,29 @@
+name: Feature request
+description: Something capsule cannot do and should
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The task, not the solution. What are you running, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you imagine it working, if you have something in mind. A manifest field, a command, a file.
+  - type: textarea
+    id: now
+    attributes:
+      label: What you do instead for now
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Before sending
+      options:
+        - label: It keeps capsule what it is. No daemon, no image format, no registry.
+          required: true
+        - label: I looked through the open issues and the "known issues and limits" of the latest release.
+          required: true
