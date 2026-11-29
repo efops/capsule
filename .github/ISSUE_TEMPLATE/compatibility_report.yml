@@ -1,0 +1,50 @@
+name: Compatibility report
+description: You ran capsule on a distribution, kernel or hardware we have not tested, and it worked or did not
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports are how the list of supported systems grows. A report that everything passed is as welcome as one that something broke.
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and kernel
+      placeholder: Arch Linux, 6.17.4-arch1
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Machine
+      description: Architecture, and whether it is real hardware or a virtual machine. For latency or kernel-bypass reports, the processor and network card too.
+      placeholder: arm64, Ampere Altra, bare metal
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: capsule version
+      placeholder: capsule 0.5.0
+    validations:
+      required: true
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      description: Which suites from `test/` or which features, and whether as root or without.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What passed and what did not
+      description: Paste the last lines of anything that failed. For `test/bench-latency.sh`, paste the whole table.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: needed
+    attributes:
+      label: What you had to do to get there
+      description: Packages, settings, anything the install guide did not tell you.

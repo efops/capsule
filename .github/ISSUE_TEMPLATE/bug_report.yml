@@ -1,0 +1,63 @@
+name: Bug report
+description: Something capsule does wrong, or refuses when it should not
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. If this is a way around a check or out of the sandbox, stop here and [report it privately](https://github.com/efops/capsule/security/advisories/new) instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you ran and what capsule did. Paste the exact message if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      description: The commands, in order. Include the manifest (`capsule.json`) if it matters, with anything private removed.
+      render: sh
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: capsule version
+      description: The output of `capsule version`
+      placeholder: capsule 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and kernel
+      description: From `/etc/os-release` and `uname -r`
+      placeholder: Rocky Linux 9.9, 5.14.0-741.el9
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How capsule was run
+      options:
+        - As root
+        - Without root
+        - Without root, in the capsule group (through the helper)
+        - By an order or the tissue
+        - As a service (systemd or OpenRC)
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: "Useful if you have them: `capsule inspect <capsule>`, the last lines of `capsule log`, and `journalctl -u 'capsule-helper@*'` for the helper."
+      render: text
