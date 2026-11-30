@@ -189,7 +189,7 @@ func applyLimits(cg string, l Limits) error {
 
 // enableControllers turns on what it can; a missing one surfaces when its limit is set.
 func enableControllers(cg string) {
-	for _, c := range []string{"+cpu", "+memory", "+pids", "+cpuset"} {
+	for _, c := range []string{"+cpu", "+memory", "+pids", "+cpuset", "+io"} {
 		os.WriteFile(filepath.Join(cg, "cgroup.subtree_control"), []byte(c), 0)
 	}
 }

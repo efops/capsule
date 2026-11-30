@@ -258,11 +258,31 @@ Below the table come the notes. Some are wrong whatever came before: killed
 for memory, held back by the CPU limit a fifth of the time or more, memory
 within a tenth of its limit, three or more failed runs, memory climbing in a
 straight line towards the limit (with the time left). The others compare the
-period with everything kept from before it, by median: CPU, memory,
-processes, and time spent waiting for a CPU, memory or a disk, when far from
-the capsule's own usual. A capsule needs 30 earlier measurements before it is
-compared. `-json` prints the figures and the notes, each with a code, for a
+period with everything kept from before it: CPU, memory, processes, time
+spent waiting for a CPU, memory or a disk, and bytes read from and written
+to disk each second, when far from the capsule's own usual.
+
+"Usual" is worked out from the past cut into stretches as long as the period
+asked for. A level is far from usual when it is six deviations or more from
+the median of those stretches, where a deviation is how much the capsule
+ordinarily moves from one stretch to the next. A level the capsule has been
+at on three or more separate occasions is not noted, however far from the
+median: that is how a job that runs every few minutes, or a busy hour every
+day, stays quiet. A capsule needs 30 earlier measurements before it is
+compared. With fewer than ten earlier stretches to go by, the median and the
+deviation are those of all its earlier measurements instead. `-json` prints the figures and the notes, each with a code, for a
 program to read.
+
+| Code (`-json`) | Noted when |
+|---|---|
+| `oom` | The kernel killed it for memory |
+| `throttled` | Held back by its CPU limit a fifth of the time or more |
+| `near-limit` | Memory within a tenth of its limit |
+| `failing` | Three or more runs ended with an error |
+| `climbing` | Memory rising in a straight line towards the limit |
+| `cpu-unusual`, `memory-unusual`, `processes-unusual` | Far from its usual, above or below |
+| `cpu-pressure`, `memory-pressure`, `disk-pressure` | Waiting far more, or less, than usual |
+| `writes-unusual`, `reads-unusual` | Disk bytes a second far from its usual |
 
 The host sets the pace in `/etc/capsule/telemetry` (for a user without
 root, `~/.config/capsule/telemetry`):

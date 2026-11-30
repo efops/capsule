@@ -105,6 +105,8 @@ type sample struct {
 	PI   float64 `json:"pi,omitempty"`   // ... for a disk
 	RB   int64   `json:"rb,omitempty"`   // bytes read from disk
 	WB   int64   `json:"wb,omitempty"`   // bytes written to disk
+
+	secs float64 // seconds this line covers; worked out when read, for rates
 }
 
 func telemetryDir(name string) string { return filepath.Join(dataDir(), "telemetry", name) }
@@ -166,9 +168,15 @@ type telemetryDigest struct {
 
 // How far from its usual a reading must be before it is worth a note, in
 // robust standard deviations, and how many earlier readings make a "usual".
+// A level it has been at before is usual too: within sameAt deviations of it,
+// on usualAfter separate occasions. With stretchesMin past stretches to go
+// by, the deviation is taken from how it moves from one stretch to the next.
 const (
 	unusualAt    = 6.0
 	baselineMin  = 30
+	sameAt       = 3.0
+	usualAfter   = 3
+	stretchesMin = 10
 	throttledBad = 0.2
 	nearLimit    = 0.9
 )
@@ -180,7 +188,12 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 	d := telemetryDigest{Capsule: name, Since: since.Unix(), Notes: []note{}}
 	var before, now []sample
 	seen := map[string]bool{}
+	lastAt := map[string]int64{} // by instance, to know how long each line covers
 	for _, s := range all {
+		if at, ok := lastAt[s.I]; ok && s.T > at {
+			s.secs = float64(s.T - at)
+		}
+		lastAt[s.I] = s.T
 		if s.T < since.Unix() {
 			if s.Ev == "" {
 				before = append(before, s)
@@ -240,18 +253,70 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 	}
 	// What is only wrong for this capsule: far from its own usual.
 	if len(before) >= baselineMin {
+		// Past stretches as long as this one, to see whether it has been here before.
+		length := now[len(now)-1].T - since.Unix() + 1
+		stretches := map[int64][]sample{}
+		for _, s := range before {
+			n := (since.Unix() - 1 - s.T) / length
+			stretches[n] = append(stretches[n], s)
+		}
+		// The median of each past stretch, oldest first, and which stretch it was.
+		type place struct {
+			n  int64
+			at float64
+		}
+		places := func(of func(sample) float64) []place {
+			var out []place
+			for n, stretch := range stretches {
+				if len(stretch)*2 >= len(now) { // less than that, and too little was recorded to say where it was
+					at, _ := medianAndSpread(stretch, of)
+					out = append(out, place{n, at})
+				}
+			}
+			sort.Slice(out, func(a, b int) bool { return out[a].n > out[b].n })
+			return out
+		}
 		compare := func(code, what string, floor float64, of func(sample) float64, show func(float64) string) {
-			was, spread := medianAndSpread(before, of)
 			is, _ := medianAndSpread(now, of)
+			was, spread := medianAndSpread(before, of)
+			past := places(of)
+			if len(past) >= stretchesMin {
+				// With enough past, the measure is how much it moves from one stretch to the next.
+				var levels, moves []float64
+				for i, p := range past {
+					levels = append(levels, p.at)
+					if i > 0 && past[i-1].n == p.n+1 {
+						moves = append(moves, math.Abs(p.at-past[i-1].at))
+					}
+				}
+				was, spread = median(levels), 1.4826*median(moves)
+			}
 			// The floor keeps a capsule that never varied from being called unusual over nothing.
 			spread = math.Max(spread, math.Max(floor, 0.05*math.Abs(was)))
-			if z := (is - was) / spread; math.Abs(z) >= unusualAt {
-				direction := "above"
-				if z < 0 {
-					direction = "below"
-				}
-				add(code, z, "%s is far %s its usual: %s now, %s before", what, direction, show(is), show(was))
+			z := (is - was) / spread
+			if math.Abs(z) < unusualAt {
+				return
 			}
+			// A program with a rhythm (a job every few minutes, a busy hour every
+			// day) is far from its median every time, and that is its usual. So a
+			// level it has been at on several separate occasions is not noted.
+			occasions, last := 0, int64(-2)
+			for _, p := range past {
+				if math.Abs(p.at-is) < sameAt*spread {
+					if p.n != last-1 { // stretches side by side are one occasion
+						occasions++
+					}
+					last = p.n
+				}
+			}
+			if occasions >= usualAfter {
+				return
+			}
+			direction := "above"
+			if z < 0 {
+				direction = "below"
+			}
+			add(code, z, "%s is far %s its usual: %s now, %s before", what, direction, show(is), show(was))
 		}
 		cores := func(v float64) string { return fmt.Sprintf("%.2f cores", v) }
 		percent := func(v float64) string { return fmt.Sprintf("%.0f%%", v) }
@@ -261,8 +326,18 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 		compare("cpu-pressure", "waiting for a CPU", 2, func(s sample) float64 { return s.PC }, percent)
 		compare("memory-pressure", "waiting for memory", 2, func(s sample) float64 { return s.PM }, percent)
 		compare("disk-pressure", "waiting for a disk", 2, func(s sample) float64 { return s.PI }, percent)
+		rate := func(v float64) string { return sizeText(int64(v)) + " a second" }
+		compare("writes-unusual", "writing to disk", 256<<10, func(s sample) float64 { return perSecond(s.WB, s.secs) }, rate)
+		compare("reads-unusual", "reading from disk", 256<<10, func(s sample) float64 { return perSecond(s.RB, s.secs) }, rate)
 	}
 	return d
+}
+
+func perSecond(bytes int64, secs float64) float64 {
+	if secs <= 0 {
+		return 0
+	}
+	return float64(bytes) / secs
 }
 
 // medianAndSpread gives the median of a reading and its spread, as the

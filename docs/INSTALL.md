@@ -142,7 +142,7 @@ same script.
 ## 4. Check it works
 
 ```sh
-capsule version                    # capsule 0.6.0
+capsule version                    # capsule 0.7.0
 sudo capsule host                  # prints this host's id and signing key id
 ```
 

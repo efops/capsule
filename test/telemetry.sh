@@ -5,11 +5,11 @@
 set -eu
 CAPSULE=$(realpath "$1")
 BUSYBOX=$(command -v busybox)
-W=$(mktemp -d)
+W=$(mktemp -d -p /var/tmp) # not /tmp: where that is memory, a write never reaches a disk
 export CAPSULE_CONFIG="$W/conf" CAPSULE_DATA="$W/data" CAPSULE_RUN="$W/run"
 cleanup() {
   set +e
-  for id in $("$CAPSULE" ps | grep -E '^(calm|hog|glut|flaky|quiet)-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
+  for id in $("$CAPSULE" ps | grep -E '^(calm|hog|glut|flaky|quiet|scribe)-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
   pkill -P $$ 2>/dev/null; wait
   rm -rf "$W"
 }
@@ -70,6 +70,22 @@ run quiet
 "$CAPSULE" metrics -since 10s quiet > quiet.out
 grep -q 'memory is far above its usual' quiet.out && pass "the same capsule holding far more memory than it ever did is reported" || fail "unusual memory not reported: $(cat quiet.out)"
 "$CAPSULE" metrics -since 10s -json quiet | grep -q '"code": "memory-unusual"' && pass "the same is available as JSON, with a code for each note" || fail "JSON lacks the note's code"
+
+# Writing to disk, on a volume: nothing for a while, then as fast as it goes.
+scribe() {
+  capsule scribe "$1" '{"memory":"64M","pids":16}'
+  sed -i 's/}$/,"volumes":[{"name":"pages","path":"\/pages"}]}/' scribe/capsule.json
+  "$CAPSULE" seal -key dev.key scribe >/dev/null
+}
+scribe 'sleep 45'
+run scribe
+scribe 'while true; do dd if=/dev/zero of=/pages/big bs=1M count=32 conv=fsync 2>/dev/null; done'
+run scribe &
+sleep 14
+"$CAPSULE" metrics -since 10s scribe > scribe.out
+"$CAPSULE" kill "$("$CAPSULE" ps | grep '^scribe-' | cut -d' ' -f1)"; wait || true
+lines scribe | grep -q '"wb":[1-9]' && pass "what a capsule writes to disk is measured" || fail "no writes were recorded (is the io controller available to this user?): $(lines scribe | tail -2)"
+grep -q 'writing to disk is far above its usual' scribe.out && pass "a capsule writing far more than it ever did is reported" || fail "a storm of writes not reported: $(cat scribe.out)"
 
 # ---- the host decides ----
 "$CAPSULE" metrics | grep -q '^calm ' && "$CAPSULE" metrics | grep -q '^hog ' && pass "with no name, every capsule the host has telemetry for is listed" || fail "the overview is missing capsules: $("$CAPSULE" metrics)"

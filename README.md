@@ -632,9 +632,11 @@ or turns it `off`.
 two ways. Some things are wrong whatever came before: a kill for memory, a
 CPU limit that holds the capsule back, memory near or climbing steadily
 towards its limit, repeated failures. The rest is judged against the
-capsule's own past, by median and median absolute deviation, so a program
-that has always been busy is not reported for being busy. This is
-arithmetic, not a model, and it runs on any host. A `metrics` order returns
+capsule's own past: CPU, memory, processes, waiting, and what it reads and
+writes on disk. A program that has always been busy is not reported for
+being busy, and neither is one with a rhythm, such as a job every few
+minutes or a busy hour every day: where it has been several times before is
+its usual too. This is arithmetic, not a model, and it runs on any host. A `metrics` order returns
 the same from a host you are not logged in to.
 
 ## Files

@@ -141,3 +141,103 @@ func TestTelemetrySettingsAndFiles(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// everySecond makes one measurement a second for `seconds` ending at `end`;
+// `at` is given how many seconds before the end each one is.
+func everySecond(end time.Time, seconds int, at func(ago int) sample) []sample {
+	var out []sample
+	for ago := seconds; ago > 0; ago-- {
+		s := at(ago)
+		s.T, s.I, s.Lim, s.Pids = end.Unix()-int64(ago), "a", 512<<20, 12
+		out = append(out, s)
+	}
+	return out
+}
+
+func TestTelemetryKnowsAProgramWithARhythm(t *testing.T) {
+	now := time.Now()
+	minuteAgo := now.Add(-time.Minute)
+	// A job that is busy for a minute in every `period` seconds, and idle between.
+	job := func(period int) func(int) sample {
+		return func(ago int) sample {
+			if ago%period < 60 {
+				return sample{CPU: 0.90 + float64(ago%7-3)/100, Mem: 150 << 20}
+			}
+			return sample{CPU: 0.01, Mem: 30 << 20}
+		}
+	}
+	for _, period := range []int{240, 250, 307} {
+		// The last minute is the busy one: far from the median, and nothing new.
+		d := digestTelemetry("batch", everySecond(now, 2*3600, job(period)), minuteAgo)
+		if len(d.Notes) != 0 {
+			t.Errorf("a job every %d seconds was called unusual while it ran: %s", period, codes(d))
+		}
+		// Twice the memory it has ever taken is new, rhythm or not.
+		past := everySecond(minuteAgo, 2*3600, job(period))
+		fat := everySecond(now, 60, func(int) sample { return sample{CPU: 0.90, Mem: 300 << 20} })
+		if d := digestTelemetry("batch", append(past, fat...), minuteAgo); codes(d) != "memory-unusual" {
+			t.Errorf("a job every %d seconds took twice its memory: %q", period, codes(d))
+		}
+		// So is a level between its two usual ones, where it never stays.
+		between := everySecond(now, 60, func(int) sample { return sample{CPU: 0.45, Mem: 30 << 20} })
+		if d := digestTelemetry("batch", append(past, between...), minuteAgo); codes(d) != "cpu-unusual" {
+			t.Errorf("a job every %d seconds sat between idle and busy for a minute: %q", period, codes(d))
+		}
+	}
+
+	// Where it has been only once before is still worth a note: once is an
+	// incident, not a rhythm.
+	once := everySecond(minuteAgo, 2*3600, func(ago int) sample {
+		if ago > 3000 && ago <= 3180 {
+			return sample{CPU: 0.90, Mem: 100 << 20}
+		}
+		return sample{CPU: 0.20 + float64(ago%5-2)/100, Mem: 100 << 20}
+	})
+	again := everySecond(now, 60, func(int) sample { return sample{CPU: 0.90, Mem: 100 << 20} })
+	if d := digestTelemetry("web", append(once, again...), minuteAgo); codes(d) != "cpu-unusual" {
+		t.Errorf("the second time at a level it was at once before: %q", codes(d))
+	}
+
+	// A program that has stopped doing anything is below everywhere it has
+	// been, even when its load wanders so widely that the median alone could not say so.
+	wandering := func(ago int) sample {
+		return sample{CPU: 0.20 + 0.06*float64((ago/600)%4) + float64(ago%5-2)/100, Mem: 100 << 20}
+	}
+	hung := everySecond(now, 60, func(int) sample { return sample{CPU: 0.005, Mem: 100 << 20} })
+	if d := digestTelemetry("db", append(everySecond(minuteAgo, 2*3600, wandering), hung...), minuteAgo); codes(d) != "cpu-unusual" {
+		t.Errorf("a program that stopped: %q", codes(d))
+	}
+	if d := digestTelemetry("db", everySecond(now, 2*3600, wandering), minuteAgo); len(d.Notes) != 0 {
+		t.Errorf("a program whose load wanders was called unusual: %s", codes(d))
+	}
+}
+
+func TestTelemetryComparesDiskUse(t *testing.T) {
+	now := time.Now()
+	minuteAgo := now.Add(-time.Minute)
+	// 50K a second, as a small database writes.
+	quiet := func(int) sample { return sample{CPU: 0.1, Mem: 100 << 20, WB: 50 << 10} }
+	storm := everySecond(now, 60, func(int) sample { return sample{CPU: 0.1, Mem: 100 << 20, WB: 16 << 20} })
+	d := digestTelemetry("db", append(everySecond(minuteAgo, 3600, quiet), storm...), minuteAgo)
+	if codes(d) != "writes-unusual" {
+		t.Fatalf("a storm of writes: %q", codes(d))
+	}
+	if !strings.Contains(d.Notes[0].Text, "16M a second now, 50K a second before") {
+		t.Errorf("said: %s", d.Notes[0].Text)
+	}
+	if d := digestTelemetry("db", everySecond(now, 3600, quiet), minuteAgo); len(d.Notes) != 0 {
+		t.Errorf("steady writing was called unusual: %s", codes(d))
+	}
+	// The same bytes over lines ten seconds apart are a tenth of the rate.
+	slow := steady(minuteAgo, 600, 0.1, 100<<20)
+	for i := range slow {
+		slow[i].WB = 5 << 20 // 512K a second
+	}
+	last := steady(now, 6, 0.1, 100<<20)
+	for i := range last {
+		last[i].WB = 5 << 20
+	}
+	if d := digestTelemetry("db", append(slow, last...), minuteAgo); len(d.Notes) != 0 {
+		t.Errorf("the pace of the lines was taken for a change in writing: %s", codes(d))
+	}
+}
