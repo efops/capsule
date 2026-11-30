@@ -54,6 +54,9 @@ Makes a signing key and writes three files:
 | `<name>.pub` | Public. Put it in a host's `/etc/capsule/trust.d/` to be trusted there |
 | `<name>.id` | A short name for the key. Use it inside manifests (`policy.approvals.signers`, `policy.permits`) |
 
+The key is level 5: Ed25519 with ML-DSA-87. A key made before 0.8.0 is level 3
+(ML-DSA-65) and goes on working; to replace it, make a new key and trust that.
+
 It refuses to overwrite an existing `.key`.
 
 ### init
@@ -400,8 +403,15 @@ capsule host [-export]
 ```
 
 Prints this host's two ids: `id` (used in `policy.hosts` and for permits) and
-`sign` (the key that signs its log, receipts and self-issued cards). The
-first use creates the host's secret.
+`sign` (the key that signs its log, receipts and self-issued cards), and the
+`level` of its keys. The first use creates the host's secret.
+
+A host whose secret was made by 0.8.0 or later is level 5 (ML-KEM-1024 and
+ML-DSA-87). An older host stays level 3 (ML-KEM-768 and ML-DSA-65) and keeps
+its ids. Its level is part of its identity: to raise it, move its `host.key`
+away and let a new secret be made, which makes it a new host. Capsules
+encrypted for the old id, its encrypted volumes and its place in a tissue do
+not follow.
 
 | Option | Meaning |
 |---|---|
@@ -482,7 +492,7 @@ the instance.
 | `-key <file>` | A private key the hosts trust. Required |
 | `-name <name>` | The capsule's name. Required |
 | `-mesh-key <key>` | The instance's mesh key, from `capsule identity`. Required |
-| `-kem <key>` | The instance's `kem` key, from `capsule identity`. Tunnels to it then also carry an ML-KEM secret, replaced hourly, so they resist quantum computers |
+| `-kem <key>` | The instance's `kem` key, from `capsule identity`. Tunnels to it then also carry an ML-KEM secret (ML-KEM-1024 for an instance on a level 5 host), replaced hourly, so they resist quantum computers |
 | `-endpoint <ip:port>` | Where the instance's tunnel listens. Leave out for a capsule that only makes connections |
 
 ### identity

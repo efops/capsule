@@ -90,8 +90,9 @@ const usage = `usage:
                                              its encrypted volumes
     capsule prune                            delete stored rootfs copies nothing is using
 
-Signatures are Ed25519 plus ML-DSA-65 and key wraps are X25519 plus
-ML-KEM-768; both halves must hold. Keys are named by id in manifests.
+Signatures are Ed25519 plus ML-DSA-87 and key wraps are X25519 plus
+ML-KEM-1024; both halves must hold. Keys and hosts from before 0.8.0 keep
+ML-DSA-65 and ML-KEM-768. Keys are named by id in manifests.
 
 A capsule is a directory holding capsule.json, capsule.seal and rootfs/ (or
 rootfs.enc when it has a host list). Trusted keys are read from

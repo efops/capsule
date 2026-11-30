@@ -50,7 +50,7 @@ func randomHost(t *testing.T) *hostKEM {
 	t.Helper()
 	seed := make([]byte, 32)
 	rand.Read(seed)
-	host, err := newHostKEM(seed)
+	host, err := newHostKEM(seed, level5)
 	must(t, err)
 	return host
 }
@@ -141,14 +141,20 @@ func TestSealDetectsEveryChange(t *testing.T) {
 }
 
 func TestSignatureNeedsBothHalves(t *testing.T) {
+	for _, level := range []int{level3, level5} {
+		signatureNeedsBothHalves(t, level)
+	}
+}
+
+func signatureNeedsBothHalves(t *testing.T, level int) {
 	seedA, seedB := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
-	a, b := newSigner(seedA), newSigner(seedB)
+	a, b := newSignerAt(seedA, level), newSignerAt(seedB, level)
 	msg := []byte("capsule-seal-v1\nexample\n")
 	sig := a.sign(msg)
 	if !verifySig(a.pub, sig, msg) {
 		t.Fatal("a genuine signature does not verify")
 	}
-	if newSigner(seedA).pub != a.pub || a.pub == b.pub || a.id() == b.id() {
+	if newSignerAt(seedA, level).pub != a.pub || a.pub == b.pub || a.id() == b.id() {
 		t.Fatal("keys are not a pure function of their seed")
 	}
 	rawA, _ := b64.DecodeString(sig)
@@ -246,6 +252,79 @@ func TestEncryptedRootfs(t *testing.T) {
 	}
 }
 
+// Keys made before 0.8.0 are level 3. They must give the ids they always
+// gave and go on verifying and opening what was made with them; and nothing
+// made at one level may pass at the other.
+func TestOlderKeysStillWork(t *testing.T) {
+	seed := bytes.Repeat([]byte{1}, 32)
+	old, now := newSignerAt(seed, level3), newSigner(seed)
+	if old.id() != "wwHBV5nc9tBSVBjGK1kJmKKv2pJ1Yjb+07vXGQJSfOE=" {
+		t.Fatalf("a level 3 signing key no longer has the id 0.7.0 gave it: %s", old.id())
+	}
+	oldHost, err := newHostKEM(seed, level3)
+	must(t, err)
+	if oldHost.id() != "8BjcznNWVg5XVaakk4CcgV9zTEA8Rh3ENKwZ3M2DX6o=" {
+		t.Fatalf("a level 3 host no longer has the id 0.7.0 gave it: %s", oldHost.id())
+	}
+	rawOld, _ := b64.DecodeString(old.pub)
+	rawNow, _ := b64.DecodeString(now.pub)
+	if signLevel(rawOld) != level3 || signLevel(rawNow) != level5 || now.level != level5 || old.id() == now.id() {
+		t.Fatal("the two levels of signing key are not told apart")
+	}
+	if bytes.Equal(rawOld[:ed25519.PublicKeySize], rawNow[:ed25519.PublicKeySize]) {
+		t.Fatal("one seed gives both levels the same classical half")
+	}
+	msg := []byte("capsule-seal-v1\nexample\n")
+	if !verifySig(old.pub, old.sign(msg), msg) || !verifySig(now.pub, now.sign(msg), msg) {
+		t.Fatal("a genuine signature does not verify")
+	}
+	if verifySig(old.pub, now.sign(msg), msg) || verifySig(now.pub, old.sign(msg), msg) {
+		t.Fatal("a signature of one level passed under a key of the other")
+	}
+
+	// The key file: the seed alone is an older key; a new one says its level.
+	dir := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(dir, "old.key"), []byte(b64.EncodeToString(seed)+"\n"), 0o600))
+	loaded, err := loadSigner(filepath.Join(dir, "old.key"))
+	must(t, err)
+	if loaded.id() != old.id() {
+		t.Fatal("a key file from before 0.8.0 loads as another key")
+	}
+	fresh, _ := newKey(t, dir, "fresh")
+	loaded, err = loadSigner(fresh)
+	must(t, err)
+	if loaded.level != level5 {
+		t.Fatal("keygen made a key below level 5")
+	}
+	for _, bad := range []string{"", "5:", "7:" + b64.EncodeToString(seed), "5:" + b64.EncodeToString(seed[:31])} {
+		must(t, os.WriteFile(filepath.Join(dir, "bad.key"), []byte(bad), 0o600))
+		if _, err := loadSigner(filepath.Join(dir, "bad.key")); err == nil {
+			t.Errorf("%q was read as a private key", bad)
+		}
+	}
+
+	// Key wraps: each host opens what was wrapped for it, at its own level only.
+	nowHost, err := newHostKEM(seed, level5)
+	must(t, err)
+	part := []byte("0123456789abcdef0123456789abcdef")
+	for _, host := range []*hostKEM{oldHost, nowHost} {
+		r, err := wrapKey(part, host.public())
+		must(t, err)
+		got, err := unwrapKey(r, host)
+		if err != nil || !bytes.Equal(got, part) {
+			t.Fatalf("a host cannot open what was wrapped for it: %v", err)
+		}
+	}
+	r, err := wrapKey(part, oldHost.public())
+	must(t, err)
+	if _, err := unwrapKey(r, nowHost); err == nil {
+		t.Fatal("a level 5 host opened a level 3 wrap")
+	}
+	if kemLevel(oldHost.public()) != level3 || kemLevel(nowHost.public()) != level5 || oldHost.id() == nowHost.id() {
+		t.Fatal("the two levels of host key are not told apart")
+	}
+}
+
 func TestKeyWrapNeedsBothExchanges(t *testing.T) {
 	host, stranger := randomHost(t), randomHost(t)
 	part := []byte("0123456789abcdef0123456789abcdef")
@@ -263,10 +342,10 @@ func TestKeyWrapNeedsBothExchanges(t *testing.T) {
 		t.Fatal("another host unwrapped the key")
 	}
 	// A host holding only one of the two private keys cannot unwrap.
-	if _, err := unwrapKey(r, &hostKEM{x: host.x, m: stranger.m}); err == nil {
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: stranger.m5}); err == nil {
 		t.Fatal("unwrapped with the classical key alone")
 	}
-	if _, err := unwrapKey(r, &hostKEM{x: stranger.x, m: host.m}); err == nil {
+	if _, err := unwrapKey(r, &hostKEM{x: stranger.x, m5: host.m5}); err == nil {
 		t.Fatal("unwrapped with the post-quantum key alone")
 	}
 	// Each public value of the exchange is bound into the wrapping key.

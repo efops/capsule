@@ -38,11 +38,40 @@ import (
 type meshIdentity struct {
 	key  wgtypes.Key
 	addr net.IP
-	kem  *mlkem.DecapsulationKey768
+	kem3 *mlkem.DecapsulationKey768 // one of these two, by the host's level
+	kem5 *mlkem.DecapsulationKey1024
 }
 
 func (id *meshIdentity) kemKey() string {
-	return b64.EncodeToString(id.kem.EncapsulationKey().Bytes())
+	if id.kem5 != nil {
+		return b64.EncodeToString(id.kem5.EncapsulationKey().Bytes())
+	}
+	return b64.EncodeToString(id.kem3.EncapsulationKey().Bytes())
+}
+
+func (id *meshIdentity) decapsulate(ct []byte) ([]byte, error) {
+	if id.kem5 != nil {
+		return id.kem5.Decapsulate(ct)
+	}
+	return id.kem3.Decapsulate(ct)
+}
+
+// encapsulateTo makes a secret for the holder of an ML-KEM key of either size.
+func encapsulateTo(ekRaw []byte) (secret, ct []byte, err error) {
+	if len(ekRaw) == mlkem.EncapsulationKeySize1024 {
+		ek, err := mlkem.NewEncapsulationKey1024(ekRaw)
+		if err != nil {
+			return nil, nil, err
+		}
+		secret, ct = ek.Encapsulate()
+		return secret, ct, nil
+	}
+	ek, err := mlkem.NewEncapsulationKey768(ekRaw)
+	if err != nil {
+		return nil, nil, err
+	}
+	secret, ct = ek.Encapsulate()
+	return secret, ct, nil
 }
 
 // newMeshIdentity derives the key from the host secret, the capsule's name
@@ -67,12 +96,21 @@ func newMeshIdentity(name, instance string) (*meshIdentity, error) {
 		}
 		seed = append(seed, part...)
 	}
-	kem, err := mlkem.NewDecapsulationKey768(seed[:mlkem.SeedSize])
+	level, err := hostLevel()
 	if err != nil {
 		return nil, err
 	}
 	pub := key.PublicKey()
-	return &meshIdentity{key: key, addr: meshAddr(pub[:]), kem: kem}, nil
+	id := &meshIdentity{key: key, addr: meshAddr(pub[:])}
+	if level == level3 {
+		id.kem3, err = mlkem.NewDecapsulationKey768(seed[:mlkem.SeedSize])
+	} else {
+		id.kem5, err = mlkem.NewDecapsulationKey1024(derive(seed[:mlkem.SeedSize], "capsule-mesh-kem5-v1", mlkem.SeedSize))
+	}
+	if err != nil {
+		return nil, err
+	}
+	return id, nil
 }
 
 func cmdIdentity(args []string) error {
@@ -577,7 +615,7 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 			return none, false
 		}
 		ct, _ := b64.DecodeString(f.CT)
-		secret, err := ms.id.kem.Decapsulate(ct)
+		secret, err := ms.id.decapsulate(ct)
 		if err != nil {
 			return none, false
 		}
@@ -611,11 +649,10 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 		return &st.key, false
 	}
 	ekRaw, _ := b64.DecodeString(kem)
-	ek, err := mlkem.NewEncapsulationKey768(ekRaw)
+	secret, ct, err := encapsulateTo(ekRaw)
 	if err != nil {
 		return none, false
 	}
-	secret, ct := ek.Encapsulate()
 	body, _ := json.Marshal(pskFile{Epoch: epoch, CT: b64.EncodeToString(ct)})
 	st = &pskState{Raw: string(body), Epoch: epoch, key: mix(secret, epoch), path: path, kept: kept, wrote: true, fresh: true}
 	st.Key = b64.EncodeToString(st.key[:])

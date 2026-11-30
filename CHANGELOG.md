@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.8.0
+
+Post-quantum keys at the highest level (#29). capsule's signatures and key wraps were already hybrid, a classical scheme with a post-quantum one; the post-quantum half is now the strongest of the levels the standards define.
+
+### Tested on
+
+Every suite, as root and without root, on Ubuntu 24.04, Rocky Linux 9 and Fedora 43 (x86-64), with `test/levels.sh` given the 0.7.0 binary. On Alpine 3.23, as root: the suites that do not need systemd.
+
+### Changed
+
+- **`capsule keygen` makes level 5 keys**: Ed25519 with ML-DSA-87 (before: ML-DSA-65). A public key is 2,624 bytes and a signature 4,691.
+- **A new host's keys are level 5.** The key capsules are encrypted for is X25519 with ML-KEM-1024 (before: ML-KEM-768); the key that signs its log, receipts and cards is Ed25519 with ML-DSA-87; the keys of its mesh instances are ML-KEM-1024, so the secret mixed into each WireGuard tunnel is exchanged at that level.
+- **Level 5 key wraps derive their key with HKDF-SHA-512.**
+- **`capsule host` prints the level** of the host's keys.
+
+### Unchanged, on purpose
+
+- **Keys and hosts from before keep their level, their ids and everything made with them.** A signing key file from before 0.8.0 is read as the level 3 key it is. A host whose secret is from before 0.8.0 stays level 3. Sealed and encrypted capsules, approvals, cards, logs, volumes and tissues carry on with no step to take.
+- **A key's level is told by its length, and nothing is verified or opened at another level than the key's own.** A signature of one level under a key of the other is refused; there is no setting to negotiate a level down.
+- Hosts of both levels share tunnels: the secret is made for the receiving instance's key.
+
+### Added
+
+- `test/levels.sh`: both levels, every pairing of key and host, and, given an older binary, a key, a host and an encrypted capsule made by it carried over to this version.
+- Unit tests hold the ids 0.7.0 gave for a fixed seed, so a level 3 key cannot change unnoticed.
+
+### Known issues and limits
+
+- **Replace capsule on every host before making new keys.** 0.7.0 and older do not know level 5: they refuse a seal, approval, card or order signed with a new key, the log and receipts of a new host, and the card of a mesh instance on a new host. They also refuse to read a new host's secret, rather than misread it.
+- **An older host is not raised in place.** Its level is part of its identity. To raise it, move its `host.key` away and let a new one be made: that is a new host with new ids. Capsules encrypted for the old id must be sealed again for the new one, and its encrypted volumes and its place in a tissue do not follow.
+- **An older signing key is not raised either**: make a new key and put it where the old one was trusted.
+- **The classical half is unchanged**: X25519 and Ed25519, about as strong as level 1 against an ordinary computer. It is the safeguard against a flaw in the newer schemes, not the protection against a quantum computer.
+- **Key ids are SHA-256**, as before.
+- **Time locks are still not post-quantum**: they rest on the drand network's own cryptography.
+- **Bigger keys and signatures**: whatever carries a signature and its key (a seal, an approval, a card, a log entry) grows by about 2.6 KB over 0.7.0.
+- ML-DSA comes from `github.com/cloudflare/circl`, as before; Go's standard library has ML-KEM but no ML-DSA yet.
+
 ## 0.7.0
 
 Telemetry that knows a rhythm (#27). The notes of `capsule metrics` were measured against incidents at known times, and what the measurement showed was fixed.

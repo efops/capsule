@@ -414,7 +414,7 @@ func loadHostCards(files []string) ([]hostCard, error) {
 		if err := json.Unmarshal(raw, &c); err == nil {
 			pub, _ = b64.DecodeString(c.Key)
 		}
-		if len(pub) != kemPubSize || hostKeyID(pub) != c.ID || keyID(c.SignKey) == "" || keyID(c.SignKey) != c.Sign {
+		if kemLevel(pub) == 0 || hostKeyID(pub) != c.ID || keyID(c.SignKey) == "" || keyID(c.SignKey) != c.Sign {
 			return nil, fmt.Errorf("%s: not a host file from `capsule host -export`", filepath.Base(f))
 		}
 		cards = append(cards, c)

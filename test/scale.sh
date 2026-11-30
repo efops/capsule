@@ -125,6 +125,8 @@ on() { h=$1; shift; CAPSULE_CONFIG="$W/$h/conf" CAPSULE_DATA="$W/$h/data" CAPSUL
 mkdir shared-ledger
 for h in east west; do
   mkdir -p "$h/conf"
+  # West is a host from before 0.8.0, with level 3 keys; east is a new one. Their tunnels must still agree on a secret.
+  [ $h = east ] || { head -c 32 /dev/urandom | base64 > "$h/conf/host.key"; chmod 600 "$h/conf/host.key"; }
   echo "file://$W/shared-ledger" > "$h/conf/ledger"
   "$CAPSULE" delegate -key dev.key -host "$(on $h host | grep ^sign | tr -s ' ' | cut -d' ' -f2)" pool > "$h/conf/delegation"
 done
