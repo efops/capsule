@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.7.0
+
+Telemetry that knows a rhythm (#27). The notes of `capsule metrics` were measured against incidents at known times, and what the measurement showed was fixed.
+
+### Measured
+
+Four farms (`test/farm.sh`) of ten capsules each ran for eight hours, with a fault injected every five to fifteen minutes. Every ten seconds of the last 40% of each farm, the test asks what `capsule metrics -since 1m` would have said. That is 56 faults over 128 capsule-hours.
+
+| | 0.6.0 | 0.7.0 |
+|---|---|---|
+| Faults noted | 43 of 56 | 43 of 56 |
+| False alarms per capsule per hour | 2.16 | 0.11 |
+| ... on capsules that run a job every few minutes | 10.7 | 0.47 |
+| Programs that stopped, noted | 3 of 13 | 6 of 13 |
+| Median time to a note | 14 s | 15 s |
+
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64). On Alpine 3.23, as root: the suites that do not need systemd, now with the telemetry suite among them.
+
+### Changed
+
+- **A program with a rhythm is no longer called unusual each time it runs.** A level the capsule has been at on three or more separate occasions is its usual too, however far from its median. This is what a job every few minutes, or a busy hour every day, needs.
+- **A sudden fall is no longer hidden by a slow curve.** The past is cut into stretches as long as the period asked for, and a deviation is now how much the capsule ordinarily moves from one stretch to the next. A program whose load wanders through the day and then stops is noted; before, the spread of the whole day hid it. With fewer than ten earlier stretches, the comparison is the one 0.6.0 made.
+
+### Added
+
+- **Disk use is compared**: bytes read and written per second, with the notes `writes-unusual` and `reads-unusual`.
+- **`TestNotesAgainstAFarm`**, the measurement above, in the repository: `CAPSULE_FARMS=<folders> go test -run NotesAgainstAFarm -v`. A change to the notes can now be judged by the same yardstick.
+- The codes of all notes are listed in `docs/CLI.md`.
+
+### Fixed
+
+- **Disk reads and writes were never recorded.** capsule did not turn on the `io` controller for its cgroups, so there was nothing to read and `rb` and `wb` were always absent. They are recorded now, as root and without root.
+
+### Known issues and limits
+
+- **What keeps coming back becomes usual.** A fault that returns to the same level on three separate occasions is no longer noted as unusual from the fourth on. Kills for memory, throttling, failed runs and memory near its limit are noted regardless.
+- **The figures above are from programs written to behave like programs** (`test/loadgen`), not from real ones, and the three constants were chosen with the same data in view, so 0.11 is on the favourable side. Across the settings tried it stayed between 0.09 and 0.20.
+- **7 of 13 stopped programs are still missed.** A program that idles most of the time looks the same stopped; capsule sees its cgroup, not what it is doing.
+- **Disk storms were not measured again.** The farms were recorded before disk bytes were, so the table says nothing about `writes-unusual`; it is covered by `test/telemetry.sh` and the unit tests only.
+- **Disk bytes are those that reach a disk.** Writes to memory (`/tmp`, `/dev/shm`) and reads served from the page cache do not count. Without root, they need the `io` controller delegated to the user, which the installer has set up since 0.5.0; where it is not, disk figures are silently absent.
+- **Telemetry written by 0.6.0 has no disk figures**, so disk use has no past to be compared with until new lines have been written.
+- Limits carried over from 0.6.0 still apply: per capsule only, no network figures, not in `capsule tissue status`.
+
 ## 0.6.0
 
 Telemetry (#20): capsule now records what each capsule does over time and says when it departs from its own past. It is the first step towards an assistant that watches a fleet; this release is the part that needs no model.
