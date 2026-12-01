@@ -281,6 +281,9 @@ type dashboardLines struct {
 	Read  []*float64 `json:"read"`            // bytes a second
 	Write []*float64 `json:"write"`           //
 	Limit int64      `json:"limit,omitempty"` // memory limit, if it was the same throughout
+	// Bridge is how many empty steps in a row are no gap at all, only steps
+	// finer than the capsule was measured: a line is drawn across that many.
+	Bridge int `json:"bridge"`
 }
 
 // dashboardSeries cuts a period into steps. At each moment of measurement the
@@ -293,6 +296,7 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 	step := float64(to-from) / float64(points)
 	type moment struct{ cpu, thr, mem, pids, pc, pm, pi, read, write float64 }
 	steps := make([]map[int64]*moment, points)
+	var spacings []float64
 	lastAt := map[string]int64{}
 	limits := map[int64]bool{}
 	for _, s := range all {
@@ -320,6 +324,9 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 		m.mem += float64(s.Mem)
 		m.pids += float64(s.Pids)
 		m.thr, m.pc, m.pm, m.pi = max(m.thr, s.Thr), max(m.pc, s.PC), max(m.pm, s.PM), max(m.pi, s.PI)
+		if seen && s.T > prev {
+			spacings = append(spacings, float64(s.T-prev))
+		}
 		if seen && s.T > prev { // bytes are those since the instance's line before
 			m.read += float64(s.RB) / float64(s.T-prev)
 			m.write += float64(s.WB) / float64(s.T-prev)
@@ -350,6 +357,10 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 		for lim := range limits {
 			l.Limit = lim
 		}
+	}
+	if len(spacings) > 0 && step > 0 {
+		// Two and a half times the usual pace is still the same line; more is a gap.
+		l.Bridge = int(2.5 * median(spacings) / step)
 	}
 	return l
 }

@@ -186,17 +186,20 @@ function sparkline(values, top) {
   const w = 160, h = 28, s = svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img" });
   s.style.width = w + "px"; s.style.height = h + "px";
   s.append(svg("line", { class: "base", x1: 0, x2: w, y1: h - 0.5, y2: h - 0.5 }));
-  s.append(path(values, i => i * w / (values.length - 1), v => h - 2 - (top > 0 ? v / top : 0) * (h - 5), "var(--s1)"));
+  s.append(path(values, i => i * w / (values.length - 1), v => h - 2 - (top > 0 ? v / top : 0) * (h - 5), "var(--s1)", 1));
   return s;
 }
-function path(values, x, y, colour) {
-  let d = "", pen = false, alone = [];
+function path(values, x, y, colour, bridge) {
+  // A run of empty steps no longer than `bridge` is only the pace of measuring, and is drawn across; a longer one is a gap.
+  let d = "", last = null, alone = [], segment = 0;
   values.forEach((v, i) => {
-    if (v == null) { pen = false; return; }
-    const lone = !pen && (i + 1 >= values.length || values[i + 1] == null);
-    if (lone) alone.push(i);
-    d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = true;
+    if (v == null) return;
+    const joined = last != null && i - last - 1 <= (bridge || 0);
+    if (!joined && last != null && segment === 1) alone.push(last);
+    segment = joined ? segment + 1 : 1;
+    d += (joined ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); last = i;
   });
+  if (last != null && segment === 1) alone.push(last);
   const g = svg("g");
   const p = svg("path", { class: "series", d }); p.style.stroke = colour; g.append(p);
   for (const i of alone) { const c = svg("circle", { cx: x(i), cy: y(values[i]), r: 1.5 }); c.style.fill = colour; g.append(c); } // a single reading between two gaps is still shown
@@ -246,7 +249,11 @@ function niceTop(v) {
   const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
 }
-function niceBytes(v) { let u = 1; while (u * 1024 <= v) u *= 1024; return niceTop(v / u) * u; }
+function niceBytes(v) { // sizes read best in halves and doublings
+  let u = 1; while (u * 1024 <= v) u *= 1024;
+  for (const m of [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024]) if (m * u >= v * 1.05) return m * u;
+  return 1024 * u;
+}
 
 function draw(spec, lines, events) {
   const W = 560, H = 150, L = 46, R = 8, T = 6, B = 20, n = lines.cpu.length;
@@ -255,6 +262,7 @@ function draw(spec, lines, events) {
   for (const [k] of spec.series) for (const v of lines[k]) if (v != null && v > top) top = v;
   if (spec.limit && lines.limit) top = Math.max(top, lines.limit);
   top = isBytes ? niceBytes(Math.max(top, 1024)) : niceTop(top || (spec.fmt === cores ? 0.1 : 1));
+  if (spec.fmt === whole) { top = Math.max(2, Math.ceil(top)); if (top % 2) top++; } // a count has no halves: the middle line is a whole number too
   const x = i => L + (i + 0.5) * (W - L - R) / n, y = v => T + (1 - v / top) * (H - T - B);
   const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": spec.title + ", " + spec.unit });
   for (let g = 0; g <= 2; g++) {
@@ -267,7 +275,7 @@ function draw(spec, lines, events) {
     t.textContent = clock(at, span); s.append(t);
   }
   if (spec.limit && lines.limit) s.append(svg("line", { class: "limit", x1: L, x2: W - R, y1: y(lines.limit), y2: y(lines.limit) }));
-  for (const [k, , colour] of spec.series) s.append(path(lines[k], x, y, `var(${colour})`));
+  for (const [k, , colour] of spec.series) s.append(path(lines[k], x, y, `var(${colour})`, lines.bridge));
   if (spec.title === "CPU") for (const e of events) { // where a run began or ended
     const i = (e.t - lines.from) / lines.step; if (i < 0 || i > n) continue;
     const px = L + i * (W - L - R) / n, bad = e.oom || (e.event === "exit" && e.exit);

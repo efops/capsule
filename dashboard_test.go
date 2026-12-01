@@ -135,7 +135,9 @@ func TestDashboardFigures(t *testing.T) {
 	if l.CPU[before] != nil {
 		t.Fatal("a step in which nothing was measured is not empty")
 	}
-	near := func(got *float64, want float64) bool { return got != nil && *got >= want*(1-1e-9) && *got <= want*(1+1e-9) }
+	near := func(got *float64, want float64) bool {
+		return got != nil && *got >= want*(1-1e-9) && *got <= want*(1+1e-9)
+	}
 	find := func(of []*float64, around int) *float64 { // the nearest step that holds a measurement
 		for off := 0; off < 5; off++ {
 			for _, i := range []int{around + off, around - off} {
