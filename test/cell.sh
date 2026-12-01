@@ -222,6 +222,21 @@ out=$(run web1)
 echo "$out" | grep -q blocked && fail "connections failed after the tunnels' secrets changed (got: $out)"
 pass "tunnels mix in an ML-KEM secret that is replaced every epoch, without losing connections"
 
+# ---- each secret continues from the one before ----
+ls cards/*.psk.chain >/dev/null 2>&1 && grep -q '"next"' cards/*.psk.chain || fail "no end published a one-time key for its tunnel's next secret: $(ls cards)"
+sleep 17
+out=$(run web1)
+grep -q '"prev"' cards/*.psk || fail "after two changes no tunnel secret continues from the one before: $(cat cards/*.psk | cut -c1-80)"
+echo "$out" | grep -q blocked && fail "connections failed when the tunnels' secrets were chained (got: $out)"
+pass "each new tunnel secret is made from the one before and a one-time key, without losing connections"
+# An end that lost what it kept cannot follow a chain; it must be given a new one.
+rm -f "$CAPSULE_DATA"/psk/*.taken
+sleep 17
+run web1 >/dev/null 2>&1 || true
+out=$(run web1)
+echo "$out" | grep -q blocked && fail "an end that lost what it kept of its tunnels' secrets stayed cut off (got: $out)"
+pass "an end that lost what it kept is given a new chain and connects again"
+
 # ---- ticks when the beacon cannot be reached ----
 mkdir offline
 echo 99999999999 > offline/tick

@@ -43,6 +43,28 @@ length, and nothing is verified or opened at a level other than the key's own.
 new secret (move `host.key` away); that makes it a new host, with new ids. To
 raise an older signing key, make a new one with `keygen` and trust it.
 
+### Level 7: a third wall
+
+ML-KEM and ML-DSA both rest on the same mathematics, lattices. Level 7 is for
+whoever does not want to rest on that alone. It is level 5 with a third part
+that shares nothing with the other two, and it is asked for, not the default.
+capsule invents no cipher for it: each part is a published standard.
+
+| Use | Level 7 adds | Why it is independent |
+|---|---|---|
+| Signatures | A third signature, SLH-DSA-SHA2-256f (FIPS 205). All three must verify | It needs only a hash function to hold: no lattices, no curves |
+| Wrapping a capsule's key for a host | A 256-bit secret the sealer and the host share, mixed into the wrapping key | No public-key scheme is involved at all |
+
+- `capsule keygen -level 7 dev` makes a level 7 signing key. Each of its signatures is about 50 KB (73 KB as written in a file) and takes under a tenth of a second to make.
+- A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made. It then signs its log, receipts and cards with three signatures, and refuses nothing it accepted before.
+- `capsule host -secret` on that host prints the secret it shares. Take it to whoever seals for the host by a way you trust (not beside the host file on a public channel: the host file is public, the secret is what the third wall is made of). They pass it with `capsule seal -shared <file>` or keep it in `shared.d/` in their settings folder. A host seals for itself with no file.
+- Sealing for a level 7 host without its secret is refused. A wrap made with another secret does not open, even with both of the host's private keys.
+- One secret per host, for all who seal for it. Whoever holds it has that wall and still faces the other two.
+
+There is no code-based encryption (Classic McEliece, HQC) in level 7: no
+implementation in Go exists under a licence capsule can ship. The shared
+secret is the wall that does not depend on one.
+
 The classical half (X25519, Ed25519) is there in case a flaw is found in the
 newer schemes, and is about as strong as level 1 against an ordinary
 computer. Key ids are SHA-256.
@@ -371,6 +393,17 @@ so hosts of both levels share tunnels.
 - A handshake between ends holding different secrets fails silently and WireGuard waits five seconds to retry, so the ends coordinate. The end that takes a secret up writes `<a>-<b>.psk.ack`; the maker, at its start, waits up to a fifth of a second for that before any traffic is sent, which covers a peer on the same host. If a tunnel may have been tried too early, exactly one end restarts it once both hold the secret: the taker if the maker's card has an endpoint, otherwise the maker.
 - If the cards folder cannot be written, or a card has no ML-KEM key, that tunnel is WireGuard alone, as before.
 - A forged `.psk` file can only make a tunnel fail to connect, which anyone able to write to the cards folder could already do by deleting cards.
+
+**The secrets form a chain that does not end.** Since 0.9.0 a new secret is not made afresh each epoch but from the one before:
+
+- The end that takes a secret up publishes, in `<a>-<b>.psk.chain`, the id of the key it now holds and a one-time ML-KEM-1024 key, made for the next step and no other.
+- The maker's next secret is the hash of the previous key, a secret exchanged with the peer's lasting ML-KEM key, and a secret exchanged with that one-time key. The `.psk` file names the key it continues from.
+- Each end then overwrites what it kept: the previous key and the used one-time key are gone.
+- So reading a tunnel's traffic takes breaking every exchange since its chain began, not one. And what is taken from a host later, its secret included, does not open what was sent under a chained secret before: the one-time keys that would be needed no longer exist.
+- The first secret of a chain has no one-time key behind it yet. It is as strong as a secret was before 0.9.0, and lasts one epoch at most.
+- An end that cannot follow (it lost what it kept, or a whole step passed while it was away) says so in the same file, and the maker begins a new chain at once. A new chain's first secret stands alone, as every secret did before 0.9.0.
+- An end from before 0.9.0 publishes no `.psk.chain`, and for it nothing changes.
+- What each end keeps is under the data folder, `psk/`, readable by its owner only.
 
 ## State
 

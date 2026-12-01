@@ -1,6 +1,7 @@
 #!/bin/sh
 # Key levels: keys and hosts made now are level 5 (ML-KEM-1024, ML-DSA-87);
-# those made before 0.8.0 are level 3 and go on working. As root or without:
+# those made before 0.8.0 are level 3 and go on working; level 7, when asked
+# for, adds a third signature and a shared secret. As root or without:
 #   sudo sh test/levels.sh /usr/local/bin/capsule [a capsule binary older than 0.8.0]
 # With the older binary, what it really made is carried over to the new one.
 set -eu
@@ -8,6 +9,7 @@ CAPSULE=$(realpath "$1")
 OLD=${2:+$(realpath "$2")}
 BUSYBOX=$(command -v busybox)
 W=$(mktemp -d)
+unset CAPSULE_LEVEL # this test says for itself which level it wants
 trap 'chmod -R u+rwx "$W" 2>/dev/null; rm -rf "$W"' EXIT
 cd "$W"
 fail() { echo "FAIL: $1"; exit 1; }
@@ -18,6 +20,7 @@ hostid() { on "$1" "${2:-$CAPSULE}" host | sed -n 's/^id *//p'; }
 capsule() { # $1 = folder, $2 = what it prints, $3 = the host it is for, if any
   rm -rf "$1"; mkdir -p "$1/rootfs/bin"; cp "$BUSYBOX" "$1/rootfs/bin/busybox"
   for a in sh echo; do ln -s busybox "$1/rootfs/bin/$a"; done
+  echo "$2" > "$1/rootfs/label" # no two alike: a host runs a root filesystem it already holds without opening it again
   printf '{"name":"%s","command":["/bin/sh","-c","echo %s"],"limits":{"memory":"32M","pids":16}%s}\n' "$1" "$2" "${3:+,\"policy\":{\"hosts\":[\"$(hostid "$3" "${4:-}")\"]}}" > "$1/capsule.json"
 }
 size() { base64 -d < "$1" | wc -c | tr -d ' '; }
@@ -56,6 +59,49 @@ capsule app forged; "$CAPSULE" seal -key new.key app >/dev/null
 on five "$CAPSULE" run -trust "$W/old.pub" app 2>&1 | grep -q forged && fail "a seal by one key ran under trust in another"
 pass "trust in a key of one level is not trust in a key of the other"
 
+# ---- level 7: a third wall ----
+"$CAPSULE" keygen -level 7 high >/dev/null
+grep -q '^7:' high.key && [ "$(size high.pub)" = 2688 ] && pass "keygen -level 7 makes a key with a third part: SLH-DSA beside ML-DSA-87 and Ed25519" || fail "keygen -level 7 did not make a level 7 key (public key of $(size high.pub) bytes)"
+"$CAPSULE" keygen -level 4 nope >/dev/null 2>&1 && fail "keygen made a key at a level that does not exist"
+capsule app thrice; "$CAPSULE" seal -key high.key app >/dev/null
+[ "$(wc -c < app/capsule.seal)" -gt 70000 ] || fail "a level 7 seal does not carry a third signature ($(wc -c < app/capsule.seal) bytes)"
+[ "$(on five "$CAPSULE" run -trust "$W/high.pub" app 2>&1 | tail -1)" = thrice ] || fail "a capsule sealed with a level 7 key did not run: $(on five "$CAPSULE" run -trust "$W/high.pub" app 2>&1 | tail -2)"
+# Cut the third signature off: what is left is a whole level 5 signature, and must not pass.
+python3 - app/capsule.seal <<'PY' 2>/dev/null || skip_cut=1
+import base64, json, sys
+s = json.load(open(sys.argv[1])); raw = base64.b64decode(s["signature"])
+s["signature"] = base64.b64encode(raw[:-49856]).decode(); json.dump(s, open(sys.argv[1], "w"))
+PY
+if [ -z "${skip_cut:-}" ]; then
+  on five "$CAPSULE" run -trust "$W/high.pub" app 2>&1 | grep -q thrice && fail "a level 7 seal with its third signature cut off still ran"
+  pass "a level 7 seal runs; with its third signature cut off it is refused"
+else
+  pass "a level 7 seal runs (no python3 here to cut its third signature off; the unit tests do)"
+fi
+
+on seven env CAPSULE_LEVEL=7 "$CAPSULE" host | grep -q '^level 7 ' && pass "a host made with CAPSULE_LEVEL=7 is level 7" || fail "CAPSULE_LEVEL=7 did not make a level 7 host: $(on seven "$CAPSULE" host)"
+on seven "$CAPSULE" host | grep -q '^level 7 ' || fail "the host's level did not last beyond the command that made it"
+on seven "$CAPSULE" host -export > seven.host
+on seven "$CAPSULE" host -secret > seven.secret
+on five "$CAPSULE" host -secret >/dev/null 2>&1 && fail "a level 5 host handed out a shared secret"
+grep -q "$(sed -n 's/.*"secret": "\(.*\)".*/\1/p' seven.secret)" seven.host && fail "the host file gives the shared secret away"
+capsule app walled seven
+out=$("$CAPSULE" seal -key new.key -host seven.host app 2>&1) && fail "a capsule was sealed for a level 7 host without the secret it shares"
+echo "$out" | grep -q "is level 7: the secret it shares is needed" && pass "sealing for a level 7 host without its shared secret is refused, and says what is missing" || fail "the refusal does not say what is missing: $out"
+"$CAPSULE" seal -key new.key -host seven.host -shared seven.secret app >/dev/null
+[ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = walled ] && pass "with the secret, the capsule is sealed for the level 7 host and runs there" || fail "a capsule sealed for a level 7 host with its secret did not run: $(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -2)"
+# Both key exchanges are right, only the shared secret is not.
+sed 's/"secret": "[A-Za-z0-9+\/]\{8\}/"secret": "AAAAAAAA/' seven.secret > wrong.secret
+capsule app mistaken seven
+"$CAPSULE" seal -key new.key -host seven.host -shared wrong.secret app >/dev/null
+on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | grep -q mistaken && fail "a capsule wrapped with another secret was opened"
+pass "a wrap made with another secret does not open, though both key exchanges are the host's own"
+mkdir -p keeper/conf/shared.d; cp seven.secret keeper/conf/shared.d/
+capsule app kept seven
+on keeper "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev/null && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = kept ] && pass "a secret kept in shared.d is found without being named" || fail "a secret in shared.d was not used"
+capsule app own seven
+on seven "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev/null && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = own ] && pass "a level 7 host seals for itself with no file to pass" || fail "a level 7 host could not seal for itself"
+
 # ---- carried over from an older capsule ----
 if [ -n "$OLD" ]; then
   "$OLD" keygen was >/dev/null
@@ -74,6 +120,7 @@ if [ -n "$OLD" ]; then
     echo "skip the older binary cannot run capsules from $OLD here; not checked that it runs what this version seals"
   fi
   on five "$OLD" host >/dev/null 2>&1 && fail "the older version read a level 5 host secret as its own kind"
+  on seven "$OLD" host >/dev/null 2>&1 && fail "the older version read a level 7 host secret as its own kind"
   pass "the older version refuses a level 5 host's secret rather than misreading it"
 fi
 echo "all level checks passed"

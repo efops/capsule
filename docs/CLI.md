@@ -43,7 +43,7 @@ for the manifest's fields, see section 13 there.
 ### keygen
 
 ```
-capsule keygen <name>
+capsule keygen [-level 5|7] <name>
 ```
 
 Makes a signing key and writes three files:
@@ -56,6 +56,10 @@ Makes a signing key and writes three files:
 
 The key is level 5: Ed25519 with ML-DSA-87. A key made before 0.8.0 is level 3
 (ML-DSA-65) and goes on working; to replace it, make a new key and trust that.
+
+| Option | Meaning |
+|---|---|
+| `-level 7` | A key whose signatures carry a third signature, SLH-DSA-SHA2-256f, which rests on a hash function alone. Each signature is about 50 KB. Default 5, or what `CAPSULE_LEVEL` says |
 
 It refuses to overwrite an existing `.key`.
 
@@ -76,7 +80,7 @@ Device files in an archive are skipped; a capsule gets its own `/dev`.
 ### build
 
 ```
-capsule build [-o <dir>] [-key <file>] [-force] [-rules <file.cue>]... [-host <file>]... <file.cue>
+capsule build [-o <dir>] [-key <file>] [-force] [-rules <file.cue>]... [-host <file> [-shared <file>]]... <file.cue>
 ```
 
 Builds a capsule from a CUE build file: assembles the root filesystem,
@@ -115,6 +119,7 @@ Hashes the root filesystem and the manifest and signs them, writing
 |---|---|
 | `-key <file>` | The private key to sign with. Required |
 | `-host <file>` | A host file from `capsule host -export`. Needed once for each id in `policy.hosts`. Repeatable |
+| `-shared <file>` | For a level 7 host: the secret from `capsule host -secret` there. Repeatable. Not needed if the file is in `shared.d/` in your settings folder, or if you seal on that host itself |
 
 If the policy lists `hosts` or sets `timelock`, sealing also writes
 `rootfs.enc`, the encrypted root filesystem. `timelock` needs internet access.
@@ -399,7 +404,7 @@ capsule version
 ### host
 
 ```
-capsule host [-export]
+capsule host [-export | -secret]
 ```
 
 Prints this host's two ids: `id` (used in `policy.hosts` and for permits) and
@@ -416,6 +421,13 @@ not follow.
 | Option | Meaning |
 |---|---|
 | `-export` | Print the host file instead: the public keys someone needs to seal a capsule for this host or grant it a volume. Contains nothing secret |
+| `-secret` | On a level 7 host: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
+
+A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
+(for instance `CAPSULE_LEVEL=7 capsule host` on a new machine). It signs with
+three signatures, and whoever wraps a key for it, to seal a capsule, grant a
+volume or return an order's result, needs its shared secret: named with
+`-shared`, or kept as `<name>.secret` in `shared.d/` of their settings folder.
 
 ### revoke
 
@@ -659,6 +671,7 @@ no ledger or no tissue.
 | `CAPSULE_DATA` | Use this folder for data instead of `/var/lib/capsule` (or `~/.local/share/capsule`) |
 | `CAPSULE_RUN` | Use this folder for run state instead of `/run/capsule` |
 | `CAPSULE_DRAND` | Comma-separated drand endpoints for `timelock` and ticks, instead of the public ones |
+| `CAPSULE_LEVEL` | `5` (default) or `7`: the level of keys `keygen` makes and of a host whose secret is made while it is set. It changes nothing that exists |
 | `CAPSULE_PSK_TICKS` | How many ticks a tunnel's post-quantum secret lasts before it is replaced. Default 1200 (an hour) |
 | `CAPSULE_HELPER` | The helper's socket, instead of `/run/capsule-helper.sock`; `off` runs without it |
 | `CAPSULE_LOG_MAX` | Size in bytes at which the log is set aside and a new file started. Default 64 MB |

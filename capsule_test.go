@@ -296,7 +296,7 @@ func TestOlderKeysStillWork(t *testing.T) {
 	if loaded.level != level5 {
 		t.Fatal("keygen made a key below level 5")
 	}
-	for _, bad := range []string{"", "5:", "7:" + b64.EncodeToString(seed), "5:" + b64.EncodeToString(seed[:31])} {
+	for _, bad := range []string{"", "5:", "9:" + b64.EncodeToString(seed), "5:" + b64.EncodeToString(seed[:31])} {
 		must(t, os.WriteFile(filepath.Join(dir, "bad.key"), []byte(bad), 0o600))
 		if _, err := loadSigner(filepath.Join(dir, "bad.key")); err == nil {
 			t.Errorf("%q was read as a private key", bad)
@@ -322,6 +322,101 @@ func TestOlderKeysStillWork(t *testing.T) {
 	}
 	if kemLevel(oldHost.public()) != level3 || kemLevel(nowHost.public()) != level5 || oldHost.id() == nowHost.id() {
 		t.Fatal("the two levels of host key are not told apart")
+	}
+}
+
+// Level 7: a third signature that must hold with the other two, and a key
+// wrap that also needs the secret the sealer and the host share.
+func TestLevelSeven(t *testing.T) {
+	seed := bytes.Repeat([]byte{3}, 32)
+	seven, five := newSignerAt(seed, level7), newSignerAt(seed, level5)
+	raw7, _ := b64.DecodeString(seven.pub)
+	raw5, _ := b64.DecodeString(five.pub)
+	if signLevel(raw7) != level7 || seven.id() == five.id() || bytes.Equal(raw7[:len(raw5)], raw5) {
+		t.Fatal("a level 7 key is not a key of its own")
+	}
+	if newSignerAt(seed, level7).pub != seven.pub {
+		t.Fatal("a level 7 key is not a pure function of its seed")
+	}
+	msg := []byte("capsule-seal-v1\nexample\n")
+	sig := seven.sign(msg)
+	rawSig, _ := b64.DecodeString(sig)
+	if !verifySig(seven.pub, sig, msg) || len(rawSig) != ed25519.SignatureSize+4627+slhSigSize {
+		t.Fatal("a genuine level 7 signature does not verify")
+	}
+	other := newSignerAt(bytes.Repeat([]byte{4}, 32), level7)
+	rawOther, _ := b64.DecodeString(other.sign(msg))
+	at := len(rawSig) - slhSigSize
+	join := func(parts ...[]byte) string { return b64.EncodeToString(bytes.Join(parts, nil)) }
+	for name, forged := range map[string]string{
+		"other message":                     seven.sign([]byte("other")),
+		"another key's signature":           other.sign(msg),
+		"the third signature from another":  join(rawSig[:at], rawOther[at:]),
+		"only the third signature genuine":  join(rawOther[:at], rawSig[at:]),
+		"the third signature left out":      join(rawSig[:at]),
+		"the third signature zeroed":        join(rawSig[:at], make([]byte, slhSigSize)),
+		"a level 5 signature from the seed": five.sign(msg),
+	} {
+		if verifySig(seven.pub, forged, msg) {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if verifySig(five.pub, sig, msg) || verifySig(five.pub, join(rawSig[:at]), msg) {
+		t.Error("a level 7 signature passed under a level 5 key")
+	}
+
+	// The key file says its level.
+	dir := t.TempDir()
+	must(t, cmdKeygen([]string{"-level", "7", filepath.Join(dir, "k")}))
+	loaded, err := loadSigner(filepath.Join(dir, "k.key"))
+	must(t, err)
+	if loaded.level != level7 {
+		t.Fatal("keygen -level 7 did not make a level 7 key")
+	}
+	wantErr(t, cmdKeygen([]string{"-level", "3", filepath.Join(dir, "old")}), "usage")
+
+	// Key wraps: nothing opens without the shared secret, on either side.
+	t.Setenv("CAPSULE_CONFIG", t.TempDir())
+	host, err := newHostKEM(seed, level7)
+	must(t, err)
+	plain, err := newHostKEM(seed, level5)
+	must(t, err)
+	if kemLevel(host.public()) != level7 || host.id() == plain.id() || len(host.shared) != sharedSize {
+		t.Fatal("a level 7 host is not a host of its own")
+	}
+	part := []byte("0123456789abcdef0123456789abcdef")
+	if _, err := wrapKey(part, host.public()); err == nil || !strings.Contains(err.Error(), "level 7") {
+		t.Fatalf("wrapped for a level 7 host without its secret: %v", err)
+	}
+	file := filepath.Join(dir, "h.secret")
+	out, _ := json.Marshal(sharedSecret{Host: host.id(), Secret: b64.EncodeToString(host.shared)})
+	must(t, os.WriteFile(file, out, 0o600))
+	must(t, loadSharedSecrets([]string{file}))
+	defer delete(given, host.id())
+	r, err := wrapKey(part, host.public())
+	must(t, err)
+	got, err := unwrapKey(r, host)
+	if err != nil || !bytes.Equal(got, part) {
+		t.Fatalf("a level 7 host cannot open what was wrapped for it: %v", err)
+	}
+	// Both private keys, but another secret: the two exchanges alone do not open it.
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: host.m5, shared: bytes.Repeat([]byte{9}, sharedSize)}); err == nil {
+		t.Fatal("opened with both private keys and the wrong shared secret")
+	}
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: host.m5}); err == nil {
+		t.Fatal("opened with both private keys and no shared secret")
+	}
+	given[host.id()] = bytes.Repeat([]byte{9}, sharedSize)
+	wrong, err := wrapKey(part, host.public())
+	must(t, err)
+	if _, err := unwrapKey(wrong, host); err == nil {
+		t.Fatal("the host opened a wrap made with another secret")
+	}
+	for _, bad := range []string{"{}", `{"host":"x","secret":"y"}`, string(out[:len(out)-9]) + `"}`} {
+		must(t, os.WriteFile(file, []byte(bad), 0o600))
+		if _, _, err := readSharedSecret(file); err == nil {
+			t.Errorf("%s was read as a shared secret", bad)
+		}
 	}
 }
 

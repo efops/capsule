@@ -101,6 +101,10 @@ func hostLevel() (int, error) {
 // moment: the file is written and synced under a temporary name, then linked
 // into place, which fails rather than overwrites if a secret already exists.
 func createHostSecret(path string) ([]byte, error) {
+	level, err := wantedLevel()
+	if err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
@@ -113,7 +117,7 @@ func createHostSecret(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer os.Remove(tmp.Name())
-	encoded := []byte(encodeSeed(secret, level5) + "\n")
+	encoded := []byte(encodeSeed(secret, level) + "\n")
 	if _, err := tmp.Write(encoded); err == nil {
 		err = tmp.Sync()
 	}
@@ -180,6 +184,7 @@ func hostID() (string, error) {
 func cmdHost(args []string) error {
 	fl := flag.NewFlagSet("host", flag.ExitOnError)
 	export := fl.Bool("export", false, "print this host's public keys as a host file, for `capsule seal -host`")
+	secret := fl.Bool("secret", false, "on a level 7 host: print the secret it shares with those who seal for it, for `capsule seal -shared`. Not to be sent by a way you do not trust")
 	fl.Parse(args)
 	box, err := hostBoxKey()
 	if err != nil {
@@ -188,6 +193,14 @@ func cmdHost(args []string) error {
 	sign, err := hostSigner()
 	if err != nil {
 		return err
+	}
+	if *secret {
+		if box.shared == nil {
+			return errors.New("this host is not level 7: it shares no secret. Only its host file is needed to seal for it")
+		}
+		out, _ := json.MarshalIndent(sharedSecret{Host: box.id(), Secret: b64.EncodeToString(box.shared)}, "", "  ")
+		fmt.Println(string(out))
+		return nil
 	}
 	if *export {
 		out, _ := json.MarshalIndent(hostCard{ID: box.id(), Key: b64.EncodeToString(box.public()), Sign: sign.id(), SignKey: sign.pub}, "", "  ")

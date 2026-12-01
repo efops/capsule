@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/hkdf"
@@ -13,10 +14,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
+	"github.com/cloudflare/circl/sign/slhdsa"
 )
 
 // Every signature here is two signatures over the same message, Ed25519 and
@@ -33,6 +36,14 @@ import (
 // key's level; nothing is ever checked or opened at a level other than the
 // key's own.
 //
+// Level 7 is level 5 with a third wall that shares no mathematics with the
+// other two, for whoever does not want to rest on lattices alone. A level 7
+// signature carries a third signature, SLH-DSA-SHA2-256f, which needs
+// nothing but a hash function to hold. A key wrap for a level 7 host mixes in
+// a secret the sealer and the host share, handed over once by a way they
+// trust: no public-key scheme is involved, so it holds whatever becomes of
+// them. Level 7 is asked for; it costs 50 KB a signature.
+//
 // Hybrid public keys are 2 to 3 KB, too long to list in a manifest, so keys
 // are named by id, the SHA-256 of the public key. Wherever a key is used, the
 // full key travels with it and is checked against the id.
@@ -41,6 +52,12 @@ const (
 	sigContext = "capsule"
 	level3     = 3
 	level5     = 5
+	level7     = 7
+
+	slhParams  = slhdsa.SHA2_256f
+	slhPubSize = 64
+	slhSigSize = 49856
+	sharedSize = 32 // a level 7 host's shared secret
 )
 
 // signLevel tells a signing key's level from its length, or 0 if it is not one.
@@ -50,6 +67,8 @@ func signLevel(rawPub []byte) int {
 		return level3
 	case ed25519.PublicKeySize + mldsa87.PublicKeySize:
 		return level5
+	case ed25519.PublicKeySize + mldsa87.PublicKeySize + slhPubSize:
+		return level7
 	}
 	return 0
 }
@@ -61,15 +80,40 @@ func kemLevel(rawPub []byte) int {
 		return level3
 	case 32 + mlkem.EncapsulationKeySize1024:
 		return level5
+	case 32 + mlkem.EncapsulationKeySize1024 + 1:
+		// A level 7 host's key is a level 5 key marked as one: whoever wraps
+		// for it must also mix in the secret they share.
+		if rawPub[len(rawPub)-1] == level7 {
+			return level7
+		}
 	}
 	return 0
 }
 
 func levelName(level int) string {
-	if level == level3 {
+	switch level {
+	case level3:
 		return "3 (ML-KEM-768 and ML-DSA-65, with X25519 and Ed25519)"
+	case level7:
+		return "7 (ML-KEM-1024 and a shared secret; ML-DSA-87 and SLH-DSA-SHA2-256f; with X25519 and Ed25519)"
 	}
 	return "5 (ML-KEM-1024 and ML-DSA-87, with X25519 and Ed25519)"
+}
+
+// validLevel reports whether keys can be made at this level.
+func validLevel(level int) bool { return level == level5 || level == level7 }
+
+// wantedLevel is the level new keys and new hosts get: 5, or what
+// CAPSULE_LEVEL asks for.
+func wantedLevel() (int, error) {
+	v := os.Getenv("CAPSULE_LEVEL")
+	if v == "" {
+		return level5, nil
+	}
+	if n, err := strconv.Atoi(v); err == nil && validLevel(n) {
+		return n, nil
+	}
+	return 0, fmt.Errorf("CAPSULE_LEVEL is %q: keys are made at level 5 or 7", v)
 }
 
 func derive(seed []byte, label string, size int) []byte {
@@ -97,7 +141,8 @@ type signer struct {
 	ed    ed25519.PrivateKey
 	pq3   *mldsa65.PrivateKey // one of these two, by level
 	pq5   *mldsa87.PrivateKey
-	pub   string // base64 of the Ed25519 public key followed by the ML-DSA one
+	slh   *slhdsa.PrivateKey // level 7 only
+	pub   string             // base64 of the Ed25519 public key followed by the ML-DSA one, and at level 7 the SLH-DSA one
 }
 
 // newSigner expands a seed into a key of the highest level.
@@ -112,32 +157,48 @@ func newSignerAt(seed []byte, level int) *signer {
 		pub := append(append([]byte{}, ed.Public().(ed25519.PublicKey)...), pqPub.Bytes()...)
 		return &signer{level: level3, ed: ed, pq3: pq, pub: b64.EncodeToString(pub)}
 	}
-	// Other labels than level 3, so one seed never gives two keys that share a half.
-	ed := ed25519.NewKeyFromSeed(derive(seed, "capsule-sign5-ed25519-v1", ed25519.SeedSize))
+	// Other labels at each level, so one seed never gives two keys that share a part.
+	tag := "capsule-sign5-"
+	if level == level7 {
+		tag = "capsule-sign7-"
+	}
+	ed := ed25519.NewKeyFromSeed(derive(seed, tag+"ed25519-v1", ed25519.SeedSize))
 	var pqSeed [mldsa87.SeedSize]byte
-	copy(pqSeed[:], derive(seed, "capsule-sign5-mldsa87-v1", mldsa87.SeedSize))
+	copy(pqSeed[:], derive(seed, tag+"mldsa87-v1", mldsa87.SeedSize))
 	pqPub, pq := mldsa87.NewKeyFromSeed(&pqSeed)
 	pub := append(append([]byte{}, ed.Public().(ed25519.PublicKey)...), pqPub.Bytes()...)
-	return &signer{level: level5, ed: ed, pq5: pq, pub: b64.EncodeToString(pub)}
+	if level != level7 {
+		return &signer{level: level5, ed: ed, pq5: pq, pub: b64.EncodeToString(pub)}
+	}
+	// SLH-DSA key generation reads three values of 32 bytes: here they come from the seed.
+	slhPub, slh, err := slhdsa.GenerateKey(bytes.NewReader(derive(seed, tag+"slhdsa-v1", 96)), slhParams)
+	if err != nil {
+		panic(err) // the reader holds exactly what is read
+	}
+	rawSLH, err := slhPub.MarshalBinary()
+	if err != nil || len(rawSLH) != slhPubSize {
+		panic("SLH-DSA public key of an unexpected size")
+	}
+	return &signer{level: level7, ed: ed, pq5: pq, slh: &slh, pub: b64.EncodeToString(append(pub, rawSLH...))}
 }
 
 // A private key file holds the seed. One made before 0.8.0 is the seed alone
 // and is a level 3 key; a level 5 key says so in front.
-const keyFilePrefix5 = "5:"
-
 func encodeSeed(seed []byte, level int) string {
 	if level == level3 {
 		return b64.EncodeToString(seed)
 	}
-	return keyFilePrefix5 + b64.EncodeToString(seed)
+	return strconv.Itoa(level) + ":" + b64.EncodeToString(seed)
 }
 
 // decodeSeed reads what encodeSeed wrote.
 func decodeSeed(text string) ([]byte, int, bool) {
 	text = strings.TrimSpace(text)
 	level := level3
-	if rest, ok := strings.CutPrefix(text, keyFilePrefix5); ok {
+	if rest, ok := strings.CutPrefix(text, "5:"); ok {
 		text, level = rest, level5
+	} else if rest, ok := strings.CutPrefix(text, "7:"); ok {
+		text, level = rest, level7
 	}
 	seed, err := b64.DecodeString(text)
 	if err != nil || len(seed) != 32 {
@@ -175,6 +236,13 @@ func (s *signer) sign(msg []byte) string {
 		panic(err) // only for an over-long context, which is a constant here
 	}
 	copy(sig, ed25519.Sign(s.ed, msg))
+	if s.level == level7 {
+		third, err := slhdsa.SignRandomized(s.slh, rand.Reader, slhdsa.NewMessage(msg), []byte(sigContext))
+		if err != nil || len(third) != slhSigSize {
+			panic("SLH-DSA signing failed") // only if the system has no randomness left to give
+		}
+		sig = append(sig, third...)
+	}
 	return b64.EncodeToString(sig)
 }
 
@@ -195,8 +263,19 @@ func verifySig(pub, sig string, msg []byte) bool {
 	if err1 != nil || err2 != nil {
 		return false
 	}
-	postQuantum := false
-	switch signLevel(rawPub) {
+	postQuantum, hashBased := false, true
+	level := signLevel(rawPub)
+	if level == level7 {
+		// The third signature, and then the first two as at level 5.
+		at := len(rawSig) - slhSigSize
+		slhPub := slhdsa.PublicKey{ID: slhParams}
+		if at <= 0 || slhPub.UnmarshalBinary(rawPub[len(rawPub)-slhPubSize:]) != nil {
+			return false
+		}
+		hashBased = slhdsa.Verify(&slhPub, slhdsa.NewMessage(msg), rawSig[at:], []byte(sigContext))
+		rawPub, rawSig, level = rawPub[:len(rawPub)-slhPubSize], rawSig[:at], level5
+	}
+	switch level {
 	case level3:
 		var pq mldsa65.PublicKey
 		if len(rawSig) != ed25519.SignatureSize+mldsa65.SignatureSize || pq.UnmarshalBinary(rawPub[ed25519.PublicKeySize:]) != nil {
@@ -213,7 +292,7 @@ func verifySig(pub, sig string, msg []byte) bool {
 		return false
 	}
 	classical := ed25519.Verify(rawPub[:ed25519.PublicKeySize], msg, rawSig[:ed25519.SignatureSize])
-	return classical && postQuantum
+	return classical && postQuantum && hashBased
 }
 
 // trustSet is the ids of the signing keys a host accepts.
@@ -227,9 +306,10 @@ func signedBy(trusted trustSet, pub, sig string, msg []byte) bool {
 
 // hostKEM is a host's hybrid decryption key.
 type hostKEM struct {
-	x  *ecdh.PrivateKey
-	m3 *mlkem.DecapsulationKey768 // one of these two, by the host's level
-	m5 *mlkem.DecapsulationKey1024
+	x      *ecdh.PrivateKey
+	m3     *mlkem.DecapsulationKey768 // one of these two, by the host's level
+	m5     *mlkem.DecapsulationKey1024
+	shared []byte // level 7: the secret this host shares with those who seal for it
 }
 
 func newHostKEM(seed []byte, level int) (*hostKEM, error) {
@@ -244,21 +324,33 @@ func newHostKEM(seed []byte, level int) (*hostKEM, error) {
 		}
 		return &hostKEM{x: x, m3: m}, nil
 	}
-	x, err := ecdh.X25519().NewPrivateKey(derive(seed, "capsule-host5-x25519-v1", 32))
+	tag := "capsule-host5-"
+	if level == level7 {
+		tag = "capsule-host7-"
+	}
+	x, err := ecdh.X25519().NewPrivateKey(derive(seed, tag+"x25519-v1", 32))
 	if err != nil {
 		return nil, err
 	}
-	m, err := mlkem.NewDecapsulationKey1024(derive(seed, "capsule-host5-mlkem1024-v1", mlkem.SeedSize))
+	m, err := mlkem.NewDecapsulationKey1024(derive(seed, tag+"mlkem1024-v1", mlkem.SeedSize))
 	if err != nil {
 		return nil, err
 	}
-	return &hostKEM{x: x, m5: m}, nil
+	h := &hostKEM{x: x, m5: m}
+	if level == level7 {
+		h.shared = derive(seed, tag+"shared-v1", sharedSize)
+	}
+	return h, nil
 }
 
 // public is the X25519 public key followed by the ML-KEM encapsulation key.
 func (h *hostKEM) public() []byte {
 	if h.m5 != nil {
-		return append(h.x.PublicKey().Bytes(), h.m5.EncapsulationKey().Bytes()...)
+		pub := append(h.x.PublicKey().Bytes(), h.m5.EncapsulationKey().Bytes()...)
+		if h.shared != nil {
+			pub = append(pub, level7)
+		}
+		return pub
 	}
 	return append(h.x.PublicKey().Bytes(), h.m3.EncapsulationKey().Bytes()...)
 }
@@ -308,13 +400,79 @@ type recipient struct {
 
 // wrapSecret binds both shared secrets and everything public about the
 // exchange into the key that wraps the part. Level 5 derives it with SHA-512.
-func wrapSecret(level int, classical, postQuantum, ephemeral, kemCiphertext, hostPub []byte) ([]byte, error) {
+// At level 7 the secret the sealer and the host share goes in as well.
+func wrapSecret(level int, classical, postQuantum, shared, ephemeral, kemCiphertext, hostPub []byte) ([]byte, error) {
 	secret := append(append([]byte{}, postQuantum...), classical...)
 	salt := append(append(append([]byte{}, ephemeral...), kemCiphertext...), hostPub...)
-	if level == level3 {
+	switch level {
+	case level3:
 		return hkdf.Key(sha256.New, secret, salt, "capsule-wrap-v2", 32)
+	case level7:
+		if len(shared) != sharedSize {
+			return nil, errors.New("a level 7 key wrap needs the shared secret")
+		}
+		return hkdf.Key(sha512.New, append(secret, shared...), salt, "capsule-wrap-v4", 32)
 	}
 	return hkdf.Key(sha512.New, secret, salt, "capsule-wrap-v3", 32)
+}
+
+// sharedSecret is what `capsule host -secret` writes on a level 7 host: the
+// secret to hand, by a way both trust, to whoever seals capsules for it.
+type sharedSecret struct {
+	Host   string `json:"host"`
+	Secret string `json:"secret"`
+}
+
+// given holds the shared secrets named on the command line, by host id.
+var given = map[string][]byte{}
+
+func readSharedSecret(path string) (string, []byte, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", nil, err
+	}
+	var f sharedSecret
+	secret, decodeErr := []byte(nil), error(nil)
+	if err := json.Unmarshal(raw, &f); err == nil {
+		secret, decodeErr = b64.DecodeString(f.Secret)
+	}
+	if decodeErr != nil || len(secret) != sharedSize || !isID(f.Host) {
+		return "", nil, fmt.Errorf("%s: not a secret from `capsule host -secret`", filepath.Base(path))
+	}
+	return f.Host, secret, nil
+}
+
+// loadSharedSecrets takes in the files given with -shared.
+func loadSharedSecrets(files []string) error {
+	for _, f := range files {
+		host, secret, err := readSharedSecret(f)
+		if err != nil {
+			return err
+		}
+		given[host] = secret
+	}
+	return nil
+}
+
+// sharedFor finds the secret shared with a level 7 host: one given on the
+// command line, one kept in shared.d, or this host's own if it is that host.
+func sharedFor(hostPub []byte) ([]byte, error) {
+	id := hostKeyID(hostPub)
+	if s, ok := given[id]; ok {
+		return s, nil
+	}
+	files, _ := filepath.Glob(filepath.Join(configDir(), "shared.d", "*.secret"))
+	for _, f := range files {
+		if host, secret, err := readSharedSecret(f); err == nil && host == id {
+			return secret, nil
+		}
+	}
+	if _, err := os.Stat(filepath.Join(configDir(), "host.key")); err == nil {
+		if self, err := hostBoxKey(); err == nil && self.shared != nil && self.id() == id {
+			return self.shared, nil
+		}
+	}
+	return nil, fmt.Errorf("host %s is level 7: the secret it shares is needed as well as its host file. Get it there with `capsule host -secret`, bring it over by a way you trust, and give it with -shared or keep it in %s", id, filepath.Join(configDir(), "shared.d"))
 }
 
 // wrapKey encrypts part so that only the holder of the host's secret can
@@ -337,6 +495,12 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 	if err != nil {
 		return r, err
 	}
+	var shared []byte
+	if level == level7 {
+		if shared, err = sharedFor(hostPub); err != nil {
+			return r, err
+		}
+	}
 	var postQuantum, ciphertext []byte
 	if level == level3 {
 		ek, err := mlkem.NewEncapsulationKey768(hostPub[32:])
@@ -345,13 +509,13 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 		}
 		postQuantum, ciphertext = ek.Encapsulate()
 	} else {
-		ek, err := mlkem.NewEncapsulationKey1024(hostPub[32:])
+		ek, err := mlkem.NewEncapsulationKey1024(hostPub[32 : 32+mlkem.EncapsulationKeySize1024])
 		if err != nil {
 			return r, err
 		}
 		postQuantum, ciphertext = ek.Encapsulate()
 	}
-	key, err := wrapSecret(level, classical, postQuantum, eph.PublicKey().Bytes(), ciphertext, hostPub)
+	key, err := wrapSecret(level, classical, postQuantum, shared, eph.PublicKey().Bytes(), ciphertext, hostPub)
 	if err != nil {
 		return r, err
 	}
@@ -387,6 +551,9 @@ func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	level, postQuantum := level3, []byte(nil)
 	if host.m5 != nil {
 		level = level5
+		if host.shared != nil {
+			level = level7
+		}
 		postQuantum, err = host.m5.Decapsulate(ciphertext)
 	} else {
 		postQuantum, err = host.m3.Decapsulate(ciphertext)
@@ -394,7 +561,7 @@ func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	key, err := wrapSecret(level, classical, postQuantum, ephRaw, ciphertext, host.public())
+	key, err := wrapSecret(level, classical, postQuantum, host.shared, ephRaw, ciphertext, host.public())
 	if err != nil {
 		return nil, err
 	}

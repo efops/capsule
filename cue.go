@@ -230,9 +230,14 @@ func cmdBuild(args []string) error {
 	var rules, hosts ruleFlag
 	fl.Var(&rules, "rules", "extra CUE file of rules the build must satisfy (repeatable)")
 	fl.Var(&hosts, "host", "host file from `capsule host -export`, one for each id in policy.hosts (repeatable)")
+	var shared ruleFlag
+	fl.Var(&shared, "shared", "for a level 7 host: its secret from `capsule host -secret` (repeatable)")
 	fl.Parse(args)
 	if fl.NArg() != 1 {
 		return errors.New("usage: capsule build [-o <dir>] [-key <file>] [-rules <file.cue>] [-force] <file.cue>")
+	}
+	if err := loadSharedSecrets(shared); err != nil {
+		return err
 	}
 	file := fl.Arg(0)
 	v, err := loadCUE(file, "#Build", rules)

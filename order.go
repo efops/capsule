@@ -29,9 +29,9 @@ import (
 // is no action that runs a command on the host itself.
 
 const (
-	orderMaxSpan   = 28800    // ticks: an order is good for a day at most
-	orderOutputMax = 64 << 10 // bytes of a result that are kept
-	orderKeep      = 1200     // ticks a host remembers an order after it has lapsed
+	orderMaxSpan   = 28800     // ticks: an order is good for a day at most
+	orderOutputMax = 256 << 10 // bytes of a result that are kept: room for a few entries of a level 7 host's record, at 75 KB each
+	orderKeep      = 1200      // ticks a host remembers an order after it has lapsed
 	orderExecLimit = time.Minute
 )
 
@@ -732,8 +732,14 @@ func cmdOrders(args []string) error {
 			err = rules.permits(o)
 			known = err == nil
 		}
+		// An answer is wrapped for whoever sent the order. If that cannot be
+		// done, for want of the secret a level 7 sender shares, the order is
+		// not carried out: nobody could be told what became of it.
+		_, _, replyErr := sealResult(o.Reply, "")
 		switch {
 		case err != nil:
+		case replyErr != nil:
+			err = fmt.Errorf("not carried out, because its answer could not be wrapped for the sender: %w", replyErr)
 		case o.Until < o.From || o.Until-o.From > orderMaxSpan:
 			err = errors.New("the order's span is longer than a day")
 		case tick > o.Until:
@@ -755,7 +761,12 @@ func cmdOrders(args []string) error {
 				fmt.Fprintln(os.Stderr, "capsule: could not record the order:", lerr)
 			}
 		}
-		if len(result) > orderOutputMax {
+		if len(result) > orderOutputMax && o.Action == "log" && err == nil {
+			// The end of the record was asked for: keep the newest whole lines that fit.
+			kept := result[len(result)-orderOutputMax:]
+			_, kept, _ = strings.Cut(kept, "\n")
+			result = "[older lines left out: an answer holds " + strconv.Itoa(orderOutputMax>>10) + " KB]\n" + kept
+		} else if len(result) > orderOutputMax {
 			result = result[:orderOutputMax] + "\n[cut short]"
 		}
 		r := orderReceipt{Order: id, Host: host, Time: time.Now().UTC().Format(time.RFC3339), Tick: tick, OK: err == nil, Key: signing.pub}

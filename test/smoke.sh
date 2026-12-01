@@ -35,6 +35,9 @@ seal() { "$CAPSULE" seal -key dev.key -host self.host -host other.host app >/dev
 # This host, and a second one that exists only as a key, to seal capsules for.
 "$CAPSULE" host -export > self.host
 CAPSULE_CONFIG="$W/otherhost" "$CAPSULE" host -export > other.host
+# If that host is level 7, sealing for it also takes the secret it shares.
+mkdir -p "$W/conf/shared.d"
+CAPSULE_CONFIG="$W/otherhost" "$CAPSULE" host -secret > "$W/conf/shared.d/other.secret" 2>/dev/null || rm -f "$W/conf/shared.d/other.secret"
 
 manifest "echo hello"
 run | grep -q "not sealed" || fail "unsealed capsule was not refused"

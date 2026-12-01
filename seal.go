@@ -194,20 +194,28 @@ func verifyCapsule(dir string, trusted trustSet) error {
 
 // cmdKeygen writes a private key, its public key and that key's id.
 func cmdKeygen(args []string) error {
-	if len(args) != 1 {
-		return errors.New("usage: capsule keygen <name>")
+	fl := flag.NewFlagSet("keygen", flag.ExitOnError)
+	want, err := wantedLevel()
+	if err != nil {
+		return err
+	}
+	level := fl.Int("level", want, "5, or 7 for a third signature that rests on a hash function alone, at 50 KB a signature")
+	fl.Parse(args)
+	args = fl.Args()
+	if len(args) != 1 || !validLevel(*level) {
+		return errors.New("usage: capsule keygen [-level 5|7] <name>")
 	}
 	seed := make([]byte, 32)
 	if _, err := rand.Read(seed); err != nil {
 		return err
 	}
-	key := newSigner(seed)
+	key := newSignerAt(seed, *level)
 	keyFile, err := os.OpenFile(args[0]+".key", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 	defer keyFile.Close()
-	if _, err := fmt.Fprintln(keyFile, encodeSeed(seed, level5)); err != nil {
+	if _, err := fmt.Fprintln(keyFile, encodeSeed(seed, *level)); err != nil {
 		return err
 	}
 	if err := os.WriteFile(args[0]+".pub", []byte(key.pub+"\n"), 0o644); err != nil {
@@ -221,9 +229,14 @@ func cmdSeal(args []string) error {
 	keyPath := fl.String("key", "", "private key file")
 	var hosts ruleFlag
 	fl.Var(&hosts, "host", "host file from `capsule host -export`, one for each id in policy.hosts (repeatable)")
+	var shared ruleFlag
+	fl.Var(&shared, "shared", "for a level 7 host: its secret from `capsule host -secret` (repeatable)")
 	fl.Parse(args)
 	if fl.NArg() != 1 || *keyPath == "" {
-		return errors.New("usage: capsule seal -key <file> [-host <host file>]... <dir>")
+		return errors.New("usage: capsule seal -key <file> [-host <host file> [-shared <secret file>]]... <dir>")
+	}
+	if err := loadSharedSecrets(shared); err != nil {
+		return err
 	}
 	s, err := sealCapsule(fl.Arg(0), *keyPath, hosts)
 	if err != nil {

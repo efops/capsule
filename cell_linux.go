@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"compress/flate"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"os"
@@ -152,7 +155,11 @@ func (c *cell) announce(wait time.Duration) {
 		token := findGrant(c.grants, n.Name, n.From, c.m.Name, c.trusted)
 		for _, addr := range c.ms.instancesOf(n.From) {
 			awaiting[addr.String()+" "+n.Name] = true
-			hellos[addr.String()+" "+n.Name] = []byte("CELL2 " + n.Name + " " + token)
+			hello, err := packHello(n.Name, token)
+			if err != nil {
+				c.complain("need %s: %v", n.Name, err)
+			}
+			hellos[addr.String()+" "+n.Name] = hello
 		}
 	}
 	c.mu.Lock()
@@ -200,6 +207,32 @@ func (c *cell) keepAnnouncing() {
 	}
 }
 
+// A hello is one datagram, and a datagram holds 65,507 bytes. A grant signed
+// with a level 7 key is larger than that as text, so a hello that would not
+// fit carries the grant deflated instead: the signature is random bytes
+// written as text, and deflating takes the text's overhead away again.
+const helloMax = 65000
+
+func packHello(receptor, token string) ([]byte, error) {
+	hello := []byte("CELL2 " + receptor + " " + token)
+	if len(hello) <= helloMax {
+		return hello, nil
+	}
+	plain, err := b64.DecodeString(token)
+	if err != nil {
+		return hello, err
+	}
+	var packed bytes.Buffer
+	packed.WriteString("CELLZ " + receptor + " ")
+	w, _ := flate.NewWriter(&packed, flate.BestCompression)
+	w.Write(plain)
+	w.Close()
+	if packed.Len() > helloMax {
+		return packed.Bytes(), fmt.Errorf("the grant is too large to present (%d bytes, deflated): it will not be accepted", packed.Len())
+	}
+	return packed.Bytes(), nil
+}
+
 // hear handles the control channel: hellos from cells that call this one, and answers to its own.
 func (c *cell) hear() {
 	buf := make([]byte, 65536)
@@ -216,9 +249,16 @@ func (c *cell) hear() {
 		}
 		key := from.IP.String() + " " + word[1]
 		switch word[0] {
-		case "CELL2": // a hello: "CELL2 <receptor> <grant or ->"
+		case "CELL2", "CELLZ": // a hello: "CELL2 <receptor> <grant or ->", or "CELLZ <receptor> <the grant, deflated>"
 			if len(word) != 3 {
 				continue
+			}
+			if word[0] == "CELLZ" {
+				plain, err := io.ReadAll(io.LimitReader(flate.NewReader(strings.NewReader(word[2])), 1<<20))
+				if err != nil {
+					continue
+				}
+				word[2] = b64.EncodeToString(plain)
 			}
 			answer := "OK " + word[1]
 			if why := c.admit(from.IP, caller, word[1], word[2]); why != nil {

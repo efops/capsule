@@ -465,6 +465,60 @@ func pskEpoch() uint64 {
 type pskFile struct {
 	Epoch uint64 `json:"epoch"`
 	CT    string `json:"ct"`
+	// A secret that continues a chain names the key before it, which goes
+	// into the new one, and carries a second ciphertext, made for the
+	// one-time key the other end published for exactly this step.
+	Prev string `json:"prev,omitempty"`
+	CT2  string `json:"ct2,omitempty"`
+}
+
+// pskChain is what the end that takes secrets up publishes beside them, in
+// <a>-<b>.psk.chain, so that the next secret can continue from this one: the
+// id of the key it now holds and a one-time ML-KEM-1024 key. The ratchet
+// this makes never ends. Each key is the hash of the key before it and two
+// fresh secrets, one of them made for a key that exists for that step only
+// and is destroyed after it. Reading a tunnel's traffic therefore takes
+// every exchange since its chain began, and what is taken from a host later,
+// its secret included, opens nothing sent under a chained key before. The
+// first key of a chain has no one-time key behind it and stands alone.
+//
+// An end that cannot follow, because it lost what it kept or was away for a
+// whole step, says so with Lost, and the maker begins a new chain.
+type pskChain struct {
+	Have string `json:"have,omitempty"`
+	Next string `json:"next,omitempty"`
+	Lost string `json:"lost,omitempty"`
+}
+
+func chainID(key wgtypes.Key) string {
+	sum := sha256.Sum256(append([]byte("capsule-mesh-chain-id-v1\x00"), key[:]...))
+	return hex.EncodeToString(sum[:])
+}
+
+// ratchet makes the next key of a chain from the one before, the secret
+// exchanged with the peer's lasting key (already mixed with both ends and
+// the epoch) and the secret exchanged with its one-time key.
+func ratchet(prev, mixed wgtypes.Key, oneTime []byte) wgtypes.Key {
+	h := sha256.New()
+	h.Write([]byte("capsule-mesh-ratchet-v1\x00"))
+	h.Write(prev[:])
+	h.Write(mixed[:])
+	h.Write(oneTime)
+	var k wgtypes.Key
+	copy(k[:], h.Sum(nil))
+	return k
+}
+
+// publishFile writes a file so that a reader sees the old one or the new one, never part of one.
+func publishFile(file string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	tmp := file + ".tmp"
+	if err := os.WriteFile(tmp, data, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, file)
 }
 
 // pskState is what one side knows about the secret it shares with one peer.
@@ -472,6 +526,8 @@ type pskState struct {
 	Raw   string `json:"raw"` // the published file this secret goes with
 	Key   string `json:"key"`
 	Epoch uint64 `json:"epoch"`
+	Next  string `json:"next,omitempty"`  // the taker's one-time key for the next step: the seed of it
+	Links int    `json:"links,omitempty"` // how many keys came before this one in its chain
 	key   wgtypes.Key
 	path  string
 	kept  string
@@ -610,6 +666,24 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 		if st != nil && st.Raw == string(raw) {
 			return &st.key, false
 		}
+		// What this end kept: the key it holds, and the one-time key it
+		// published for the step after. In memory, or from before a restart.
+		taken := filepath.Join(dataDir(), "psk", name+".taken")
+		var held pskState
+		if st != nil {
+			held = *st
+		} else if data, err := os.ReadFile(taken); err == nil && json.Unmarshal(data, &held) == nil {
+			if k, err := b64.DecodeString(held.Key); err == nil && len(k) == len(held.key) {
+				copy(held.key[:], k)
+			} else {
+				held = pskState{}
+			}
+		}
+		if held.Key != "" && held.Raw == string(raw) { // the same secret as before a restart
+			held.path = path
+			ms.psks[peer] = &held
+			return &held.key, false
+		}
 		var f pskFile
 		if json.Unmarshal(raw, &f) != nil {
 			return none, false
@@ -619,7 +693,45 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 		if err != nil {
 			return none, false
 		}
-		st = &pskState{Raw: string(raw), key: mix(secret, f.Epoch), path: path}
+		got, links := mix(secret, f.Epoch), 0
+		if f.Prev != "" {
+			followed := false
+			if held.Key != "" && held.Next != "" && chainID(held.key) == f.Prev {
+				seed, _ := b64.DecodeString(held.Next)
+				ct2, _ := b64.DecodeString(f.CT2)
+				if once, err := mlkem.NewDecapsulationKey1024(seed); err == nil {
+					if oneTime, err := once.Decapsulate(ct2); err == nil {
+						got, links, followed = ratchet(held.key, got, oneTime), held.Links+1, true
+					}
+				}
+			}
+			if !followed {
+				lost, _ := json.Marshal(pskChain{Lost: pskAck(string(raw))})
+				publishFile(path+".chain", lost, 0o644)
+				delete(ms.psks, peer)
+				return none, false
+			}
+		}
+		st = &pskState{Raw: string(raw), Epoch: f.Epoch, Links: links, key: got, path: path}
+		st.Key = b64.EncodeToString(got[:])
+		// A one-time key for the step after this one. Writing the new state
+		// over the old destroys the key before and the one-time key just used.
+		chain := pskChain{Have: chainID(got)}
+		seed := make([]byte, mlkem.SeedSize)
+		if _, err := rand.Read(seed); err == nil {
+			if once, err := mlkem.NewDecapsulationKey1024(seed); err == nil {
+				st.Next = b64.EncodeToString(seed)
+				chain.Next = b64.EncodeToString(once.EncapsulationKey().Bytes())
+			}
+		}
+		save, _ := json.Marshal(st)
+		os.MkdirAll(filepath.Dir(taken), 0o700)
+		if publishFile(taken, save, 0o600) != nil {
+			st.Next, chain.Next = "", "" // nothing kept: the next secret begins a new chain
+		}
+		if body, err := json.Marshal(chain); err == nil {
+			publishFile(path+".chain", body, 0o644)
+		}
 		ms.psks[peer] = st
 		return &st.key, false
 	}
@@ -643,7 +755,14 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 			}
 		}
 	}
-	if st != nil && st.Epoch == epoch && readErr == nil && st.Raw == string(raw) {
+	// What the other end says about the secret it holds.
+	var chain pskChain
+	if data, err := os.ReadFile(path + ".chain"); err == nil {
+		json.Unmarshal(data, &chain)
+	}
+	current := st != nil && readErr == nil && st.Raw == string(raw)
+	lost := current && chain.Lost != "" && chain.Lost == pskAck(st.Raw)
+	if current && st.Epoch == epoch && !lost {
 		st.path, st.kept, st.wrote = path, kept, true
 		ms.psks[peer] = st
 		return &st.key, false
@@ -653,20 +772,24 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 	if err != nil {
 		return none, false
 	}
-	body, _ := json.Marshal(pskFile{Epoch: epoch, CT: b64.EncodeToString(ct)})
-	st = &pskState{Raw: string(body), Epoch: epoch, key: mix(secret, epoch), path: path, kept: kept, wrote: true, fresh: true}
+	file := pskFile{Epoch: epoch, CT: b64.EncodeToString(ct)}
+	next, links := mix(secret, epoch), 0
+	// If the other end holds the key this end holds, and has published a
+	// one-time key, the new key continues the chain. Otherwise it begins one.
+	if current && !lost && chain.Next != "" && chain.Have == chainID(st.key) {
+		if ek, err := b64.DecodeString(chain.Next); err == nil && len(ek) == mlkem.EncapsulationKeySize1024 {
+			if once, err := mlkem.NewEncapsulationKey1024(ek); err == nil {
+				oneTime, ct2 := once.Encapsulate()
+				file.Prev, file.CT2 = chainID(st.key), b64.EncodeToString(ct2)
+				next, links = ratchet(st.key, next, oneTime), st.Links+1
+			}
+		}
+	}
+	body, _ := json.Marshal(file)
+	st = &pskState{Raw: string(body), Epoch: epoch, Links: links, key: next, path: path, kept: kept, wrote: true, fresh: true}
 	st.Key = b64.EncodeToString(st.key[:])
 	save, _ := json.Marshal(st)
-	publish := func(file string, data []byte, mode os.FileMode) error {
-		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-			return err
-		}
-		tmp := file + ".tmp"
-		if err := os.WriteFile(tmp, data, mode); err != nil {
-			return err
-		}
-		return os.Rename(tmp, file)
-	}
+	publish := publishFile
 	os.MkdirAll(filepath.Dir(kept), 0o700)
 	if publish(kept, save, 0o600) != nil || publish(path, body, 0o644) != nil {
 		delete(ms.psks, peer) // the cards folder cannot be written: the tunnel stays as WireGuard alone makes it
@@ -996,6 +1119,7 @@ func (ms *mesh) sync() error {
 			if st.wrote { // the peer's card is gone: so is the secret made for it
 				os.Remove(st.path)
 				os.Remove(st.path + ".ack")
+				os.Remove(st.path + ".chain")
 				os.Remove(st.kept)
 			}
 			delete(ms.psks, key)
