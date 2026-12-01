@@ -6,7 +6,22 @@ Post-quantum keys at the highest level (#29). capsule's signatures and key wraps
 
 ### Tested on
 
-Every suite, as root and without root, on Ubuntu 24.04, Rocky Linux 9 and Fedora 43 (x86-64), with `test/levels.sh` given the 0.7.0 binary. On Alpine 3.23, as root: the suites that do not need systemd.
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `test/levels.sh` given the 0.7.0 binary: a key, a host and an encrypted capsule it made are carried over. On Alpine 3.23, as root: the suites that do not need systemd.
+
+### Measured again
+
+The notes of `capsule metrics` are unchanged from 0.7.0. Its figures came from data the constants were chosen on, so four new farms were recorded with 0.7.0 (eight hours, ten capsules each, other seeds) and measured the same way with nothing adjusted: 58 faults over 128 capsule-hours.
+
+| | 0.7.0's own data | New data |
+|---|---|---|
+| Faults noted | 43 of 56 | 53 of 58 |
+| False alarms per capsule per hour | 0.11 | 0.10 |
+| ... on capsules that run a job every few minutes | 0.47 | 0.43 |
+| Storms of disk writes, noted | 1 of 6 (bytes were not recorded) | 7 of 7 |
+| Programs that stopped, noted | 6 of 13 | 2 of 7 |
+| Median time to a note | 15 s | 38 s |
+
+The rate of false alarms held. Disk storms are noted now that bytes are recorded. A program that stops is still the weak spot.
 
 ### Changed
 
