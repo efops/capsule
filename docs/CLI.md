@@ -30,7 +30,7 @@ for the manifest's fields, see section 13 there.
 | [`build`](#build) | [`kill`](#kill) | [`delegate`](#delegate) |
 | [`seal`](#seal) | [`resize`](#resize) | [`card`](#card) |
 | [`verify`](#verify) | [`volumes`](#volumes) | [`identity`](#identity) |
-| [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics) | [`ledger check`](#ledger-check) |
+| [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics), [`dashboard`](#dashboard) | [`ledger check`](#ledger-check) |
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
 | [`render`](#render) | [`version`](#version) | [`witness`](#witness) |
@@ -303,6 +303,34 @@ off           # record nothing
 
 Lines are in `/var/lib/capsule/telemetry/<name>/<day>.jsonl`, readable by
 their owner only. Use `sudo capsule metrics` for capsules started with `sudo`.
+
+
+### dashboard
+
+```
+capsule dashboard [-listen 127.0.0.1:7070]
+```
+
+Shows what `capsule metrics` knows as a page: every capsule with telemetry on
+this host, whether it is running, what it uses now, and the notes on it. Pick
+a capsule for charts of its CPU, memory against its limit, processes, time
+spent waiting, disk and throttling over 15 minutes to 7 days, its starts and
+exits, and the last entries about it in the host's record. The page reads
+again every five seconds.
+
+It prints an address to open. The page exists only while the command runs:
+end it with Ctrl-C and nothing is left running. It records nothing of its
+own and changes nothing; it reads the telemetry files that are there.
+
+| Option | Meaning |
+|---|---|
+| `-listen <address>` | Where on this machine to serve it. Default `127.0.0.1:7070`. Only an address of this machine itself is accepted |
+
+- **From another machine**, reach it through SSH: `ssh -L 7070:127.0.0.1:7070 <host>`, then open the printed address on your own machine. capsule has no login of its own for it.
+- **The address carries a key made for that run.** The browser keeps it as a cookie and the address is tidied. Other users of the machine can reach the port but are refused without the key, so the page shows nobody what the telemetry files' permissions deny them. Treat the printed address like a password until the command is ended.
+- **It shows the telemetry of whoever runs it**: as root, the host's; as a user, that user's capsules.
+- **`#<name>/<seconds>` in the address** opens a capsule over a period, so a view can be bookmarked. The key still has to be given once per run.
+- The figures can be shown as a table instead of charts, and every chart is reachable by keyboard (arrow keys move along it).
 
 ### kill
 

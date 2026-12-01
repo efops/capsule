@@ -595,6 +595,7 @@ capsule ps                          # running capsules, with usage and limits
 capsule kill <id>
 capsule resize -memory 1G -cpus 2 <id>
 capsule metrics                     # how each capsule has done, and what is out of the ordinary
+capsule dashboard                   # the same as a page with charts, while this command runs
 capsule log                         # every run, exit and refusal; verifies the chain
 capsule prune                       # delete stored rootfs copies nothing uses
 ```
@@ -686,6 +687,11 @@ being busy, and neither is one with a rhythm, such as a job every few
 minutes or a busy hour every day: where it has been several times before is
 its usual too. This is arithmetic, not a model, and it runs on any host. A `metrics` order returns
 the same from a host you are not logged in to.
+
+`capsule dashboard` shows the same as a page with charts, for as long as that
+command runs: it listens on the machine itself only, reads the same files,
+and is gone when it is ended. It is not a service, and nothing is collected
+for it.
 
 ## Files
 
