@@ -207,7 +207,7 @@ func cmdKeygen(args []string) error {
 		return err
 	}
 	defer keyFile.Close()
-	if _, err := fmt.Fprintln(keyFile, b64.EncodeToString(seed)); err != nil {
+	if _, err := fmt.Fprintln(keyFile, encodeSeed(seed, level5)); err != nil {
 		return err
 	}
 	if err := os.WriteFile(args[0]+".pub", []byte(key.pub+"\n"), 0o644); err != nil {

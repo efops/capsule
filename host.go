@@ -69,13 +69,31 @@ func hostDerive(label string) ([]byte, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	secret, err := b64.DecodeString(strings.TrimSpace(string(raw)))
-	if err != nil || len(secret) != 32 {
+	secret, _, ok := decodeSeed(string(raw))
+	if !ok {
 		return nil, errors.New(path + " is not a host secret")
 	}
 	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(label))
 	return mac.Sum(nil), nil
+}
+
+// hostLevel is the level of this host's keys: 5 for a host whose secret was
+// made by 0.8.0 or later, 3 for an older one. It is written with the secret,
+// so a host's keys, and with them its ids, never change under it.
+func hostLevel() (int, error) {
+	if _, err := hostDerive("level"); err != nil { // makes the secret if there is none yet
+		return 0, err
+	}
+	raw, err := os.ReadFile(filepath.Join(configDir(), "host.key"))
+	if err != nil {
+		return 0, err
+	}
+	_, level, ok := decodeSeed(string(raw))
+	if !ok {
+		return 0, errors.New("host.key is not a host secret")
+	}
+	return level, nil
 }
 
 // createHostSecret writes a new secret so that it appears complete or not at
@@ -95,7 +113,7 @@ func createHostSecret(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer os.Remove(tmp.Name())
-	encoded := []byte(b64.EncodeToString(secret) + "\n")
+	encoded := []byte(encodeSeed(secret, level5) + "\n")
 	if _, err := tmp.Write(encoded); err == nil {
 		err = tmp.Sync()
 	}
@@ -129,7 +147,11 @@ func hostBoxKey() (*hostKEM, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newHostKEM(seed)
+	level, err := hostLevel()
+	if err != nil {
+		return nil, err
+	}
+	return newHostKEM(seed, level)
 }
 
 // hostSigner signs this host's log entries, run receipts and self-issued cards.
@@ -138,7 +160,11 @@ func hostSigner() (*signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newSigner(seed), nil
+	level, err := hostLevel()
+	if err != nil {
+		return nil, err
+	}
+	return newSignerAt(seed, level), nil
 }
 
 func hostID() (string, error) {
@@ -168,6 +194,6 @@ func cmdHost(args []string) error {
 		fmt.Println(string(out))
 		return nil
 	}
-	fmt.Printf("id    %s\nsign  %s\n", box.id(), sign.id())
+	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), levelName(sign.level))
 	return nil
 }

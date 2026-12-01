@@ -30,15 +30,28 @@ an attacker must break both.
 
 | Use | Schemes |
 |---|---|
-| Signatures: seals, approvals, revocations, cards, delegations, the host log | Ed25519 and ML-DSA-65; both must verify |
-| Wrapping an encrypted capsule's key for a host | X25519 and ML-KEM-768; both shared secrets feed the wrapping key |
+| Signatures: seals, approvals, revocations, cards, delegations, the host log | Ed25519 and ML-DSA-87; both must verify |
+| Wrapping an encrypted capsule's key for a host | X25519 and ML-KEM-1024; both shared secrets feed the wrapping key, derived with HKDF-SHA-512 |
 | Encrypting the rootfs itself | AES-256-GCM |
 
-Hybrid public keys are about 2 KB, so manifests name keys by **id**, the
+The post-quantum half is at level 5, the strongest of the levels NIST
+standardised (FIPS 203 and 204) and the one CNSA 2.0 asks for. Keys and hosts
+made before 0.8.0 are level 3 (ML-DSA-65, ML-KEM-768, HKDF-SHA-256). They keep
+their ids and go on working beside the new ones: a key's level is told by its
+length, and nothing is verified or opened at a level other than the key's own.
+`capsule host` says which level a host is. To raise an older host, give it a
+new secret (move `host.key` away); that makes it a new host, with new ids. To
+raise an older signing key, make a new one with `keygen` and trust it.
+
+The classical half (X25519, Ed25519) is there in case a flaw is found in the
+newer schemes, and is about as strong as level 1 against an ordinary
+computer. Key ids are SHA-256.
+
+Hybrid public keys are 2 to 3 KB, so manifests name keys by **id**, the
 SHA-256 of the public key. `capsule keygen dev` writes `dev.key` (private),
 `dev.pub` (give this to hosts) and `dev.id` (put this in manifests).
 
-Mesh and cell traffic uses the kernel's WireGuard with an ML-KEM-768 secret
+Mesh and cell traffic uses the kernel's WireGuard with an ML-KEM-1024 secret
 mixed in as its preshared key (see Post-quantum tunnels), for cards that
 carry an ML-KEM key. One part is not post-quantum: `timelock` and ticks rely
 on the drand network's own cryptography.
@@ -346,8 +359,10 @@ with named **receptors**: a cell `offers` services to named cells and
 ### Post-quantum tunnels
 
 WireGuard's key exchange is not post-quantum, but it mixes in an optional
-preshared key, and capsule fills that with an ML-KEM-768 secret per pair of
-instances.
+preshared key, and capsule fills that with an ML-KEM secret per pair of
+instances: ML-KEM-1024 to an instance on a level 5 host, ML-KEM-768 to one on
+a host from before 0.8.0. The secret is made for the receiving instance's key,
+so hosts of both levels share tunnels.
 
 - A card may carry the instance's ML-KEM key (`capsule identity` prints it; self-issued cards always include it). It is covered by the card's signature.
 - For each pair, the instance with the lower mesh key encapsulates a fresh secret to the other's ML-KEM key and writes the ciphertext to `<a>-<b>.psk` in the cards folder. Both derive the preshared key from the secret, both mesh keys and the epoch.

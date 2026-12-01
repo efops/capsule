@@ -216,7 +216,7 @@
           <a class="btn primary" href="https://github.com/efops/capsule/releases/latest">Download the release</a>
           <a class="btn" href="https://github.com/efops/capsule/blob/main/docs/GUIDE.md">Read the guide</a>
         </div>
-        <p class="version">Version 0.7.0 · Apache 2.0 · one static binary</p>
+        <p class="version">Version 0.8.0 · Apache 2.0 · one static binary</p>
       </div>
       <div class="term">
         <div class="tabs" role="tablist" aria-label="Try a situation">
@@ -261,7 +261,7 @@
       <div class="grid">
         <div><h3>Conditions sealed in</h3><p>Approvals from named signers, time windows, time locks, host lists and run counts are part of what is signed. Nobody can relax them afterwards.</p></div>
         <div><h3>A record that cannot be quietly edited</h3><p>Every run and every refusal goes into the host's own signed, chained log. Other hosts can witness it.</p></div>
-        <div><h3>Private networking by name</h3><p>Capsules reach each other over WireGuard tunnels, only on ports both manifests declare. Key exchange is hybrid post-quantum.</p></div>
+        <div><h3>Private networking by name</h3><p>Capsules reach each other over WireGuard tunnels, only on ports both manifests declare. Key exchange is hybrid post-quantum, with ML-KEM-1024.</p></div>
         <div><h3>Orders in place of SSH</h3><p>Operators sign a fixed set of instructions. Hosts fetch, check and obey them on a timer, and answer with sealed receipts.</p></div>
         <div><h3>Orchestration without a scheduler</h3><p>One signed document says what should run. Every host works out the same placement from a public random beacon and takes over by lease.</p></div>
         <div><h3>Without root</h3><p>Capsules run in a user namespace. A small helper adds what only root can do, to members of one group, as far as the operator allows.</p></div>
@@ -322,7 +322,7 @@
         <button type="button" class="copy" data-copy="start-cmds">Copy all</button>
       </div>
 <pre class="start" id="start-cmds"><span class="c"># install</span>
-tar xzf capsule-0.7.0-linux-amd64.tar.gz && cd capsule-0.7.0-linux-amd64
+tar xzf capsule-0.8.0-linux-amd64.tar.gz && cd capsule-0.8.0-linux-amd64
 sudo sh dist/install.sh capsule
 
 <span class="c"># a signing key: hosts run only what a key they trust has sealed</span>

@@ -1115,6 +1115,6 @@ add `scale.memory_max`.
 - **A tissue is not instant, except where you ask.** Hosts act on a timer, so placement takes seconds and taking over from a dead host takes about a lease. A hot standby with `detect` takes over in milliseconds.
 - **Data follows by snapshot, not by replication.** A cell that keeps data and dies loses what it wrote since its last snapshot.
 - **`expires` trusts the host's clock.** `not_before` can be made tamper-proof with `timelock`; `expires` cannot.
-- **Time locks are not post-quantum.** Seals, approvals, encrypted capsules and, with `kem` keys on the cards, mesh and cell traffic are.
+- **Time locks are not post-quantum.** Seals, approvals, encrypted capsules and, with `kem` keys on the cards, mesh and cell traffic are, at level 5 (ML-KEM-1024, ML-DSA-87) for keys and hosts made with 0.8.0 or later. `capsule host` says which level a host is.
 
 See `README.md` for design notes and the full list of limits.

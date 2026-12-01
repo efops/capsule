@@ -87,7 +87,7 @@ func (c card) valid(trusted trustSet) bool {
 		}
 	}
 	if c.Kem != "" {
-		if raw, err := b64.DecodeString(c.Kem); err != nil || len(raw) != mlkem.EncapsulationKeySize768 {
+		if raw, err := b64.DecodeString(c.Kem); err != nil || (len(raw) != mlkem.EncapsulationKeySize768 && len(raw) != mlkem.EncapsulationKeySize1024) {
 			return false
 		}
 	}
