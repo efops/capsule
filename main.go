@@ -50,6 +50,8 @@ const usage = `usage:
         mesh: [-listen <udp port>] [-advertise <ip>] [-peers <dir>]
     capsule ps                               list running capsules
     capsule metrics [-since 1h] [name...]    how capsules have done, and what is unusual
+    capsule dashboard [-listen 127.0.0.1:7070]
+                                             the same as a page, while this command runs; it only reads
     capsule kill <id>                        kill every process in a capsule
     capsule resize [-memory 512M] [-cpus 2] [-pids 256] <id>
                                              change a running capsule's limits
@@ -139,6 +141,8 @@ func main() {
 		err = cmdPs()
 	case "metrics":
 		err = cmdMetrics(args)
+	case "dashboard":
+		err = cmdDashboard(args)
 	case "kill":
 		err = cmdKill(args)
 	case "resize":
