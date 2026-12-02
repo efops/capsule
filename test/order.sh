@@ -43,6 +43,9 @@ echo "file://$W/ledger" > oper/conf/ledger
 echo "file://$W/ledger" > other/conf/ledger
 host host -export > host.json
 env CAPSULE_CONFIG="$W/other/conf" "$CAPSULE" host -export > other.json
+# If the operator's workstation is level 7, the host needs the secret it shares, to answer it.
+mkdir -p host/conf/shared.d
+oper host -secret > host/conf/shared.d/oper.secret 2>/dev/null || rm -f host/conf/shared.d/oper.secret
 hosthex() { ls ledger/orders | head -1; }
 
 mkdir -p web/rootfs/bin

@@ -21,8 +21,8 @@ const usage = `usage:
     capsule render [-o <dir>] <fleet.cue>    lay out a fleet from a CUE file, one directory per host
     capsule publish -key <file> <dir>        upload a sealed capsule to the fleet's shared store
     capsule fetch [-o <dir>] <name>          install the current release of a capsule from it
-    capsule keygen <name>                    create <name>.key, <name>.pub and <name>.id
-    capsule seal -key <file> [-host <host file>]... <dir>
+    capsule keygen [-level 5|7] <name>       create <name>.key, <name>.pub and <name>.id
+    capsule seal -key <file> [-host <host file> [-shared <secret file>]]... <dir>
                                              hash rootfs + manifest and sign them; with policy.hosts
                                              or policy.timelock, also encrypt the rootfs
     capsule approve -key <file> [-days N] <dir>  add one signer's approval to a sealed capsule
@@ -70,8 +70,9 @@ const usage = `usage:
     capsule tissue status                    what is alive, where, and which draw put it there
     capsule tend                             on a host: do its part of the tissue
   this host
-    capsule host [-export]                   print this host's id and signing key id, or with
-                                             -export the host file needed to seal a capsule for it
+    capsule host [-export | -secret]         print this host's id and signing key id, or with
+                                             -export the host file needed to seal a capsule for it,
+                                             or with -secret, on a level 7 host, the secret it shares
     capsule identity [-instance <label>] <name>
                                              print the mesh key and address an instance has here
     capsule revoke <dir>                     never run this exact seal on this host again
@@ -92,7 +93,10 @@ const usage = `usage:
 
 Signatures are Ed25519 plus ML-DSA-87 and key wraps are X25519 plus
 ML-KEM-1024; both halves must hold. Keys and hosts from before 0.8.0 keep
-ML-DSA-65 and ML-KEM-768. Keys are named by id in manifests.
+ML-DSA-65 and ML-KEM-768. Level 7, when asked for (keygen -level 7, or
+CAPSULE_LEVEL=7 when a host's secret is made), adds a third signature,
+SLH-DSA, and a secret shared with the host (host -secret, seal -shared, or
+shared.d/ in the settings folder). Keys are named by id in manifests.
 
 A capsule is a directory holding capsule.json, capsule.seal and rootfs/ (or
 rootfs.enc when it has a host list). Trusted keys are read from

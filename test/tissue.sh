@@ -41,6 +41,11 @@ for h in a b c; do
   echo "file://$W/ledger" > $h/conf/ledger
   on $h host -export > $h.host
 done
+# Hosts that are level 7 each need the secrets the others share, to pass a cell's data on to them.
+for h in a b c; do for o in a b c oper; do
+  mkdir -p $o/conf/shared.d
+  on $h host -secret > $o/conf/shared.d/$h.secret 2>/dev/null || rm -f $o/conf/shared.d/$h.secret
+done; done
 
 release() { # $1 = name, $2 = command as JSON, $3 = extra manifest fields, $4 = a marker to tell releases apart
   rm -rf "src/$1"; mkdir -p "src/$1/rootfs/bin"

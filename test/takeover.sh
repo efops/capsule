@@ -44,6 +44,11 @@ for h in a b c; do
   on $h host -export > $h.host
   "$CAPSULE" delegate -key dev.key -host "$(on $h host | sed -n 's/^sign *//p')" feed > $h/conf/delegation
 done
+# Hosts that are level 7 each need the secrets the others share, to pass a cell's data on to them.
+for h in a b c; do for o in a b c oper; do
+  mkdir -p $o/conf/shared.d
+  on $h host -secret > $o/conf/shared.d/$h.secret 2>/dev/null || rm -f $o/conf/shared.d/$h.secret
+done; done
 release() { # $1 = name, $2 = shell script, $3 = extra manifest fields
   rm -rf "src/$1"; mkdir -p "src/$1/rootfs/bin"
   cp "$BUSYBOX" "src/$1/rootfs/bin/busybox"; for a in sh sleep cat echo; do ln -s busybox "src/$1/rootfs/bin/$a"; done
@@ -89,6 +94,7 @@ took=$(( ($(date +%s%N) - start) / 1000000 ))
 pkill -CONT -f "$sup"
 [ "$(role $S)" = "holder promoted" ] || fail "the standby did not take over within 2s: $(role $S); $(on $S log | tail -2)"
 [ "$took" -lt 600 ] && pass "the standby took over ${took}ms after the holder fell silent (set to 100ms; no ledger, no timer involved)" || fail "takeover took ${took}ms"
+for i in $(seq 1 20); do on $S log | grep -q 'standby took over after' && break; sleep 0.1; done # the record is signed after the takeover, not before it
 on $S log | grep -q 'standby took over after' && pass "the takeover is in the standby host's signed record" || fail "no record of the takeover"
 demoted() { [ "$(role $S)" = standby ]; }
 until_true "a b" demoted && pass "the holder came back within its lease, so once it has renewed, the tissue makes the standby a standby again" || fail "after the holder returned: $(role $S)"

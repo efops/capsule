@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.9.0
+
+A third wall, and tunnel secrets that form an endless chain (#31). Both of capsule's post-quantum schemes, ML-KEM and ML-DSA, rest on lattices. This release adds protection that does not. capsule invents no cipher for it: every part is a published standard, and the composition is tested here.
+
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `test/levels.sh` given the 0.7.0 binary. On Alpine 3.23, as root: the suites that do not need systemd.
+
+On Debian 12, Ubuntu 24.04 and Rocky Linux 9 every suite was run a second time with all keys and hosts at level 7. All passed but one run of one suite: see the known issues.
+
+### Added
+
+- **Level 7, for whoever asks for it.** Level 5 with a third part that shares no mathematics with the other two.
+  - **Signatures carry a third signature, SLH-DSA-SHA2-256f** (FIPS 205), beside Ed25519 and ML-DSA-87. It needs only a hash function to hold. All three must verify; a level 7 signature with its third part cut off is refused, though what is left is a whole level 5 signature.
+  - **A key wrap for a level 7 host mixes in a secret the sealer and the host share**, beside X25519 and ML-KEM-1024. No public-key scheme is involved in that part. Sealing for such a host without the secret is refused; a wrap made with another secret does not open even with both of the host's private keys.
+  - `capsule keygen -level 7`; `CAPSULE_LEVEL=7` when a host's secret is first made; `capsule host -secret`; `capsule seal -shared` and `capsule build -shared`, or the secret kept in `shared.d/` of the settings folder. A host seals for itself with no file.
+- **Tunnel secrets form a chain, at every level.** The ML-KEM secret mixed into each WireGuard tunnel was made afresh each hour. Now each is the hash of the one before and two new secrets, one of them exchanged with a one-time ML-KEM-1024 key that exists for that step only. Both ends then destroy the previous key and the one-time key.
+  - Reading a tunnel's traffic takes breaking every exchange since its chain began.
+  - What is taken from a host later, its secret included, opens nothing sent before under a chained secret.
+  - An end that cannot follow says so and is given a new chain at once. Ends from before 0.9.0 go on as they did, and tunnels between the two kinds work.
+- `test/levels.sh` covers level 7; `test/cell.sh` covers the chain; `TestTunnelSecretsFormAChain` and `TestLevelSeven` take both apart step by step.
+
+### Changed
+
+Every suite was run with all keys and hosts at level 7, to find what 50 KB signatures do not fit through. What that found:
+
+- **A grant signed with a level 7 key did not fit in the one datagram a cell presents it in.** Such a grant now travels deflated (57 KB; a datagram holds 65). Smaller grants travel as before.
+- **An order whose answer cannot be wrapped for its sender is not carried out**, and the host's record says why. Before, it was carried out and nobody was told. This is what a level 7 operator meets on a host that does not hold the operator's shared secret.
+- **A `log` order's answer keeps the newest lines when it is too long**, not the oldest, and an answer holds 256 KB (before: 64), room for a few entries of a level 7 host's record.
+
+### Unchanged
+
+- Levels 3 and 5, their keys, hosts and ids. Nothing has to be made again. Level 5 remains what `keygen` and a new host give.
+
+### Known issues and limits
+
+- **One unexplained failure.** With all hosts at level 7, `test/tissue.sh` without root failed once on Ubuntu 24.04 while three other VMs were busy on the same machine: a cell was started and stopped again at once, repeatedly. The same suite at level 7 passed on Debian 12 and Rocky Linux 9, and then twelve times in a row on that Ubuntu, six of them under deliberate load. It could not be made to happen again and its cause is not known.
+- **Level 7 has no second kind of public-key encryption.** A code-based scheme (Classic McEliece, HQC) was the plan. There is no implementation in Go under a licence capsule can ship: the maintained one is AGPL. The shared secret is the wall that does not need one, at the price that it has to be carried to whoever seals.
+- **One shared secret per host**, for all who seal for it, and it follows from the host's own secret: it cannot be changed without making the host anew. Whoever obtains it has passed that wall and still faces the other two.
+- **Whoever wraps a key for a level 7 host needs its secret**, not only sealers: a host returning an order's result to a level 7 operator, a host granting it a volume, a tissue placing an encrypted cell on it. They find it in `shared.d/`.
+- **Level 7 signatures are about 50 KB** (73 KB as written in a file). Everything a level 7 key signs grows by that: a seal, each log entry of a level 7 host, each card and receipt.
+- **A host is level 7 from its first use or not at all**, like levels 3 and 5: the level is part of its identity.
+- **0.8.0 and older do not know level 7**: they refuse what a level 7 key signed and the secret of a level 7 host. Replace capsule everywhere first.
+- **Tunnels have two walls, not three.** WireGuard's own exchange and the ML-KEM chain; there is no shared secret in a tunnel.
+- **The first secret of a chain stands alone**, for one epoch at most (an hour): there is no one-time key behind it yet. It is as strong as every secret was in 0.8.0.
+- **A chain can be made to begin again.** Whoever can write to the cards folder can claim an end lost its place. The new chain's first secret then stands alone, which is what every secret did before 0.9.0, so nothing is lost against 0.8.0; the gain of the chain is.
+- **A chain begins again when an end loses what it kept**: its data folder was cleared, or a whole epoch passed while it was not running.
+- **The chain's protection of the past needs the past destroyed.** Each end overwrites the file it keeps; on storage that keeps old versions (snapshots, some flash) an old key may outlive that.
+- **A host's level 7 does not change what its capsules' tunnels use** beyond level 5: ML-KEM-1024.
+
 ## 0.8.0
 
 Post-quantum keys at the highest level (#29). capsule's signatures and key wraps were already hybrid, a classical scheme with a post-quantum one; the post-quantum half is now the strongest of the levels the standards define.
