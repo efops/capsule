@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787 792" width="787" role="img" aria-label="sh demo/encrypted.sh: a recording of what it prints">
+<style>
+text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8;white-space:pre}
+.h{font-weight:700}.d{fill:#a8a29e}.no{fill:#fb923c}.t{fill:#a8a29e;font-size:12px}
+@keyframes s0{0%,8.20%{opacity:0}9.00%,98%{opacity:1}100%{opacity:0}}
+#l0{animation:s0 24.4s linear infinite}
+@keyframes s1{0%,10.25%{opacity:0}11.05%,98%{opacity:1}100%{opacity:0}}
+#l1{animation:s1 24.4s linear infinite}
+@keyframes s2{0%,11.68%{opacity:0}12.48%,98%{opacity:1}100%{opacity:0}}
+#l2{animation:s2 24.4s linear infinite}
+@keyframes s3{0%,11.68%{opacity:0}12.48%,98%{opacity:1}100%{opacity:0}}
+#l3{animation:s3 24.4s linear infinite}
+@keyframes s4{0%,11.68%{opacity:0}12.48%,98%{opacity:1}100%{opacity:0}}
+#l4{animation:s4 24.4s linear infinite}
+@keyframes s5{0%,10.25%{opacity:0}11.05%,98%{opacity:1}100%{opacity:0}}
+#l5{animation:s5 24.4s linear infinite}
+@keyframes s6{0%,15.98%{opacity:0}16.78%,98%{opacity:1}100%{opacity:0}}
+#l6{animation:s6 24.4s linear infinite}
+@keyframes s7{0%,18.03%{opacity:0}18.83%,98%{opacity:1}100%{opacity:0}}
+#l7{animation:s7 24.4s linear infinite}
+@keyframes s8{0%,19.47%{opacity:0}20.27%,98%{opacity:1}100%{opacity:0}}
+#l8{animation:s8 24.4s linear infinite}
+@keyframes s9{0%,18.03%{opacity:0}18.83%,98%{opacity:1}100%{opacity:0}}
+#l9{animation:s9 24.4s linear infinite}
+@keyframes s10{0%,23.77%{opacity:0}24.57%,98%{opacity:1}100%{opacity:0}}
+#l10{animation:s10 24.4s linear infinite}
+@keyframes s11{0%,25.82%{opacity:0}26.62%,98%{opacity:1}100%{opacity:0}}
+#l11{animation:s11 24.4s linear infinite}
+@keyframes s12{0%,27.25%{opacity:0}28.05%,98%{opacity:1}100%{opacity:0}}
+#l12{animation:s12 24.4s linear infinite}
+@keyframes s13{0%,25.82%{opacity:0}26.62%,98%{opacity:1}100%{opacity:0}}
+#l13{animation:s13 24.4s linear infinite}
+@keyframes s14{0%,31.56%{opacity:0}32.36%,98%{opacity:1}100%{opacity:0}}
+#l14{animation:s14 24.4s linear infinite}
+@keyframes s15{0%,33.61%{opacity:0}34.41%,98%{opacity:1}100%{opacity:0}}
+#l15{animation:s15 24.4s linear infinite}
+@keyframes s16{0%,37.30%{opacity:0}38.10%,98%{opacity:1}100%{opacity:0}}
+#l16{animation:s16 24.4s linear infinite}
+@keyframes s17{0%,38.73%{opacity:0}39.53%,98%{opacity:1}100%{opacity:0}}
+#l17{animation:s17 24.4s linear infinite}
+@keyframes s18{0%,38.73%{opacity:0}39.53%,98%{opacity:1}100%{opacity:0}}
+#l18{animation:s18 24.4s linear infinite}
+@keyframes s19{0%,38.73%{opacity:0}39.53%,98%{opacity:1}100%{opacity:0}}
+#l19{animation:s19 24.4s linear infinite}
+@keyframes s20{0%,40.98%{opacity:0}41.78%,98%{opacity:1}100%{opacity:0}}
+#l20{animation:s20 24.4s linear infinite}
+@keyframes s21{0%,42.42%{opacity:0}43.22%,98%{opacity:1}100%{opacity:0}}
+#l21{animation:s21 24.4s linear infinite}
+@keyframes s22{0%,44.67%{opacity:0}45.47%,98%{opacity:1}100%{opacity:0}}
+#l22{animation:s22 24.4s linear infinite}
+@keyframes s23{0%,46.11%{opacity:0}46.91%,98%{opacity:1}100%{opacity:0}}
+#l23{animation:s23 24.4s linear infinite}
+@keyframes s24{0%,44.67%{opacity:0}45.47%,98%{opacity:1}100%{opacity:0}}
+#l24{animation:s24 24.4s linear infinite}
+@keyframes s25{0%,50.41%{opacity:0}51.21%,98%{opacity:1}100%{opacity:0}}
+#l25{animation:s25 24.4s linear infinite}
+@keyframes s26{0%,52.46%{opacity:0}53.26%,98%{opacity:1}100%{opacity:0}}
+#l26{animation:s26 24.4s linear infinite}
+@keyframes s27{0%,56.15%{opacity:0}56.95%,98%{opacity:1}100%{opacity:0}}
+#l27{animation:s27 24.4s linear infinite}
+@keyframes s28{0%,59.84%{opacity:0}60.64%,98%{opacity:1}100%{opacity:0}}
+#l28{animation:s28 24.4s linear infinite}
+@keyframes s29{0%,61.27%{opacity:0}62.07%,98%{opacity:1}100%{opacity:0}}
+#l29{animation:s29 24.4s linear infinite}
+@keyframes s30{0%,59.84%{opacity:0}60.64%,98%{opacity:1}100%{opacity:0}}
+#l30{animation:s30 24.4s linear infinite}
+@keyframes s31{0%,65.57%{opacity:0}66.37%,98%{opacity:1}100%{opacity:0}}
+#l31{animation:s31 24.4s linear infinite}
+@keyframes s32{0%,67.62%{opacity:0}68.42%,98%{opacity:1}100%{opacity:0}}
+#l32{animation:s32 24.4s linear infinite}
+@keyframes s33{0%,69.06%{opacity:0}69.86%,98%{opacity:1}100%{opacity:0}}
+#l33{animation:s33 24.4s linear infinite}
+@keyframes s34{0%,67.62%{opacity:0}68.42%,98%{opacity:1}100%{opacity:0}}
+#l34{animation:s34 24.4s linear infinite}
+@keyframes s35{0%,73.36%{opacity:0}74.16%,98%{opacity:1}100%{opacity:0}}
+#l35{animation:s35 24.4s linear infinite}
+@keyframes s36{0%,75.41%{opacity:0}76.21%,98%{opacity:1}100%{opacity:0}}
+#l36{animation:s36 24.4s linear infinite}
+@keyframes s37{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l37{animation:s37 24.4s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important}}
+</style>
+<rect width="787" height="792" rx="12" fill="#1c1917"/>
+<circle cx="20" cy="17" r="5" fill="#44403c"/><circle cx="36" cy="17" r="5" fill="#44403c"/><circle cx="52" cy="17" r="5" fill="#44403c"/>
+<text class="t" x="393.5" y="21" text-anchor="middle">sh demo/encrypted.sh</text>
+<text id="l0" x="18" y="65" xml:space="preserve" class="h"># Every host has an id and a public key. This is this host&#x27;s.</text>
+<text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule host</text>
+<text id="l2" x="18" y="103" xml:space="preserve">id    GmOyufl0JJ2ztSfWt7QY1XvQFLhjcmmE3OfjXWocsrc=</text>
+<text id="l3" x="18" y="122" xml:space="preserve">sign  FVZ8cem4zyr4AHLS3UCDocAxZd9SDWTUNU9zarPd6QI=</text>
+<text id="l4" x="18" y="141" xml:space="preserve">level 5 (ML-KEM-1024 and ML-DSA-87, with X25519 and Ed25519)</text>
+<text id="l6" x="18" y="179" xml:space="preserve" class="h"># A capsule that names the one host it is for.</text>
+<text id="l7" x="18" y="198" xml:space="preserve"><tspan class="d">$</tspan> cat vault/capsule.json</text>
+<text id="l8" x="18" y="217" xml:space="preserve">{&quot;name&quot;:&quot;vault&quot;,&quot;command&quot;:[&quot;/bin/cat&quot;,&quot;/secret&quot;],&quot;limits&quot;:{&quot;memory&quot;:&quot;32M&quot;,&quot;pids&quot;:16},&quot;policy&quot;:{…</text>
+<text id="l10" x="18" y="255" xml:space="preserve" class="h"># Sealing with -host encrypts it for that host. -outer lays capsule&#x27;s own cipher on top.</text>
+<text id="l11" x="18" y="274" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key dev.key -host this.host -outer vault</text>
+<text id="l12" x="18" y="293" xml:space="preserve">sealed sha256:6b7904c60820b86bc882add558f4a8fa4396baaceb08e1aabca59326f9f8865b</text>
+<text id="l14" x="18" y="331" xml:space="preserve" class="h"># What travels is the archive. The plain files stay with whoever sealed.</text>
+<text id="l15" x="18" y="350" xml:space="preserve"><tspan class="d">$</tspan> rm -r vault/rootfs</text>
+<text id="l16" x="18" y="369" xml:space="preserve"><tspan class="d">$</tspan> ls vault</text>
+<text id="l17" x="18" y="388" xml:space="preserve">capsule.json</text>
+<text id="l18" x="18" y="407" xml:space="preserve">capsule.seal</text>
+<text id="l19" x="18" y="426" xml:space="preserve">rootfs.enc</text>
+<text id="l20" x="18" y="445" xml:space="preserve"><tspan class="d">$</tspan> head -c 13 vault/rootfs.enc; echo</text>
+<text id="l21" x="18" y="464" xml:space="preserve">CAPSULE-ENC-2</text>
+<text id="l22" x="18" y="483" xml:space="preserve"><tspan class="d">$</tspan> grep -c &quot;contents of the vault&quot; vault/rootfs.enc</text>
+<text id="l23" x="18" y="502" xml:space="preserve">0</text>
+<text id="l25" x="18" y="540" xml:space="preserve" class="h"># A copy with one byte of the archive changed is refused.</text>
+<text id="l26" x="18" y="559" xml:space="preserve"><tspan class="d">$</tspan> cp -r vault changed</text>
+<text id="l27" x="18" y="578" xml:space="preserve"><tspan class="d">$</tspan> printf &#x27;\377&#x27; | dd of=changed/rootfs.enc bs=1 seek=5000 conv=notrunc status=none</text>
+<text id="l28" x="18" y="597" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub changed</text>
+<text id="l29" x="18" y="616" xml:space="preserve" class="no">capsule: refusing to run: encrypted rootfs does not decrypt with this host&#x27;s key</text>
+<text id="l31" x="18" y="654" xml:space="preserve" class="h"># This host opens the real one and runs it.</text>
+<text id="l32" x="18" y="673" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub vault</text>
+<text id="l33" x="18" y="692" xml:space="preserve">the contents of the vault, 1e9f79edae49</text>
+<text id="l35" x="18" y="730" xml:space="preserve" class="h"># Another host, with another secret, cannot.</text>
+<text id="l36" x="18" y="749" xml:space="preserve"><tspan class="d">$</tspan> on_another_host capsule run -trust dev.pub vault</text>
+<text id="l37" x="18" y="768" xml:space="preserve" class="no">capsule: refusing to run: this host is not authorised to run it</text>
+</svg>

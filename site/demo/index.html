@@ -159,6 +159,12 @@
       <div class="walls">
         <div class="panel attacker" id="attacker">
           <h3>The attacker can</h3>
+          <div class="row" style="margin-bottom:6px" role="group" aria-label="Situations">
+            <button class="btn" type="button" data-preset="curves">A quantum computer</button>
+            <button class="btn" type="button" data-preset="curves lattices">…and lattices fall</button>
+            <button class="btn" type="button" data-preset="curves lattices hashsig codes shared">Everything</button>
+            <button class="btn" type="button" data-preset="">Nothing</button>
+          </div>
         </div>
         <div class="panel" id="uses" aria-live="polite"></div>
       </div>
@@ -211,6 +217,15 @@
     <section id="machine" aria-labelledby="h-machine">
       <h2 id="h-machine">On a machine of your own</h2>
       <p class="sub">The repository has scripts that make their own capsules in a temporary folder, show each step as it happens, and remove everything when they end. They need a Linux host with capsule installed and <code>busybox</code>.</p>
+      <div class="row" style="margin-bottom:14px">
+        <div class="seg" role="group" aria-label="Which recording" id="casts">
+          <button type="button" data-cast="first" aria-pressed="true">first.sh</button>
+          <button type="button" data-cast="encrypted" aria-pressed="false">encrypted.sh</button>
+          <button type="button" data-cast="dashboard" aria-pressed="false">dashboard.sh</button>
+        </div>
+        <button class="btn" type="button" id="cast-again">Play again</button>
+      </div>
+      <img id="cast" src="first.svg" alt="A recording of what demo/first.sh prints, step by step" style="display:block;max-width:100%;height:auto;border-radius:12px;margin-bottom:22px">
       <div class="cards">
         <a href="https://github.com/efops/capsule/tree/main/demo#firstsh"><b>demo/first.sh</b><span>Sealed, trusted, allowed: a capsule runs, then is refused once a file changes or the signer is unknown.</span></a>
         <a href="https://github.com/efops/capsule/tree/main/demo#encryptedsh"><b>demo/encrypted.sh</b><span>A capsule encrypted for one host, with capsule's own cipher over it; another host cannot open it.</span></a>
@@ -289,6 +304,12 @@ for (const [id, title, help] of CAN) {
   box.onchange = () => { box.checked ? can.add(id) : can.delete(id); drawWalls(); };
   $("attacker").append(el("label", null, box, el("span", null, title, el("small", { text: help }))));
 }
+for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => {
+  const on = new Set(b.dataset.preset.split(" ").filter(Boolean));
+  can.clear(); on.forEach(x => can.add(x));
+  document.querySelectorAll("#attacker input").forEach((box, i) => { box.checked = on.has(CAN[i][0]); });
+  drawWalls();
+};
 drawWalls();
 
 // ---- 3: the cipher ----
@@ -399,6 +420,16 @@ function drawCipher(compare) {
   for (let i = 0; i < text.length; i++) { if (i && i % 64 === 0) pad = block(cipher, ++at).out; covered[i] = text[i] ^ pad[i % 64]; }
   $("covered").textContent = hex(covered) || " ";
 }
+let castN = 0;
+function showCast(name) {
+  for (const b of $("casts").children) b.setAttribute("aria-pressed", String(b.dataset.cast === name));
+  $("cast").src = name + ".svg?" + (++castN); // asked for anew, so it starts from its beginning
+  $("cast").alt = "A recording of what demo/" + name + ".sh prints, step by step";
+  $("cast").dataset.name = name;
+}
+for (const b of $("casts").children) b.onclick = () => showCast(b.dataset.cast);
+$("cast-again").onclick = () => showCast($("cast").dataset.name || "first");
+
 $("key").value = "63617073756c652773206f776e206369706865722c206b65792074687265652e";
 $("key").oninput = () => drawCipher(true);
 $("block").oninput = () => drawCipher(true);
