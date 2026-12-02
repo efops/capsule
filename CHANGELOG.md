@@ -6,7 +6,9 @@ A third wall, and tunnel secrets that form an endless chain (#31). Both of capsu
 
 ### Tested on
 
-TESTED
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `test/levels.sh` given the 0.7.0 binary. On Alpine 3.23, as root: the suites that do not need systemd.
+
+On Debian 12, Ubuntu 24.04 and Rocky Linux 9 every suite was run a second time with all keys and hosts at level 7. All passed but one run of one suite: see the known issues.
 
 ### Added
 
@@ -34,6 +36,7 @@ Every suite was run with all keys and hosts at level 7, to find what 50 KB signa
 
 ### Known issues and limits
 
+- **One unexplained failure.** With all hosts at level 7, `test/tissue.sh` without root failed once on Ubuntu 24.04 while three other VMs were busy on the same machine: a cell was started and stopped again at once, repeatedly. The same suite at level 7 passed on Debian 12 and Rocky Linux 9, and then twelve times in a row on that Ubuntu, six of them under deliberate load. It could not be made to happen again and its cause is not known.
 - **Level 7 has no second kind of public-key encryption.** A code-based scheme (Classic McEliece, HQC) was the plan. There is no implementation in Go under a licence capsule can ship: the maintained one is AGPL. The shared secret is the wall that does not need one, at the price that it has to be carried to whoever seals.
 - **One shared secret per host**, for all who seal for it, and it follows from the host's own secret: it cannot be changed without making the host anew. Whoever obtains it has passed that wall and still faces the other two.
 - **Whoever wraps a key for a level 7 host needs its secret**, not only sealers: a host returning an order's result to a level 7 operator, a host granting it a volume, a tissue placing an encrypted cell on it. They find it in `shared.d/`.
