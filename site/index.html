@@ -166,6 +166,8 @@
   pre.start .c { color: var(--code-dim); }
 
   .links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .links.demos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .links.demos code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
   .links a { display: block; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 18px; text-decoration: none; color: var(--ink); }
   .links a:hover { border-color: var(--seal); }
   .links b { display: block; margin-bottom: 4px; }
@@ -180,6 +182,7 @@
     .not div:last-child { border-bottom: 0; }
     .grid { grid-template-columns: 1fr; }
     .links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .links.demos { grid-template-columns: 1fr; }
     nav { gap: 16px; }
   }
   @media (max-width: 480px) {
@@ -198,6 +201,7 @@
       capsule
     </a>
     <nav aria-label="Site">
+      <a href="demo/">Demos</a>
       <a href="#measured">Measured</a>
       <a href="#systems">Systems</a>
       <a href="#start">Quick start</a>
@@ -214,6 +218,7 @@
         <p class="lede">A capsule is a plain directory: a manifest, a root filesystem and a signature over both. The host checks all three before anything starts, then confines the program in a kernel sandbox.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/efops/capsule/releases/latest">Download the release</a>
+          <a class="btn" href="demo/">Try the demos</a>
           <a class="btn" href="https://github.com/efops/capsule/blob/main/docs/GUIDE.md">Read the guide</a>
         </div>
         <p class="version">Version 0.12.0 · Apache 2.0 · one static binary</p>
@@ -265,6 +270,16 @@
         <div><h3>Orders in place of SSH</h3><p>Operators sign a fixed set of instructions. Hosts fetch, check and obey them on a timer, and answer with sealed receipts.</p></div>
         <div><h3>Orchestration without a scheduler</h3><p>One signed document says what should run. Every host works out the same placement from a public random beacon and takes over by lease.</p></div>
         <div><h3>Without root</h3><p>Capsules run in a user namespace. A small helper adds what only root can do, to members of one group, as far as the operator allows.</p></div>
+      </div>
+    </section>
+
+    <section id="demos" aria-labelledby="h-demos">
+      <h2 id="h-demos">Try it before you install it</h2>
+      <p class="sub">Three parts of capsule run in your browser as they are, not as pictures of themselves.</p>
+      <div class="links demos">
+        <a href="demo/#dashboard"><b>The dashboard</b><span>The page <code>capsule dashboard</code> serves, on telemetry recorded from ten capsules with faults injected.</span></a>
+        <a href="demo/#walls"><b>Key levels</b><span>Pick a level, break a kind of mathematics, and see which signatures and keys still hold.</span></a>
+        <a href="demo/#cipher"><b>capsule's own cipher</b><span>The network in whole numbers, computed here and checked against the Go code's answers.</span></a>
       </div>
     </section>
 
