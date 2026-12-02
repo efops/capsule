@@ -376,6 +376,12 @@ func TestLevelSeven(t *testing.T) {
 		t.Fatal("keygen -level 7 did not make a level 7 key")
 	}
 	wantErr(t, cmdKeygen([]string{"-level", "3", filepath.Join(dir, "old")}), "usage")
+	t.Setenv("CAPSULE_LEVEL", "9") // a level for hosts: keygen then makes a level 7 key
+	must(t, cmdKeygen([]string{filepath.Join(dir, "nine")}))
+	if loaded, err := loadSigner(filepath.Join(dir, "nine.key")); err != nil || loaded.level != level7 {
+		t.Fatalf("with CAPSULE_LEVEL=9, keygen did not make a level 7 key: %v", err)
+	}
+	t.Setenv("CAPSULE_LEVEL", "")
 
 	// Key wraps: nothing opens without the shared secret, on either side.
 	t.Setenv("CAPSULE_CONFIG", t.TempDir())

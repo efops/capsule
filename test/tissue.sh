@@ -45,6 +45,7 @@ done
 for h in a b c; do for o in a b c oper; do
   mkdir -p $o/conf/shared.d
   on $h host -secret > $o/conf/shared.d/$h.secret 2>/dev/null || rm -f $o/conf/shared.d/$h.secret
+  cp $h.host $o/conf/shared.d/$h.host # a level 9 host's file carries a key that travels no other way
 done; done
 
 release() { # $1 = name, $2 = command as JSON, $3 = extra manifest fields, $4 = a marker to tell releases apart

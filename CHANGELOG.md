@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.11.0
+
+Fewer limits in the encryption (#35). 0.9.0 listed what its third wall did not cover; three of those are gone.
+
+### Tested on
+
+TESTED
+
+### Added
+
+- **Level 9: Classic McEliece in key wraps.** Level 7 had no second kind of public-key encryption. A key wrap for a level 9 host takes four exchanges, and each must hold: X25519 (curves), ML-KEM-1024 (lattices), Classic McEliece 6688128 (codes) and the shared secret (no public-key scheme at all).
+  - `CAPSULE_LEVEL=9` when a host's secret is first made.
+  - The megabyte of public key travels only in the host file. The host's key carries its hash, so the id names it and a host file with another key under that id is refused. A seal grows by 300 bytes; orders, cards and the ledger do not grow.
+  - The host works the key out once (a second or two) and keeps it in `host.mceliece`.
+- **The Classic McEliece implementation**, carried in `internal/mceliece/`: the one written for Cloudflare's CIRCL (pull request 378), which CIRCL did not merge, under CIRCL's BSD licence. It is checked against the ten known answers of the reference implementation, and against the hash PQClean publishes for its own implementation in C, with which it shares no code.
+- **A shared secret for each sealer.** `capsule host -secret -for <name>` gives one that is that sealer's own. A name on a line of `shared.withdrawn` withdraws it: nothing sealed with it opens on that host any more, and nobody else has to change theirs. The unnamed secret can be withdrawn too, as `-`.
+- **A mesh secret: a third wall for tunnels.** The same 32 bytes in `mesh.secret` on every host of a mesh go into every tunnel secret, beside WireGuard's exchange and the ML-KEM chain. A host that has one makes no tunnel without it; a peer that lacks it or holds another cannot complete a handshake.
+- `test/levels.sh` covers level 9 and named secrets; `test/mesh.sh` the mesh secret, on real tunnels; `TestLevelNine`, `TestNamedSharedSecrets` and `TestMeshSecretIsAThirdWall` take each apart.
+
+### Unchanged
+
+- Levels 3, 5 and 7, their keys, hosts and ids, and every seal made for them. A seal made by 0.9.0 or 0.10.0 for a level 7 host opens as before.
+
+### Known issues and limits
+
+- **The Classic McEliece code has not been reviewed for constant time.** It is a translation of the reference implementation, which is written to run in constant time; nobody has checked that the translation kept that. It is therefore one of four exchanges and never the only one.
+- **A level 9 host file is 1.4 MB**, and whoever wraps a key for the host needs it, not only its small key: a sealer, a host returning an order's result to a level 9 operator, a tissue placing an encrypted cell there. They find it in `shared.d/`, as `<name>.host`.
+- **A named secret follows from the host's own secret and its name.** Withdrawing it is done on the host; a withdrawn name cannot be used again, so the sealer gets a secret under another name.
+- **A capsule takes the mesh secret it finds when it starts.** Giving a mesh one, or another, means starting its capsules again; until then old and new ends cannot reach each other.
+- **The mesh secret is one secret for the whole mesh**, kept in a file on every host. Whoever obtains it has passed that wall and still faces the other two.
+- **The first secret of a tunnel chain still stands alone** for one epoch at most, as in 0.9.0.
+- **The classical half is unchanged**: X25519 and Ed25519.
+- **0.10.0 and older do not know level 9, named secrets or the mesh secret.** They refuse a level 9 host's secret; they cannot open a seal made with a named secret; and they cannot complete a handshake with a host that has a mesh secret.
+
 ## 0.10.0
 
 A dashboard (#33): what `capsule metrics` knows, as a page with charts, for as long as a command runs. capsule still has no daemon and collects nothing new.

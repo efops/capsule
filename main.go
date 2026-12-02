@@ -96,7 +96,7 @@ const usage = `usage:
 Signatures are Ed25519 plus ML-DSA-87 and key wraps are X25519 plus
 ML-KEM-1024; both halves must hold. Keys and hosts from before 0.8.0 keep
 ML-DSA-65 and ML-KEM-768. Level 7, when asked for (keygen -level 7, or
-CAPSULE_LEVEL=7 when a host's secret is made), adds a third signature,
+CAPSULE_LEVEL=7 or 9 when a host's secret is made), adds a third signature,
 SLH-DSA, and a secret shared with the host (host -secret, seal -shared, or
 shared.d/ in the settings folder). Keys are named by id in manifests.
 

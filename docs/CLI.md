@@ -119,7 +119,7 @@ Hashes the root filesystem and the manifest and signs them, writing
 |---|---|
 | `-key <file>` | The private key to sign with. Required |
 | `-host <file>` | A host file from `capsule host -export`. Needed once for each id in `policy.hosts`. Repeatable |
-| `-shared <file>` | For a level 7 host: the secret from `capsule host -secret` there. Repeatable. Not needed if the file is in `shared.d/` in your settings folder, or if you seal on that host itself |
+| `-shared <file>` | For a host of level 7 or 9: the secret from `capsule host -secret` there. Repeatable. Not needed if the file is in `shared.d/` in your settings folder, or if you seal on that host itself |
 
 If the policy lists `hosts` or sets `timelock`, sealing also writes
 `rootfs.enc`, the encrypted root filesystem. `timelock` needs internet access.
@@ -449,13 +449,25 @@ not follow.
 | Option | Meaning |
 |---|---|
 | `-export` | Print the host file instead: the public keys someone needs to seal a capsule for this host or grant it a volume. Contains nothing secret |
-| `-secret` | On a level 7 host: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
+| `-secret` | On a host of level 7 or 9: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
+| `-for <name>` | With `-secret`: a secret that is that sealer's own. It can be withdrawn alone |
 
 A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
 (for instance `CAPSULE_LEVEL=7 capsule host` on a new machine). It signs with
 three signatures, and whoever wraps a key for it, to seal a capsule, grant a
 volume or return an order's result, needs its shared secret: named with
 `-shared`, or kept as `<name>.secret` in `shared.d/` of their settings folder.
+
+With `CAPSULE_LEVEL=9` the host is level 9: as level 7, and a key wrap for it
+also takes a Classic McEliece exchange. Its host file then carries that key
+(about 1.4 MB), and whoever wraps for it needs the host file too: given with
+`-host`, or kept as `<name>.host` in `shared.d/`. The first command on such a
+host takes a second or two, while the key is worked out; it is then kept in
+`host.mceliece` beside the host's secret.
+
+To withdraw a shared secret, put its name on a line of `shared.withdrawn` in
+the host's settings folder (`-` for the unnamed one). Nothing sealed with it
+opens on this host from then on.
 
 ### revoke
 
@@ -699,7 +711,7 @@ no ledger or no tissue.
 | `CAPSULE_DATA` | Use this folder for data instead of `/var/lib/capsule` (or `~/.local/share/capsule`) |
 | `CAPSULE_RUN` | Use this folder for run state instead of `/run/capsule` |
 | `CAPSULE_DRAND` | Comma-separated drand endpoints for `timelock` and ticks, instead of the public ones |
-| `CAPSULE_LEVEL` | `5` (default) or `7`: the level of keys `keygen` makes and of a host whose secret is made while it is set. It changes nothing that exists |
+| `CAPSULE_LEVEL` | `5` (default), `7` or `9`: the level of a host whose secret is made while it is set, and of keys `keygen` makes (at `9`, level 7 keys). It changes nothing that exists |
 | `CAPSULE_PSK_TICKS` | How many ticks a tunnel's post-quantum secret lasts before it is replaced. Default 1200 (an hour) |
 | `CAPSULE_HELPER` | The helper's socket, instead of `/run/capsule-helper.sock`; `off` runs without it |
 | `CAPSULE_LOG_MAX` | Size in bytes at which the log is set aside and a new file started. Default 64 MB |

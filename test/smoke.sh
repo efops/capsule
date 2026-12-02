@@ -38,6 +38,7 @@ CAPSULE_CONFIG="$W/otherhost" "$CAPSULE" host -export > other.host
 # If that host is level 7, sealing for it also takes the secret it shares.
 mkdir -p "$W/conf/shared.d"
 CAPSULE_CONFIG="$W/otherhost" "$CAPSULE" host -secret > "$W/conf/shared.d/other.secret" 2>/dev/null || rm -f "$W/conf/shared.d/other.secret"
+cp other.host "$W/conf/shared.d/other.host" # a level 9 host's file carries a key that travels no other way
 
 manifest "echo hello"
 run | grep -q "not sealed" || fail "unsealed capsule was not refused"

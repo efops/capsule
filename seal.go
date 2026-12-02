@@ -199,6 +199,7 @@ func cmdKeygen(args []string) error {
 	if err != nil {
 		return err
 	}
+	want = min(want, level7) // 9 is a level hosts have: its signing keys are level 7 keys
 	level := fl.Int("level", want, "5, or 7 for a third signature that rests on a hash function alone, at 50 KB a signature")
 	fl.Parse(args)
 	args = fl.Args()
