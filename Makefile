@@ -37,6 +37,8 @@ test: ## unit tests, then every suite against the installed binary; needs Linux,
 	sh test/dashboard.sh $(PREFIX)/bin/capsule
 	sudo sh test/levels.sh $(PREFIX)/bin/capsule
 	sh test/levels.sh $(PREFIX)/bin/capsule
+	sudo sh test/outer.sh $(PREFIX)/bin/capsule
+	sh test/outer.sh $(PREFIX)/bin/capsule
 	sudo sh test/latency.sh $(PREFIX)/bin/capsule
 	sg capsule -c "sh test/latency.sh $(PREFIX)/bin/capsule"
 	sudo sh test/e2e.sh $(PREFIX)/bin/capsule
