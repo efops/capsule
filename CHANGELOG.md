@@ -6,7 +6,7 @@ A dashboard (#33): what `capsule metrics` knows, as a page with charts, for as l
 
 ### Tested on
 
-TESTED
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), the dashboard suite among them. On Alpine 3.23, as root: the suites that do not need systemd, the dashboard suite among them. The page was driven in Chrome on macOS (`test/dashboard.mjs`, 20 checks) against recorded and live telemetry.
 
 ### Added
 
