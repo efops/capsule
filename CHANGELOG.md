@@ -6,7 +6,11 @@ capsule's own cipher, as one more layer. Everything capsule encrypts with is a p
 
 ### Tested on
 
-TESTED
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), `test/outer.sh` among them, given the 0.7.0 binary as the older version. On Alpine 3.23, as root: the suites that do not need systemd, `test/outer.sh` among them.
+
+Every suite was run a second time with all keys and hosts at level 7 on Fedora 43, and with every host at level 9 on Ubuntu 26.04. All passed.
+
+The cipher's known answers were worked out on arm64 (macOS) and are the same on x86-64 (Linux).
 
 ### Added
 
