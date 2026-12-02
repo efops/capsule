@@ -22,6 +22,10 @@ capsule() { # $1 = what it prints; a root filesystem of its own each time, so no
   printf '{"name":"app","command":["/bin/sh","-c","echo %s"],"limits":{"memory":"32M","pids":16},"policy":{"hosts":["%s"]}}\n' "$1" "$ID" > app/capsule.json
 }
 run() { "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -1; }
+flip() { # one byte of a file becomes its opposite: writing a fixed value would, one time in 256, change nothing
+  b=$(dd if="$1" bs=1 skip=5000 count=1 2>/dev/null | od -An -tu1 | tr -d ' ')
+  printf "\\$(printf %o $((b ^ 255)))" | dd of="$1" bs=1 seek=5000 conv=notrunc 2>/dev/null
+}
 
 capsule plain; "$CAPSULE" seal -key dev.key -host self.host app >/dev/null
 [ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-1 ] && [ "$(run)" = plain ] || fail "test: an encrypted capsule without the outer cipher does not run"
@@ -36,7 +40,7 @@ capsule layered; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/n
 
 # One byte changed, anywhere after the mark: the inner cipher's check refuses it.
 capsule changed; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
-printf '\377' | dd of=app/rootfs.enc bs=1 seek=5000 conv=notrunc 2>/dev/null
+flip app/rootfs.enc
 "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^changed$' && fail "a capsule whose archive was changed still ran"
 pass "an archive changed under the outer cipher is refused"
 
