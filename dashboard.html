@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capsule dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface: #ffffff; --line: #e7e7e7; --axis: #c2c2c2;
+  --text: #191919; --text-2: #666666; --hover: #f1f1ee; --chosen: #e9f1fc;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-text: #006c10; --critical-text: #b3262a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101010; --surface: #191919; --line: #303030; --axis: #474747;
+    --text: #efefef; --text-2: #9c9c9c; --hover: #222222; --chosen: #1c2b40;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --good-text: #53c556; --critical-text: #f08a8a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px; overflow-x: clip; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+h1 { font-size: 18px; margin: 0; font-weight: 650; }
+h2 { font-size: 15px; margin: 0; font-weight: 650; }
+h3 { font-size: 13px; margin: 0; font-weight: 600; }
+.muted { color: var(--text-2); }
+.num { font-variant-numeric: tabular-nums; }
+.grow { flex: 1; }
+.periods { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.periods button { border: 0; background: var(--surface); color: var(--text); padding: 6px 12px; font: inherit; cursor: pointer; border-left: 1px solid var(--line); }
+.periods button:first-child { border-left: 0; }
+.periods button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+button:focus-visible, tr:focus-visible, .chart:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.tile { padding: 12px 14px; overflow-wrap: anywhere; }
+.tile .big { font-size: 26px; font-weight: 650; line-height: 1.2; }
+.card { padding: 14px; margin-bottom: 16px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.r, th.r { text-align: right; }
+tbody tr.pick { cursor: pointer; }
+tbody tr.pick:hover { background: var(--hover); }
+tbody tr.chosen { background: var(--chosen); }
+.state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); flex: none; }
+.dot.on { background: var(--good); }
+.meter { width: 120px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.meter i { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; margin: 1px 4px 1px 0; font-size: 12px; white-space: nowrap; background: var(--surface); }
+.mark { width: 10px; height: 10px; flex: none; }
+.notes { list-style: none; margin: 8px 0 0; padding: 0; }
+.notes li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+.chart { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 4px; background: var(--surface); }
+.chart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 22px; }
+.readout { display: inline-flex; gap: 12px; flex-wrap: wrap; }
+.readout b { font-weight: 650; }
+.key { display: inline-block; width: 12px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.key.dash { border-top-style: dashed; }
+svg { display: block; width: 100%; height: 150px; overflow: visible; }
+svg text { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.base { stroke: var(--axis); stroke-width: 1; }
+.series { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.limit { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.hair { stroke: var(--text-2); stroke-width: 1; }
+.linkish { background: none; border: 0; color: var(--s1); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.split > div, .charts > div, .card, .tile { min-width: 0; }
+.tall { max-height: 320px; overflow: auto; }
+.error { border-color: var(--critical); }
+footer { color: var(--text-2); font-size: 12px; padding: 8px 0 24px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>capsule</h1>
+    <span class="muted" id="host"></span>
+    <span class="grow"></span>
+    <span class="muted num" id="updated" aria-live="off"></span>
+    <div class="periods" role="group" aria-label="Period" id="periods"></div>
+  </header>
+  <div id="problem" class="card error" hidden></div>
+  <section class="tiles" id="tiles" aria-label="This host now"></section>
+  <section class="card">
+    <h2>Capsules</h2>
+    <p class="muted" id="empty" hidden>No telemetry on this host yet. It is written while a capsule runs.</p>
+    <div class="scroll"><table id="capsules" hidden>
+      <thead><tr>
+        <th>Capsule</th><th>State</th><th>Cores in use, over the period</th><th class="r">Cores now</th>
+        <th>Memory now</th><th class="r">Processes</th><th class="r">Runs ended</th><th>Worth a look</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+  <section class="card" id="detail" hidden>
+    <div class="chart-head">
+      <h2 id="detail-name"></h2>
+      <span class="muted" id="detail-sum"></span>
+      <span class="grow"></span>
+      <button class="linkish" id="as-table" aria-pressed="false">Show the figures as a table</button>
+      <button class="linkish" id="close">Close</button>
+    </div>
+    <ul class="notes" id="detail-notes"></ul>
+    <div class="charts" id="charts"></div>
+    <div class="scroll tall" id="figures" hidden></div>
+    <div class="split" style="margin-top:16px">
+      <div><h3>Starts and exits in the period</h3><div class="scroll tall"><table id="events"><thead><tr><th>When</th><th>Instance</th><th>What</th></tr></thead><tbody></tbody></table></div></div>
+      <div><h3>The host's signed record, last entries</h3><div class="scroll tall"><table id="record"><thead><tr><th>When</th><th>Event</th><th>Detail</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+  </section>
+  <footer>Read from this host's telemetry files. This page changes nothing, and it stops when <code>capsule dashboard</code> is ended. The record's chain is checked by <code>capsule log</code>, not here.</footer>
+</main>
+<script>
+"use strict";
+const PERIODS = [["15 min", 900], ["1 hour", 3600], ["6 hours", 21600], ["24 hours", 86400], ["7 days", 604800]];
+const SVG = "http://www.w3.org/2000/svg";
+let since = 3600, chosen = null, hover = null, detail = null, asTable = false, charts = [];
+try { since = +localStorage.getItem("since") || 3600; } catch (e) {}
+// The address after # says which capsule is open and over what period, so a view can be bookmarked.
+(function () { const [name, secs] = decodeURIComponent(location.hash.slice(1)).split("/"); if (/^[a-z0-9][a-z0-9-]*$/.test(name || "")) chosen = name; if (+secs) since = +secs; })();
+function remember() { history.replaceState(null, "", chosen ? "#" + chosen + "/" + since : location.pathname); }
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) { if (k === "class") n.className = attrs[k]; else if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); }
+  for (const kid of kids) if (kid != null) n.append(kid);
+  return n;
+}
+function svg(tag, attrs) { const n = document.createElementNS(SVG, tag); for (const k in attrs || {}) n.setAttribute(k, attrs[k]); return n; }
+
+// ---- words for numbers ----
+function bytes(b) {
+  if (b == null) return "–";
+  const units = ["B", "K", "M", "G", "T"]; let i = 0;
+  while (Math.abs(b) >= 1024 && i < units.length - 1) { b /= 1024; i++; }
+  return (i === 0 ? b.toFixed(0) : b >= 100 ? b.toFixed(0) : b.toFixed(1)) + units[i];
+}
+const cores = v => v == null ? "–" : v >= 10 ? v.toFixed(1) : v > 0 && v < 1 && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 && Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6 ? v.toFixed(3) : v.toFixed(2);
+const whole = v => v == null ? "–" : String(Math.round(v));
+const percent = v => v == null ? "–" : (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + "%";
+const rate = v => v == null ? "–" : bytes(v) + "/s";
+function clock(t, span) {
+  const d = new Date(t * 1000), p = n => String(n).padStart(2, "0");
+  const hm = p(d.getHours()) + ":" + p(d.getMinutes());
+  if (span > 2 * 86400) return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + hm;
+  return span <= 3600 ? hm + ":" + p(d.getSeconds()) : hm;
+}
+function ago(sec) {
+  if (sec < 90) return Math.max(0, Math.round(sec)) + " s ago";
+  if (sec < 5400) return Math.round(sec / 60) + " min ago";
+  if (sec < 172800) return Math.round(sec / 3600) + " h ago";
+  return Math.round(sec / 86400) + " days ago";
+}
+
+// ---- notes: a shape and a word, never colour alone ----
+const WEIGHT = { oom: "critical", failing: "critical", throttled: "serious", "near-limit": "serious", climbing: "serious" };
+const LABEL = { oom: "killed for memory", failing: "keeps failing", throttled: "held back by CPU limit", "near-limit": "memory near its limit", climbing: "memory climbing",
+  "cpu-unusual": "CPU unusual", "memory-unusual": "memory unusual", "processes-unusual": "processes unusual", "cpu-pressure": "waiting for CPU",
+  "memory-pressure": "waiting for memory", "disk-pressure": "waiting for disk", "writes-unusual": "disk writes unusual", "reads-unusual": "disk reads unusual" };
+function mark(code) {
+  const weight = WEIGHT[code] || "warning";
+  const s = svg("svg", { class: "mark", viewBox: "0 0 10 10", "aria-hidden": "true" });
+  s.style.width = "10px"; s.style.height = "10px"; s.style.display = "inline-block";
+  const shape = weight === "critical" ? svg("rect", { x: 1, y: 1, width: 8, height: 8, transform: "rotate(45 5 5)" })
+    : weight === "serious" ? svg("path", { d: "M5 0.5 L9.5 9 L0.5 9 Z" }) : svg("circle", { cx: 5, cy: 5, r: 4 });
+  shape.setAttribute("fill", "var(--" + weight + ")");
+  s.append(shape); return s;
+}
+function badge(n) { const b = el("span", { class: "badge", title: n.text }); b.append(mark(n.code), LABEL[n.code] || n.code); return b; }
+
+// ---- the overview ----
+function sparkline(values, top) {
+  const w = 160, h = 28, s = svg("svg", { viewBox: `0 0 ${w} ${h}`, role: "img" });
+  s.style.width = w + "px"; s.style.height = h + "px";
+  s.append(svg("line", { class: "base", x1: 0, x2: w, y1: h - 0.5, y2: h - 0.5 }));
+  s.append(path(values, i => i * w / (values.length - 1), v => h - 2 - (top > 0 ? v / top : 0) * (h - 5), "var(--s1)", 1));
+  return s;
+}
+function path(values, x, y, colour, bridge) {
+  // A run of empty steps no longer than `bridge` is only the pace of measuring, and is drawn across; a longer one is a gap.
+  let d = "", last = null, alone = [], segment = 0;
+  values.forEach((v, i) => {
+    if (v == null) return;
+    const joined = last != null && i - last - 1 <= (bridge || 0);
+    if (!joined && last != null && segment === 1) alone.push(last);
+    segment = joined ? segment + 1 : 1;
+    d += (joined ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); last = i;
+  });
+  if (last != null && segment === 1) alone.push(last);
+  const g = svg("g");
+  const p = svg("path", { class: "series", d }); p.style.stroke = colour; g.append(p);
+  for (const i of alone) { const c = svg("circle", { cx: x(i), cy: y(values[i]), r: 1.5 }); c.style.fill = colour; g.append(c); } // a single reading between two gaps is still shown
+  return g;
+}
+function tile(label, value, sub) { return el("div", { class: "tile" }, el("div", { class: "muted", text: label }), el("div", { class: "big num", text: value }), el("div", { class: "muted", text: sub || "" })); }
+
+function showOverview(o) {
+  $("host").textContent = (o.host ? "host " + o.host.slice(0, 8) + "… · " : "") + "capsule " + o.version + " · a measurement every " + o.every + " s";
+  $("updated").textContent = "read at " + clock(o.now, 0);
+  const running = o.capsules.filter(c => c.running), noted = o.capsules.filter(c => c.digest.notes.length);
+  const tiles = $("tiles"); tiles.replaceChildren(
+    tile("Capsules running", running.length + " of " + o.capsules.length, "with telemetry on this host"),
+    tile("Worth a look", String(noted.length), noted.length ? noted.map(c => c.name).join(", ") : "nothing out of the ordinary"),
+    tile("Cores in use now", cores(running.reduce((a, c) => a + c.cpu, 0)), "across running capsules"),
+    tile("Memory in use now", bytes(running.reduce((a, c) => a + c.mem, 0)), "across running capsules"));
+  $("empty").hidden = o.capsules.length > 0; $("capsules").hidden = o.capsules.length === 0;
+  const top = Math.max(0.05, ...o.capsules.flatMap(c => c.spark.filter(v => v != null)));
+  const rows = o.capsules.map(c => {
+    const tr = el("tr", { class: "pick" + (c.name === chosen ? " chosen" : ""), tabindex: "0", "aria-label": "Show " + c.name });
+    const open = () => choose(c.name);
+    tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    const mem = el("td", { class: "num" }, c.running ? bytes(c.mem) + (c.limit ? " of " + bytes(c.limit) : "") : "–");
+    if (c.running && c.limit) { const m = el("div", { class: "meter" }, el("i")); m.firstChild.style.width = Math.min(100, 100 * c.mem / c.limit) + "%"; mem.append(m); }
+    const ended = c.digest.exits + (c.digest.failures ? " (" + c.digest.failures + " with an error)" : "");
+    const notes = el("td"); c.digest.notes.forEach(n => notes.append(badge(n))); if (!c.digest.notes.length) notes.append(el("span", { class: "muted", text: "–" }));
+    tr.append(el("td", {}, el("strong", { text: c.name })),
+      el("td", {}, el("span", { class: "state" }, el("span", { class: "dot" + (c.running ? " on" : "") }), c.running ? "running" : c.last ? "stopped, seen " + ago(o.now - c.last) : "stopped")),
+      el("td", {}, sparkline(c.spark, top)), el("td", { class: "r num", text: c.running ? cores(c.cpu) : "–" }), mem,
+      el("td", { class: "r num", text: c.running ? String(c.pids) : "–" }), el("td", { class: "r num", text: ended }), notes);
+    return tr;
+  });
+  $("capsules").tBodies[0].replaceChildren(...rows);
+}
+
+// ---- one capsule ----
+const CHARTS = [
+  { title: "CPU", unit: "cores in use", fmt: cores, series: [["cpu", "cores", "--s1"]] },
+  { title: "Memory", unit: "in use", fmt: bytes, series: [["mem", "memory", "--s1"]], limit: true },
+  { title: "Processes", unit: "processes and threads", fmt: whole, series: [["pids", "processes", "--s1"]] },
+  { title: "Waiting", unit: "share of the time some task waited", fmt: percent, series: [["pc", "for a CPU", "--s1"], ["pm", "for memory", "--s2"], ["pi", "for a disk", "--s3"]] },
+  { title: "Disk", unit: "bytes a second", fmt: rate, series: [["write", "written", "--s1"], ["read", "read", "--s2"]] },
+  { title: "Held back", unit: "share of the time at its CPU limit", fmt: v => percent(v == null ? null : v * 100), series: [["thr", "held back", "--s1"]] },
+];
+function niceTop(v) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function niceBytes(v) { // sizes read best in halves and doublings
+  let u = 1; while (u * 1024 <= v) u *= 1024;
+  for (const m of [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024]) if (m * u >= v * 1.05) return m * u;
+  return 1024 * u;
+}
+
+function draw(spec, lines, events) {
+  const W = 560, H = 150, L = 46, R = 8, T = 6, B = 20, n = lines.cpu.length;
+  const span = lines.step * n, isBytes = spec.fmt === bytes || spec.fmt === rate;
+  let top = 0;
+  for (const [k] of spec.series) for (const v of lines[k]) if (v != null && v > top) top = v;
+  if (spec.limit && lines.limit) top = Math.max(top, lines.limit);
+  top = isBytes ? niceBytes(Math.max(top, 1024)) : niceTop(top || (spec.fmt === cores ? 0.1 : 1));
+  if (spec.fmt === whole) { top = Math.max(2, Math.ceil(top)); if (top % 2) top++; } // a count has no halves: the middle line is a whole number too
+  const x = i => L + (i + 0.5) * (W - L - R) / n, y = v => T + (1 - v / top) * (H - T - B);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": spec.title + ", " + spec.unit });
+  for (let g = 0; g <= 2; g++) {
+    const v = top * g / 2;
+    s.append(svg("line", { class: g ? "grid" : "base", x1: L, x2: W - R, y1: y(v), y2: y(v) }));
+    const t = svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = spec.fmt(v); s.append(t);
+  }
+  for (let g = 0; g <= 4; g++) {
+    const at = lines.from + span * g / 4, t = svg("text", { x: L + (W - L - R) * g / 4, y: H - 4, "text-anchor": g === 0 ? "start" : g === 4 ? "end" : "middle" });
+    t.textContent = clock(at, span); s.append(t);
+  }
+  if (spec.limit && lines.limit) s.append(svg("line", { class: "limit", x1: L, x2: W - R, y1: y(lines.limit), y2: y(lines.limit) }));
+  for (const [k, , colour] of spec.series) s.append(path(lines[k], x, y, `var(${colour})`, lines.bridge));
+  if (spec.title === "CPU") for (const e of events) { // where a run began or ended
+    const i = (e.t - lines.from) / lines.step; if (i < 0 || i > n) continue;
+    const px = L + i * (W - L - R) / n, bad = e.oom || (e.event === "exit" && e.exit);
+    const m = e.event === "start" ? svg("path", { d: `M${px - 3} ${H - B} L${px + 3} ${H - B} L${px} ${H - B - 6} Z` }) : svg("rect", { x: px - 2.5, y: H - B - 6, width: 5, height: 6 });
+    m.setAttribute("fill", bad ? "var(--critical)" : "var(--text-2)");
+    const tip = svg("title"); tip.textContent = clock(e.t, 0) + " " + e.event + (e.exit != null ? " " + e.exit : ""); m.append(tip); s.append(m);
+  }
+  const hair = svg("line", { class: "hair", y1: T, y2: H - B, visibility: "hidden" }); s.append(hair);
+  const dots = spec.series.map(([, , colour]) => { const c = svg("circle", { r: 4, visibility: "hidden", stroke: "var(--surface)", "stroke-width": 2 }); c.style.fill = `var(${colour})`; s.append(c); return c; });
+  const read = el("span", { class: "readout num" });
+  const head = el("div", { class: "chart-head" }, el("h3", { text: spec.title }), el("span", { class: "muted", text: spec.unit }), el("span", { class: "grow" }), read);
+  const box = el("div", { class: "chart", tabindex: "0" }, head, s);
+  const at = clientX => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor(((clientX - r.left) / r.width * W - L) / ((W - L - R) / n)))); };
+  s.addEventListener("pointermove", e => setHover(at(e.clientX)));
+  s.addEventListener("pointerleave", () => setHover(null));
+  box.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault(); setHover(Math.max(0, Math.min(n - 1, (hover == null ? n - 1 : hover) + (e.key === "ArrowLeft" ? -1 : 1))));
+  });
+  box.addEventListener("blur", () => setHover(null));
+  function show(i) {
+    read.replaceChildren();
+    const j = i == null ? lastWith(lines, spec) : i;
+    if (j == null) { read.append(el("span", { class: "muted", text: "nothing measured in this period" })); }
+    else {
+      read.append(el("span", { class: "muted", text: (i == null ? "latest, " : "") + clock(lines.from + (j + 0.5) * lines.step, 0) }));
+      spec.series.forEach(([k, name, colour]) => {
+        const item = el("span"); const key = el("span", { class: "key" }); key.style.borderTopColor = `var(${colour})`;
+        item.append(key, el("b", { text: spec.fmt(lines[k][j]) })); if (spec.series.length > 1) item.append(" " + name); read.append(item);
+      });
+      if (spec.limit && lines.limit) { const item = el("span", { class: "muted" }); item.append(el("span", { class: "key dash" }), "limit " + bytes(lines.limit)); read.append(item); }
+    }
+    hair.setAttribute("visibility", i == null ? "hidden" : "visible");
+    if (i != null) { hair.setAttribute("x1", x(i)); hair.setAttribute("x2", x(i)); }
+    spec.series.forEach(([k], q) => {
+      const v = i == null ? null : lines[k][i];
+      dots[q].setAttribute("visibility", v == null ? "hidden" : "visible");
+      if (v != null) { dots[q].setAttribute("cx", x(i)); dots[q].setAttribute("cy", y(v)); }
+    });
+  }
+  show(hover);
+  return { box, show };
+}
+function lastWith(lines, spec) { for (let i = lines.cpu.length - 1; i >= 0; i--) if (lines[spec.series[0][0]][i] != null) return i; return null; }
+function setHover(i) { hover = i; charts.forEach(c => c.show(i)); }
+
+function showDetail(d) {
+  detail = d;
+  $("detail").hidden = false;
+  $("detail-name").textContent = d.name;
+  const g = d.digest;
+  $("detail-sum").textContent = g.samples ? `${g.samples} measurements · ${cores(g.cpu_avg)} cores on average, ${cores(g.cpu_max)} at most · ${bytes(g.mem_avg)} of memory on average, ${bytes(g.mem_max)} at most` : "nothing measured in this period";
+  const notes = g.notes.map(n => { const li = el("li"); li.append(mark(n.code), el("span", { text: n.text })); return li; });
+  if (!notes.length && g.samples) notes.push(el("li", { class: "muted", text: g.baseline ? "Nothing out of the ordinary, compared with " + g.baseline + " earlier measurements." : "Nothing wrong in itself. There is no earlier telemetry to compare it with yet." }));
+  $("detail-notes").replaceChildren(...notes);
+  const active = document.activeElement && document.activeElement.classList.contains("chart") ? [...$("charts").children].indexOf(document.activeElement) : -1;
+  if (hover != null && hover >= d.lines.cpu.length) hover = null;
+  charts = CHARTS.map(spec => draw(spec, d.lines, d.events));
+  $("charts").replaceChildren(...charts.map(c => c.box));
+  if (active >= 0) $("charts").children[active].focus();
+  $("charts").hidden = asTable; $("figures").hidden = !asTable;
+  if (asTable) figures(d);
+  const span = d.lines.step * d.lines.cpu.length;
+  $("events").tBodies[0].replaceChildren(...(d.events.length ? d.events.slice().reverse().map(e => el("tr", {}, el("td", { class: "num", text: clock(e.t, span) }), el("td", { text: e.instance }),
+    el("td", { text: e.event + (e.event === "exit" && e.exit != null ? " with status " + e.exit : "") }))) : [el("tr", {}, el("td", { colspan: "3", class: "muted", text: "None." }))]));
+  $("record").tBodies[0].replaceChildren(...(d.record.length ? d.record.slice().reverse().map(r => el("tr", {}, el("td", { class: "num", text: r.time.replace("T", " ").replace("Z", "") }),
+    el("td", { text: r.event + (r.exit != null ? " " + r.exit : "") }), el("td", { text: r.detail || "" }))) : [el("tr", {}, el("td", { colspan: "3", class: "muted", text: "No entries." }))]));
+}
+function figures(d) {
+  const l = d.lines, span = l.step * l.cpu.length;
+  const cols = [["cpu", "Cores", cores], ["thr", "Held back", v => percent(v == null ? null : v * 100)], ["mem", "Memory", bytes], ["pids", "Processes", whole], ["pc", "Waiting, CPU", percent], ["pm", "Waiting, memory", percent], ["pi", "Waiting, disk", percent], ["write", "Written", rate], ["read", "Read", rate]];
+  const t = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "When" }), ...cols.map(c => el("th", { class: "r", text: c[1] })))), el("tbody"));
+  for (let i = l.cpu.length - 1; i >= 0; i--) {
+    if (l.cpu[i] == null) continue;
+    t.tBodies[0].append(el("tr", {}, el("td", { class: "num", text: clock(l.from + (i + 0.5) * l.step, span) }), ...cols.map(c => el("td", { class: "r num", text: c[2](l[c[0]][i]) }))));
+  }
+  $("figures").replaceChildren(t);
+}
+
+// ---- asking ----
+async function ask(url) {
+  const r = await fetch(url, { credentials: "same-origin" });
+  if (!r.ok) throw new Error((await r.text()).trim() || "HTTP " + r.status);
+  return r.json();
+}
+let busy = false;
+async function refresh() {
+  if (busy || document.hidden) return;
+  busy = true;
+  try {
+    showOverview(await ask("/api/overview?since=" + since));
+    if (chosen) showDetail(await ask("/api/capsule?name=" + encodeURIComponent(chosen) + "&since=" + since));
+    $("problem").hidden = true;
+  } catch (e) {
+    $("problem").hidden = false;
+    $("problem").textContent = "Could not read from capsule dashboard: " + e.message + ". If it was ended, start it again and open the address it prints.";
+  }
+  busy = false;
+}
+function choose(name) { chosen = name; hover = null; remember(); refresh().then(() => { if (name) $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
+$("close").addEventListener("click", () => { chosen = null; detail = null; $("detail").hidden = true; remember(); refresh(); });
+$("as-table").addEventListener("click", () => {
+  asTable = !asTable; $("as-table").setAttribute("aria-pressed", asTable); $("as-table").textContent = asTable ? "Show the charts" : "Show the figures as a table";
+  if (detail) showDetail(detail);
+});
+PERIODS.forEach(([label, secs]) => {
+  const b = el("button", { type: "button", "aria-pressed": secs === since, text: label });
+  b.addEventListener("click", () => {
+    since = secs; hover = null; try { localStorage.setItem("since", secs); } catch (e) {}
+    [...$("periods").children].forEach(o => o.setAttribute("aria-pressed", o === b)); remember(); refresh();
+  });
+  $("periods").append(b);
+});
+if (!PERIODS.some(p => p[1] === since)) since = 3600;
+document.addEventListener("visibilitychange", refresh);
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>
