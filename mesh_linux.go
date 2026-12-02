@@ -470,6 +470,9 @@ type pskFile struct {
 	// one-time key the other end published for exactly this step.
 	Prev string `json:"prev,omitempty"`
 	CT2  string `json:"ct2,omitempty"`
+	// Wall names the mesh secret that went into this one, if one did, so
+	// that an end holding another, or none, knows why it cannot follow.
+	Wall string `json:"wall,omitempty"`
 }
 
 // pskChain is what the end that takes secrets up publishes beside them, in
@@ -621,7 +624,57 @@ func (ms *mesh) kick(ready []wgtypes.Key, want map[wgtypes.Key]wgtypes.PeerConfi
 // zero key, meaning none, unless the pair has a post-quantum one. kem is the
 // peer's ML-KEM key from its card, if it has one. fresh is set when a new
 // secret was just published, which the peer has still to pick up.
-func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh bool) {
+func (ms *mesh) preshared(peer wgtypes.Key, kem string) (*wgtypes.Key, bool) {
+	wall := meshWall()
+	key, fresh := ms.presharedKEM(peer, kem, wall)
+	if wall != nil && *key == (wgtypes.Key{}) {
+		// No ML-KEM secret with this peer, for whatever reason. A host with a
+		// mesh secret still has no tunnel without it: the secret alone
+		// stands in. A peer that holds it too arrives at the same key; one
+		// that does not cannot complete a handshake.
+		own := ms.id.key.PublicKey()
+		first, second := own, peer
+		if bytes.Compare(own[:], peer[:]) >= 0 {
+			first, second = peer, own
+		}
+		h := sha256.New()
+		h.Write([]byte("capsule-mesh-wall-alone-v1\x00"))
+		h.Write(wall)
+		h.Write(first[:])
+		h.Write(second[:])
+		var k wgtypes.Key
+		copy(k[:], h.Sum(nil))
+		return &k, fresh
+	}
+	return key, fresh
+}
+
+// meshWall is the mesh secret, if this host has one: 32 bytes in
+// mesh.secret in the settings folder, the same on every host of the mesh.
+// It is a third wall for tunnels, beside WireGuard's own exchange and the
+// ML-KEM chain, and one no public-key scheme has a part in: it goes into
+// every tunnel secret, and a host that has it makes no tunnel without it.
+func meshWall() []byte {
+	raw, err := os.ReadFile(filepath.Join(configDir(), "mesh.secret"))
+	if err != nil {
+		return nil
+	}
+	wall, err := b64.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(wall) != 32 {
+		return nil
+	}
+	return wall
+}
+
+func wallID(wall []byte) string {
+	if wall == nil {
+		return ""
+	}
+	sum := sha256.Sum256(append([]byte("capsule-mesh-wall-id-v1\x00"), wall...))
+	return hex.EncodeToString(sum[:8])
+}
+
+func (ms *mesh) presharedKEM(peer wgtypes.Key, kem string, wall []byte) (key *wgtypes.Key, fresh bool) {
 	none := &wgtypes.Key{}
 	own := ms.id.key.PublicKey()
 	first, second := own, peer
@@ -638,6 +691,10 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 		h.Write(first[:])
 		h.Write(second[:])
 		binary.Write(h, binary.BigEndian, epoch)
+		if wall != nil {
+			h.Write([]byte("capsule-mesh-wall-v1\x00"))
+			h.Write(wall)
+		}
 		var k wgtypes.Key
 		copy(k[:], h.Sum(nil))
 		return k
@@ -647,8 +704,16 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 	}
 	st := ms.psks[peer]
 	raw, readErr := os.ReadFile(path)
+	// Which mesh secret the published file was made with: it must be this end's, or none on both.
+	var published pskFile
+	sameWall := readErr == nil && json.Unmarshal(raw, &published) == nil && published.Wall == wallID(wall)
 	if !makes {
 		if readErr != nil {
+			return none, false
+		}
+		if !sameWall {
+			// Made with a mesh secret this end does not hold, or without the one it requires.
+			delete(ms.psks, peer)
 			return none, false
 		}
 		if st != nil && st.Raw == string(raw) {
@@ -748,7 +813,7 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 	if data, err := os.ReadFile(path + ".chain"); err == nil {
 		json.Unmarshal(data, &chain)
 	}
-	current := st != nil && readErr == nil && st.Raw == string(raw)
+	current := st != nil && readErr == nil && st.Raw == string(raw) && sameWall // a mesh secret given or taken away since begins anew
 	lost := current && chain.Lost != "" && chain.Lost == pskAck(st.Raw)
 	if current && st.Epoch == epoch && !lost {
 		st.path, st.kept, st.wrote = path, kept, true
@@ -760,7 +825,7 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (key *wgtypes.Key, fresh
 	if err != nil {
 		return none, false
 	}
-	file := pskFile{Epoch: epoch, CT: b64.EncodeToString(ct)}
+	file := pskFile{Epoch: epoch, CT: b64.EncodeToString(ct), Wall: wallID(wall)}
 	next, links := mix(secret, epoch), 0
 	// If the other end holds the key this end holds, and has published a
 	// one-time key, the new key continues the chain. Otherwise it begins one.
