@@ -207,4 +207,9 @@ func BenchmarkOuterCipher(b *testing.B) {
 	}
 }
 
-var outerKnown = map[string]string{}
+// Worked out on arm64; checked on amd64.
+var outerKnown = map[string]string{
+	"0000000000000000000000000000000000000000000000000000000000000000": "1f252a97afd9bf83d1e90e60e64a7383da4a0ac53949b5dff8759c517c478eed",
+	"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff": "389acfa1b6569608c3404e325f5a2b6e4e5fe9b10ff4317c40f1d7abcf5b8cf4",
+	"63617073756c652773206f776e206369706865722c206b65792074687265652e": "da767d48b76e4cd285a0fba971217935fd50ed93a0c0a7dbadde4c804aeae860",
+}
