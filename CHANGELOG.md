@@ -10,7 +10,7 @@ Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.
 
 Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Debian 12 and Ubuntu 24.04. All passed.
 
-One check of `test/cell.sh` failed on Ubuntu 22.04 and 24.04, with the unprivileged helper only: no tunnel secret continued from the one before. The test was at fault. A caller that leaves just as a secret changes never takes that one up, so the secret after it begins a new chain, as designed. The test now allows one more change and says when it needed it. With that it passed ten times of ten on those two, needing the extra change once.
+One check of `test/cell.sh` failed on Ubuntu 22.04 and 24.04, with the unprivileged helper only: no tunnel secret continued from the one before. The test was at fault. A caller that leaves just as a secret changes never takes that one up, so the secret after it begins a new chain, as designed. The test now allows one more change and says when it needed it. With that it passed eight times of eight on those two, needing the extra change once.
 
 ### Added
 
