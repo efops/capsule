@@ -2,3 +2,4 @@ bin/
 *.key
 examples/.cache/
 examples/out/
+/capsule
