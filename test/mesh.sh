@@ -9,7 +9,7 @@ W=$(mktemp -d)
 export CAPSULE_CONFIG="$W/conf" CAPSULE_DATA="$W/data"
 cleanup() {
   set +e # clearing up must not turn a passed run into a failure
-  for id in $("$CAPSULE" ps | grep -E '^(web|cli|probe|rogue)-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
+  for id in $("$CAPSULE" ps | grep -E '^(web|cli|probe|rogue|vault|caller)-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
   pkill -P $$ 2>/dev/null || true
   wait
   rm -rf "$W"
@@ -148,5 +148,37 @@ echo "$out" | grep -q blocked && fail "connections were sent to a dead instance 
 pass "health check: a dead instance gets no connections"
 [ "$("$CAPSULE" ps | grep -c '^web-')" = 1 ] || fail "capsule whose supervisor was killed is still listed"
 pass "a capsule whose supervisor was killed is cleared from ps"
+
+# ---- a mesh secret: a third wall, which a host that has it never does without ----
+# A capsule takes the mesh secret it finds when it starts, so each state gets a server started under it.
+capsule vault 'cat /proc/sys/kernel/random/uuid > /tmp/id; nc -ll -p 8080 -e /bin/reply & sleep 300' '[{"name":"caller","in":[8080]}]'
+capsule caller "for i in $TWELVE; do nc -w 3 vault 8080 || echo blocked; done" '[{"name":"vault","out":[8080]}]'
+mkdir walled
+card dev.key vault "" 127.0.0.1:51911 walled/vault.card
+card dev.key caller "" "" walled/caller.card
+reached() { echo "$1" | grep -Ec '^[0-9a-f]{8}-[0-9a-f-]{27}$' || true; }
+secret() { head -c 32 /dev/urandom | base64 > "$1/mesh.secret"; chmod 600 "$1/mesh.secret"; }
+vault() { # started anew, under the settings as they are now
+  for id in $("$CAPSULE" ps | grep -E '^vault-' | cut -d' ' -f1); do "$CAPSULE" kill "$id"; done
+  sleep 1
+  "$CAPSULE" run -trust dev.pub -peers walled -listen 51911 vault >/dev/null 2>&1 &
+  sleep 3
+}
+vault
+out=$(run caller -peers walled)
+[ "$(reached "$out")" = 12 ] || fail "test: without a mesh secret the two do not connect: $(reached "$out") of 12 (got: $out)"
+secret "$CAPSULE_CONFIG"
+vault
+out=$(run caller -peers walled)
+[ "$(reached "$out")" = 12 ] && pass "mesh secret: with it on both ends, connections go through" || fail "with the mesh secret on both ends, $(reached "$out") of 12 connections went through (got: $out)"
+# The same host in all but the mesh secret: without one, and with another.
+cp -R "$CAPSULE_CONFIG" "$W/conf-bare"; rm "$W/conf-bare/mesh.secret"
+cp -R "$CAPSULE_CONFIG" "$W/conf-other"; secret "$W/conf-other"
+out=$(CAPSULE_CONFIG="$W/conf-bare" run caller -peers walled)
+[ "$(reached "$out")" = 0 ] && pass "mesh secret: an end without it gets no tunnel" || fail "an end without the mesh secret made $(reached "$out") connections (got: $out)"
+out=$(CAPSULE_CONFIG="$W/conf-other" run caller -peers walled)
+[ "$(reached "$out")" = 0 ] && pass "mesh secret: an end with another secret gets no tunnel" || fail "an end with another mesh secret made $(reached "$out") connections (got: $out)"
+out=$(run caller -peers walled)
+[ "$(reached "$out")" = 12 ] && pass "mesh secret: after strangers were turned away, the right end still connects" || fail "after strangers were turned away, the right end no longer connects: $(reached "$out") of 12 (got: $out)"
 
 echo "all checks passed"

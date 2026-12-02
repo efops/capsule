@@ -159,6 +159,8 @@ type mesh struct {
 	accepted  map[string]bool // instances that accepted a new connection of ours since the last look
 	traffic   map[string][2]uint64
 	seen      string
+	wall      []byte // the mesh secret, as it was when this capsule first needed it
+	walled    bool   // whether that has been looked up
 	ownCard   string
 
 	listed  bool // this instance's own card says where to reach it
@@ -625,7 +627,12 @@ func (ms *mesh) kick(ready []wgtypes.Key, want map[wgtypes.Key]wgtypes.PeerConfi
 // peer's ML-KEM key from its card, if it has one. fresh is set when a new
 // secret was just published, which the peer has still to pick up.
 func (ms *mesh) preshared(peer wgtypes.Key, kem string) (*wgtypes.Key, bool) {
-	wall := meshWall()
+	// The mesh secret is taken once, when the capsule starts: every tunnel
+	// of one capsule then stands behind the same wall for as long as it runs.
+	if !ms.walled {
+		ms.wall, ms.walled = meshWall(), true
+	}
+	wall := ms.wall
 	key, fresh := ms.presharedKEM(peer, kem, wall)
 	if wall != nil && *key == (wgtypes.Key{}) {
 		// No ML-KEM secret with this peer, for whatever reason. A host with a
@@ -654,6 +661,8 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (*wgtypes.Key, bool) {
 // It is a third wall for tunnels, beside WireGuard's own exchange and the
 // ML-KEM chain, and one no public-key scheme has a part in: it goes into
 // every tunnel secret, and a host that has it makes no tunnel without it.
+// A capsule takes the secret it finds when it starts: to give a mesh one, or
+// another, its capsules are started again.
 func meshWall() []byte {
 	raw, err := os.ReadFile(filepath.Join(configDir(), "mesh.secret"))
 	if err != nil {
