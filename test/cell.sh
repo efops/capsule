@@ -228,7 +228,7 @@ sleep 17
 out=$(run web1)
 # A caller that left just as a secret changed never took that one up, so the
 # one after it begins a new chain, as it must. The change after that continues it.
-grep -q '"prev"' cards/*.psk || { sleep 17; out=$(run web1); }
+grep -q '"prev"' cards/*.psk || { echo "note a step was missed: $(cat cards/*.psk.chain | cut -c1-40 | tr '\n' ' ')"; sleep 17; out=$(run web1); }
 grep -q '"prev"' cards/*.psk || fail "after three changes no tunnel secret continues from the one before: $(cat cards/*.psk | cut -c1-80)"
 echo "$out" | grep -q blocked && fail "connections failed when the tunnels' secrets were chained (got: $out)"
 pass "each new tunnel secret is made from the one before and a one-time key, without losing connections"

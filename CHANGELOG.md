@@ -6,7 +6,11 @@ Fewer limits in the encryption (#35). 0.9.0 listed what its third wall did not c
 
 ### Tested on
 
-TESTED
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `test/levels.sh` given the 0.7.0 binary. On Alpine 3.23, as root: the suites that do not need systemd.
+
+Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Debian 12 and Ubuntu 24.04. All passed.
+
+One check of `test/cell.sh` failed on Ubuntu 22.04 and 24.04, with the unprivileged helper only: no tunnel secret continued from the one before. The test was at fault. A caller that leaves just as a secret changes never takes that one up, so the secret after it begins a new chain, as designed. The test now allows one more change and says when it needed it. With that it passed ten times of ten on those two, needing the extra change once.
 
 ### Added
 
