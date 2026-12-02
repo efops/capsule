@@ -61,9 +61,40 @@ capsule invents no cipher for it: each part is a published standard.
 - Sealing for a level 7 host without its secret is refused. A wrap made with another secret does not open, even with both of the host's private keys.
 - One secret per host, for all who seal for it. Whoever holds it has that wall and still faces the other two.
 
-There is no code-based encryption (Classic McEliece, HQC) in level 7: no
-implementation in Go exists under a licence capsule can ship. The shared
-secret is the wall that does not depend on one.
+**Each sealer their own secret.** `capsule host -secret -for alice` prints a
+secret that is alice's alone. A seal says which name went into it, and the
+host works that secret out again from its own. Putting `alice` on a line of
+`shared.withdrawn` in the host's settings folder withdraws it: nothing sealed
+with it opens there any more, and the others' secrets are untouched. The
+unnamed secret is withdrawn as `-`.
+
+### Level 9: a fourth exchange, of another kind
+
+Level 7's third wall for encrypted capsules is a secret that has to be
+carried. Level 9 adds a public-key scheme that is not built on lattices:
+Classic McEliece (mceliece6688128, level 5), which rests on error-correcting
+codes and has stood since 1978.
+
+| A key wrap for a level 9 host takes all of | |
+|---|---|
+| X25519 | elliptic curves |
+| ML-KEM-1024 | lattices |
+| Classic McEliece 6688128 | codes |
+| The shared secret | no public-key scheme at all |
+
+- A host is level 9 if `CAPSULE_LEVEL=9` is set when its secret is first made. It signs as a level 7 host does.
+- A Classic McEliece public key is a megabyte. It travels only in the host file (`capsule host -export`, then about 1.4 MB); the host's key carries its hash, so the host's id names it, and a host file with another key under that id is refused. Seals, orders, cards and the ledger stay the size they were: a seal grows by 300 bytes.
+- Whoever wraps a key for a level 9 host needs its host file as well as its shared secret: given with `-host`, or kept as `<name>.host` in `shared.d/`.
+- The host works its key out once, which takes a second or two, and keeps it beside its secret in `host.mceliece`, readable by its owner only.
+
+The implementation is the one written for Cloudflare's CIRCL and never
+merged there; no Go module under a licence capsule can ship offers the
+scheme. capsule carries it under CIRCL's BSD licence in
+`internal/mceliece/`, and checks it two ways: against the known answers of
+the reference implementation, and against the hash PQClean publishes for its
+own, separate implementation in C. What it has not had is a review by
+cryptographers of whether it runs in constant time, which is why it is one
+wall among four and never stands alone.
 
 The classical half (X25519, Ed25519) is there in case a flaw is found in the
 newer schemes, and is about as strong as level 1 against an ordinary
@@ -392,6 +423,7 @@ so hosts of both levels share tunnels.
 - The maker keeps its copy of the secret under the data folder, root-only, so a restart reuses it.
 - A handshake between ends holding different secrets fails silently and WireGuard waits five seconds to retry, so the ends coordinate. The end that takes a secret up writes `<a>-<b>.psk.ack`; the maker, at its start, waits up to a fifth of a second for that before any traffic is sent, which covers a peer on the same host. If a tunnel may have been tried too early, exactly one end restarts it once both hold the secret: the taker if the maker's card has an endpoint, otherwise the maker.
 - If the cards folder cannot be written, or a card has no ML-KEM key, that tunnel is WireGuard alone, as before.
+- **A mesh secret is a third wall for tunnels.** Put the same 32 random bytes, base64, in `mesh.secret` in the settings folder of every host of a mesh (`head -c 32 /dev/urandom | base64`). It goes into every tunnel secret beside WireGuard's own exchange and the ML-KEM chain, and no public-key scheme has a part in it. A host that has one makes no tunnel without it: a peer that lacks it, or holds another, cannot complete a handshake, and a peer whose card has no ML-KEM key is reached under the mesh secret alone. A capsule takes the secret it finds when it starts, so giving a mesh one, or another, means starting its capsules again.
 - A forged `.psk` file can only make a tunnel fail to connect, which anyone able to write to the cards folder could already do by deleting cards.
 
 **The secrets form a chain that does not end.** Since 0.9.0 a new secret is not made afresh each epoch but from the one before:

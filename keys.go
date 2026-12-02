@@ -20,6 +20,8 @@ import (
 	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 	"github.com/cloudflare/circl/sign/slhdsa"
+
+	"legacychain/capsule/internal/mceliece/mceliece6688128"
 )
 
 // Every signature here is two signatures over the same message, Ed25519 and
@@ -53,6 +55,7 @@ const (
 	level3     = 3
 	level5     = 5
 	level7     = 7
+	level9     = 9
 
 	slhParams  = slhdsa.SHA2_256f
 	slhPubSize = 64
@@ -86,6 +89,12 @@ func kemLevel(rawPub []byte) int {
 		if rawPub[len(rawPub)-1] == level7 {
 			return level7
 		}
+	case 32 + mlkem.EncapsulationKeySize1024 + sha256.Size + 1:
+		// A level 9 host's key ends in the hash of its Classic McEliece key,
+		// which is a megabyte and travels apart from it, in its host file.
+		if rawPub[len(rawPub)-1] == level9 {
+			return level9
+		}
 	}
 	return 0
 }
@@ -96,24 +105,26 @@ func levelName(level int) string {
 		return "3 (ML-KEM-768 and ML-DSA-65, with X25519 and Ed25519)"
 	case level7:
 		return "7 (ML-KEM-1024 and a shared secret; ML-DSA-87 and SLH-DSA-SHA2-256f; with X25519 and Ed25519)"
+	case level9:
+		return "9 (ML-KEM-1024, Classic McEliece 6688128 and a shared secret; ML-DSA-87 and SLH-DSA-SHA2-256f; with X25519 and Ed25519)"
 	}
 	return "5 (ML-KEM-1024 and ML-DSA-87, with X25519 and Ed25519)"
 }
 
-// validLevel reports whether keys can be made at this level.
+// validLevel reports whether signing keys can be made at this level.
 func validLevel(level int) bool { return level == level5 || level == level7 }
 
-// wantedLevel is the level new keys and new hosts get: 5, or what
-// CAPSULE_LEVEL asks for.
+// wantedLevel is the level new hosts get: 5, or what CAPSULE_LEVEL asks
+// for. Level 9 is a host's level; what it signs with is a level 7 key.
 func wantedLevel() (int, error) {
 	v := os.Getenv("CAPSULE_LEVEL")
 	if v == "" {
 		return level5, nil
 	}
-	if n, err := strconv.Atoi(v); err == nil && validLevel(n) {
+	if n, err := strconv.Atoi(v); err == nil && (validLevel(n) || n == level9) {
 		return n, nil
 	}
-	return 0, fmt.Errorf("CAPSULE_LEVEL is %q: keys are made at level 5 or 7", v)
+	return 0, fmt.Errorf("CAPSULE_LEVEL is %q: keys are made at level 5 or 7, hosts at 5, 7 or 9", v)
 }
 
 func derive(seed []byte, label string, size int) []byte {
@@ -199,6 +210,8 @@ func decodeSeed(text string) ([]byte, int, bool) {
 		text, level = rest, level5
 	} else if rest, ok := strings.CutPrefix(text, "7:"); ok {
 		text, level = rest, level7
+	} else if rest, ok := strings.CutPrefix(text, "9:"); ok {
+		text, level = rest, level9
 	}
 	seed, err := b64.DecodeString(text)
 	if err != nil || len(seed) != 32 {
@@ -214,7 +227,7 @@ func loadSigner(path string) (*signer, error) {
 		return nil, err
 	}
 	seed, level, ok := decodeSeed(string(raw))
-	if !ok {
+	if !ok || level == level9 { // 9 is a level hosts have; a signing key is of level 7 at most
 		return nil, fmt.Errorf("%s: not a capsule private key", path)
 	}
 	return newSignerAt(seed, level), nil
@@ -309,7 +322,10 @@ type hostKEM struct {
 	x      *ecdh.PrivateKey
 	m3     *mlkem.DecapsulationKey768 // one of these two, by the host's level
 	m5     *mlkem.DecapsulationKey1024
-	shared []byte // level 7: the secret this host shares with those who seal for it
+	shared []byte // level 7 and up: the secret this host shares with those who seal for it
+	seed   []byte // what named shared secrets are made from
+	tag    string
+	mc     *mcelieceKey // level 9: its Classic McEliece key
 }
 
 func newHostKEM(seed []byte, level int) (*hostKEM, error) {
@@ -325,8 +341,11 @@ func newHostKEM(seed []byte, level int) (*hostKEM, error) {
 		return &hostKEM{x: x, m3: m}, nil
 	}
 	tag := "capsule-host5-"
-	if level == level7 {
+	switch level {
+	case level7:
 		tag = "capsule-host7-"
+	case level9:
+		tag = "capsule-host9-"
 	}
 	x, err := ecdh.X25519().NewPrivateKey(derive(seed, tag+"x25519-v1", 32))
 	if err != nil {
@@ -337,27 +356,163 @@ func newHostKEM(seed []byte, level int) (*hostKEM, error) {
 		return nil, err
 	}
 	h := &hostKEM{x: x, m5: m}
-	if level == level7 {
-		h.shared = derive(seed, tag+"shared-v1", sharedSize)
+	if level >= level7 {
+		h.seed, h.tag = seed, tag
+		h.shared = h.sharedNamed("")
+	}
+	if level == level9 {
+		if h.mc, err = hostMcEliece(derive(seed, tag+"mceliece6688128-v1", mcelieceSeedSize)); err != nil {
+			return nil, err
+		}
 	}
 	return h, nil
 }
 
-// public is the X25519 public key followed by the ML-KEM encapsulation key.
-func (h *hostKEM) public() []byte {
-	if h.m5 != nil {
-		pub := append(h.x.PublicKey().Bytes(), h.m5.EncapsulationKey().Bytes()...)
-		if h.shared != nil {
-			pub = append(pub, level7)
-		}
-		return pub
+// sharedNamed is the secret this host shares under a name. The unnamed one
+// is for all who seal for it; a named one is for one of them, and can be
+// withdrawn without the others having to change theirs.
+func (h *hostKEM) sharedNamed(name string) []byte {
+	label := h.tag + "shared-v1"
+	if name != "" {
+		label += "\x00" + name
 	}
-	return append(h.x.PublicKey().Bytes(), h.m3.EncapsulationKey().Bytes()...)
+	return derive(h.seed, label, sharedSize)
+}
+
+func (h *hostKEM) level() int {
+	switch {
+	case h.m3 != nil:
+		return level3
+	case h.mc != nil:
+		return level9
+	case h.shared != nil:
+		return level7
+	}
+	return level5
+}
+
+// public is the X25519 public key followed by the ML-KEM encapsulation key,
+// and what marks a higher level.
+func (h *hostKEM) public() []byte {
+	if h.m5 == nil {
+		return append(h.x.PublicKey().Bytes(), h.m3.EncapsulationKey().Bytes()...)
+	}
+	pub := append(h.x.PublicKey().Bytes(), h.m5.EncapsulationKey().Bytes()...)
+	switch h.level() {
+	case level7:
+		pub = append(pub, level7)
+	case level9:
+		pub = append(append(pub, h.mc.pubHash[:]...), level9)
+	}
+	return pub
 }
 
 func (h *hostKEM) id() string { return hostKeyID(h.public()) }
 
 func hostKeyID(pub []byte) string { return hashID("capsule-host-key-v1", pub) }
+
+// ---- Classic McEliece, for level 9 ----
+
+// A Classic McEliece key takes a second or more to work out and its public
+// half is a megabyte, so a host works it out once and keeps it beside its
+// secret, and the public half travels only in the host file. The host's key
+// carries its hash, so the id still names all of it.
+const mcelieceSeedSize = 32
+
+type mcelieceKey struct {
+	priv    []byte
+	pubHash [sha256.Size]byte
+}
+
+type mcelieceKept struct {
+	For     string `json:"for"` // which seed it was worked out from
+	Private string `json:"private"`
+	Hash    string `json:"hash"`
+}
+
+func mcelieceFiles() (kept, pub string) {
+	return filepath.Join(configDir(), "host.mceliece"), filepath.Join(configDir(), "host.mceliece.pub")
+}
+
+// hostMcEliece returns the host's Classic McEliece key: what was kept, if it
+// was worked out from this seed, and otherwise worked out now and kept.
+func hostMcEliece(seed []byte) (*mcelieceKey, error) {
+	keptFile, pubFile := mcelieceFiles()
+	from := hashID("capsule-mceliece-kept-v1", seed)
+	if raw, err := os.ReadFile(keptFile); err == nil {
+		var k mcelieceKept
+		if json.Unmarshal(raw, &k) == nil && k.For == from {
+			priv, err1 := b64.DecodeString(k.Private)
+			hash, err2 := b64.DecodeString(k.Hash)
+			if err1 == nil && err2 == nil && len(priv) == mceliece6688128.PrivateKeySize && len(hash) == sha256.Size {
+				key := &mcelieceKey{priv: priv}
+				copy(key.pubHash[:], hash)
+				return key, nil
+			}
+		}
+	}
+	pk, sk := mceliece6688128.Scheme().DeriveKeyPair(seed)
+	pub, err := pk.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
+	priv, err := sk.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
+	key := &mcelieceKey{priv: priv, pubHash: sha256.Sum256(pub)}
+	// Kept for the next time. If it cannot be, the key is worked out again each time: slow, not wrong.
+	out, _ := json.Marshal(mcelieceKept{For: from, Private: b64.EncodeToString(priv), Hash: b64.EncodeToString(key.pubHash[:])})
+	if os.MkdirAll(filepath.Dir(keptFile), 0o755) == nil {
+		if publishFile(pubFile, pub, 0o644) == nil {
+			publishFile(keptFile, out, 0o600)
+		}
+	}
+	return key, nil
+}
+
+// publicMcEliece returns the public half, which is not kept in memory.
+func (h *hostKEM) publicMcEliece() ([]byte, error) {
+	_, pubFile := mcelieceFiles()
+	if pub, err := os.ReadFile(pubFile); err == nil && sha256.Sum256(pub) == h.mc.pubHash {
+		return pub, nil
+	}
+	pk, _ := mceliece6688128.Scheme().DeriveKeyPair(derive(h.seed, h.tag+"mceliece6688128-v1", mcelieceSeedSize))
+	return pk.MarshalBinary()
+}
+
+// givenMcEliece holds the Classic McEliece keys of the host files named on the command line, by host id.
+var givenMcEliece = map[string][]byte{}
+
+// mcelieceFor finds a level 9 host's Classic McEliece key and checks it
+// against the hash in the host's key: from a host file named on the command
+// line, one kept in shared.d, or this host's own if it is that host.
+func mcelieceFor(hostPub []byte) ([]byte, error) {
+	id := hostKeyID(hostPub)
+	want := hostPub[len(hostPub)-1-sha256.Size : len(hostPub)-1]
+	check := func(pub []byte) bool {
+		sum := sha256.Sum256(pub)
+		return len(pub) == mceliece6688128.PublicKeySize && bytes.Equal(sum[:], want)
+	}
+	if pub, ok := givenMcEliece[id]; ok && check(pub) {
+		return pub, nil
+	}
+	files, _ := filepath.Glob(filepath.Join(configDir(), "shared.d", "*.host"))
+	for _, f := range files {
+		var c hostCard
+		if raw, err := os.ReadFile(f); err == nil && json.Unmarshal(raw, &c) == nil && c.ID == id {
+			if pub, err := b64.DecodeString(c.McEliece); err == nil && check(pub) {
+				return pub, nil
+			}
+		}
+	}
+	if _, err := os.Stat(filepath.Join(configDir(), "host.key")); err == nil {
+		if self, err := hostBoxKey(); err == nil && self.mc != nil && self.id() == id {
+			return self.publicMcEliece()
+		}
+	}
+	return nil, fmt.Errorf("host %s is level 9: its host file is needed, which carries its Classic McEliece key. Give it with -host, or keep it as <name>.host in %s", id, filepath.Join(configDir(), "shared.d"))
+}
 
 // hostCard is what `capsule host -export` writes: what someone sealing a
 // capsule for this host needs, and nothing secret.
@@ -367,6 +522,8 @@ type hostCard struct {
 	Sign string `json:"sign"` // id of the key that signs this host's log and receipts
 	// SignKey is that key in full, for checking a piece of this host's log that does not carry it.
 	SignKey string `json:"sign_key,omitempty"`
+	// McEliece is a level 9 host's Classic McEliece key, a megabyte of it.
+	McEliece string `json:"mceliece,omitempty"`
 }
 
 // loadHostKeys reads exported host files and returns each host's encryption key by id.
@@ -385,6 +542,14 @@ func loadHostKeys(files []string) (map[string][]byte, error) {
 		if decodeErr != nil || kemLevel(pub) == 0 || hostKeyID(pub) != c.ID {
 			return nil, fmt.Errorf("%s: not a host file from `capsule host -export`", filepath.Base(f))
 		}
+		if kemLevel(pub) == level9 {
+			mc, err := b64.DecodeString(c.McEliece)
+			sum := sha256.Sum256(mc)
+			if err != nil || len(mc) != mceliece6688128.PublicKeySize || !bytes.Equal(sum[:], pub[len(pub)-1-sha256.Size:len(pub)-1]) {
+				return nil, fmt.Errorf("%s: the host is level 9, and the file does not carry the Classic McEliece key its id names", filepath.Base(f))
+			}
+			givenMcEliece[c.ID] = mc
+		}
 		keys[c.ID] = pub
 	}
 	return keys, nil
@@ -396,87 +561,121 @@ type recipient struct {
 	Ephemeral string `json:"ephemeral"` // X25519
 	KEM       string `json:"kem"`       // ML-KEM ciphertext
 	Key       string `json:"key"`
+	Shared    string `json:"shared,omitempty"`   // the name of the shared secret that went in, if it has one
+	McEliece  string `json:"mceliece,omitempty"` // Classic McEliece ciphertext, for a level 9 host
 }
 
-// wrapSecret binds both shared secrets and everything public about the
-// exchange into the key that wraps the part. Level 5 derives it with SHA-512.
-// At level 7 the secret the sealer and the host share goes in as well.
-func wrapSecret(level int, classical, postQuantum, shared, ephemeral, kemCiphertext, hostPub []byte) ([]byte, error) {
+// wrapSecret binds every shared secret and everything public about the
+// exchange into the key that wraps the part. From level 5 on it is derived
+// with SHA-512; from level 7 the secret the sealer and the host share goes in
+// as well, and at level 9 the secret of the Classic McEliece exchange.
+func wrapSecret(level int, classical, postQuantum, codeBased, shared []byte, sharedName string, ephemeral, kemCiphertext, hostPub []byte) ([]byte, error) {
 	secret := append(append([]byte{}, postQuantum...), classical...)
 	salt := append(append(append([]byte{}, ephemeral...), kemCiphertext...), hostPub...)
+	if level >= level7 && len(shared) != sharedSize {
+		return nil, fmt.Errorf("a level %d key wrap needs the shared secret", level)
+	}
 	switch level {
 	case level3:
 		return hkdf.Key(sha256.New, secret, salt, "capsule-wrap-v2", 32)
 	case level7:
-		if len(shared) != sharedSize {
-			return nil, errors.New("a level 7 key wrap needs the shared secret")
+		// The name is part of what is bound; an unnamed secret leaves the salt as 0.9.0 had it.
+		return hkdf.Key(sha512.New, append(secret, shared...), append(salt, sharedName...), "capsule-wrap-v4", 32)
+	case level9:
+		if len(codeBased) != mceliece6688128.SharedKeySize {
+			return nil, errors.New("a level 9 key wrap needs the Classic McEliece exchange")
 		}
-		return hkdf.Key(sha512.New, append(secret, shared...), salt, "capsule-wrap-v4", 32)
+		return hkdf.Key(sha512.New, append(append(secret, codeBased...), shared...), append(salt, sharedName...), "capsule-wrap-v5", 32)
 	}
 	return hkdf.Key(sha512.New, secret, salt, "capsule-wrap-v3", 32)
 }
 
-// sharedSecret is what `capsule host -secret` writes on a level 7 host: the
-// secret to hand, by a way both trust, to whoever seals capsules for it.
+// sharedSecret is what `capsule host -secret` writes on a host of level 7 or
+// 9: the secret to hand, by a way both trust, to whoever seals capsules for it.
 type sharedSecret struct {
 	Host   string `json:"host"`
+	Name   string `json:"name,omitempty"` // whose it is, if it was made for one sealer
 	Secret string `json:"secret"`
 }
 
-// given holds the shared secrets named on the command line, by host id.
-var given = map[string][]byte{}
+type heldSecret struct {
+	name   string
+	secret []byte
+}
 
-func readSharedSecret(path string) (string, []byte, error) {
+// given holds the shared secrets named on the command line, by host id.
+var given = map[string]heldSecret{}
+
+func readSharedSecret(path string) (string, heldSecret, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return "", nil, err
+		return "", heldSecret{}, err
 	}
 	var f sharedSecret
 	secret, decodeErr := []byte(nil), error(nil)
 	if err := json.Unmarshal(raw, &f); err == nil {
 		secret, decodeErr = b64.DecodeString(f.Secret)
 	}
-	if decodeErr != nil || len(secret) != sharedSize || !isID(f.Host) {
-		return "", nil, fmt.Errorf("%s: not a secret from `capsule host -secret`", filepath.Base(path))
+	if decodeErr != nil || len(secret) != sharedSize || !isID(f.Host) || (f.Name != "" && !nameRE.MatchString(f.Name)) {
+		return "", heldSecret{}, fmt.Errorf("%s: not a secret from `capsule host -secret`", filepath.Base(path))
 	}
-	return f.Host, secret, nil
+	return f.Host, heldSecret{f.Name, secret}, nil
 }
 
 // loadSharedSecrets takes in the files given with -shared.
 func loadSharedSecrets(files []string) error {
 	for _, f := range files {
-		host, secret, err := readSharedSecret(f)
+		host, held, err := readSharedSecret(f)
 		if err != nil {
 			return err
 		}
-		given[host] = secret
+		given[host] = held
 	}
 	return nil
 }
 
-// sharedFor finds the secret shared with a level 7 host: one given on the
-// command line, one kept in shared.d, or this host's own if it is that host.
-func sharedFor(hostPub []byte) ([]byte, error) {
+// sharedFor finds the secret shared with a host of level 7 or 9: one given on
+// the command line, one kept in shared.d, or this host's own if it is that host.
+func sharedFor(hostPub []byte) (heldSecret, error) {
 	id := hostKeyID(hostPub)
 	if s, ok := given[id]; ok {
 		return s, nil
 	}
 	files, _ := filepath.Glob(filepath.Join(configDir(), "shared.d", "*.secret"))
 	for _, f := range files {
-		if host, secret, err := readSharedSecret(f); err == nil && host == id {
-			return secret, nil
+		if host, held, err := readSharedSecret(f); err == nil && host == id {
+			return held, nil
 		}
 	}
 	if _, err := os.Stat(filepath.Join(configDir(), "host.key")); err == nil {
 		if self, err := hostBoxKey(); err == nil && self.shared != nil && self.id() == id {
-			return self.shared, nil
+			return heldSecret{"", self.shared}, nil
 		}
 	}
-	return nil, fmt.Errorf("host %s is level 7: the secret it shares is needed as well as its host file. Get it there with `capsule host -secret`, bring it over by a way you trust, and give it with -shared or keep it in %s", id, filepath.Join(configDir(), "shared.d"))
+	return heldSecret{}, fmt.Errorf("host %s is level %d: the secret it shares is needed as well as its host file. Get it there with `capsule host -secret`, bring it over by a way you trust, and give it with -shared or keep it in %s", id, kemLevel(hostPub), filepath.Join(configDir(), "shared.d"))
+}
+
+// withdrawn reports whether this host has withdrawn the shared secret of
+// that name: it is listed in shared.withdrawn, one name a line, the unnamed
+// secret as "-".
+func withdrawn(name string) bool {
+	raw, err := os.ReadFile(filepath.Join(configDir(), "shared.withdrawn"))
+	if err != nil {
+		return false
+	}
+	if name == "" {
+		name = "-"
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.TrimSpace(line) == name {
+			return true
+		}
+	}
+	return false
 }
 
 // wrapKey encrypts part so that only the holder of the host's secret can
-// recover it, and only by undoing both key exchanges.
+// recover it, and only by undoing every key exchange.
 func wrapKey(part, hostPub []byte) (recipient, error) {
 	var r recipient
 	level := kemLevel(hostPub)
@@ -495,9 +694,23 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 	if err != nil {
 		return r, err
 	}
-	var shared []byte
-	if level == level7 {
-		if shared, err = sharedFor(hostPub); err != nil {
+	var held heldSecret
+	if level >= level7 {
+		if held, err = sharedFor(hostPub); err != nil {
+			return r, err
+		}
+	}
+	var codeBased, codeCiphertext []byte
+	if level == level9 {
+		mcPub, err := mcelieceFor(hostPub)
+		if err != nil {
+			return r, err
+		}
+		pk, err := mceliece6688128.Scheme().UnmarshalBinaryPublicKey(mcPub)
+		if err != nil {
+			return r, err
+		}
+		if codeCiphertext, codeBased, err = mceliece6688128.Scheme().Encapsulate(pk); err != nil {
 			return r, err
 		}
 	}
@@ -515,7 +728,7 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 		}
 		postQuantum, ciphertext = ek.Encapsulate()
 	}
-	key, err := wrapSecret(level, classical, postQuantum, shared, eph.PublicKey().Bytes(), ciphertext, hostPub)
+	key, err := wrapSecret(level, classical, postQuantum, codeBased, held.secret, held.name, eph.PublicKey().Bytes(), ciphertext, hostPub)
 	if err != nil {
 		return r, err
 	}
@@ -525,19 +738,25 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 	}
 	// The wrapping key is used exactly once, so a fixed nonce is safe.
 	wrapped := aead.Seal(nil, make([]byte, aead.NonceSize()), part, nil)
-	return recipient{
+	r = recipient{
 		Host:      hostKeyID(hostPub),
 		Ephemeral: b64.EncodeToString(eph.PublicKey().Bytes()),
 		KEM:       b64.EncodeToString(ciphertext),
 		Key:       b64.EncodeToString(wrapped),
-	}, nil
+		Shared:    held.name,
+	}
+	if codeCiphertext != nil {
+		r.McEliece = b64.EncodeToString(codeCiphertext)
+	}
+	return r, nil
 }
 
 func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	ephRaw, err1 := b64.DecodeString(r.Ephemeral)
 	ciphertext, err2 := b64.DecodeString(r.KEM)
 	wrapped, err3 := b64.DecodeString(r.Key)
-	if err1 != nil || err2 != nil || err3 != nil {
+	codeCiphertext, err4 := b64.DecodeString(r.McEliece)
+	if err1 != nil || err2 != nil || err3 != nil || err4 != nil || (r.Shared != "" && !nameRE.MatchString(r.Shared)) {
 		return nil, errors.New("capsule.seal is malformed")
 	}
 	eph, err := ecdh.X25519().NewPublicKey(ephRaw)
@@ -548,12 +767,9 @@ func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	level, postQuantum := level3, []byte(nil)
+	level := host.level()
+	var postQuantum []byte
 	if host.m5 != nil {
-		level = level5
-		if host.shared != nil {
-			level = level7
-		}
 		postQuantum, err = host.m5.Decapsulate(ciphertext)
 	} else {
 		postQuantum, err = host.m3.Decapsulate(ciphertext)
@@ -561,7 +777,26 @@ func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	key, err := wrapSecret(level, classical, postQuantum, host.shared, ephRaw, ciphertext, host.public())
+	var shared, codeBased []byte
+	if level >= level7 {
+		if host.seed != nil && withdrawn(r.Shared) {
+			return nil, errors.New("the shared secret it was sealed with has been withdrawn on this host")
+		}
+		shared = host.shared
+		if r.Shared != "" && host.seed != nil {
+			shared = host.sharedNamed(r.Shared)
+		}
+	}
+	if level == level9 {
+		sk, err := mceliece6688128.Scheme().UnmarshalBinaryPrivateKey(host.mc.priv)
+		if err != nil {
+			return nil, err
+		}
+		if codeBased, err = mceliece6688128.Scheme().Decapsulate(sk, codeCiphertext); err != nil {
+			return nil, err
+		}
+	}
+	key, err := wrapSecret(level, classical, postQuantum, codeBased, shared, r.Shared, ephRaw, ciphertext, host.public())
 	if err != nil {
 		return nil, err
 	}

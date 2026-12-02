@@ -7,8 +7,10 @@ import (
 	"crypto/ed25519"
 	"crypto/mlkem"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"legacychain/capsule/internal/mceliece/mceliece6688128"
 	"os"
 	"path/filepath"
 	"slices"
@@ -374,6 +376,12 @@ func TestLevelSeven(t *testing.T) {
 		t.Fatal("keygen -level 7 did not make a level 7 key")
 	}
 	wantErr(t, cmdKeygen([]string{"-level", "3", filepath.Join(dir, "old")}), "usage")
+	t.Setenv("CAPSULE_LEVEL", "9") // a level for hosts: keygen then makes a level 7 key
+	must(t, cmdKeygen([]string{filepath.Join(dir, "nine")}))
+	if loaded, err := loadSigner(filepath.Join(dir, "nine.key")); err != nil || loaded.level != level7 {
+		t.Fatalf("with CAPSULE_LEVEL=9, keygen did not make a level 7 key: %v", err)
+	}
+	t.Setenv("CAPSULE_LEVEL", "")
 
 	// Key wraps: nothing opens without the shared secret, on either side.
 	t.Setenv("CAPSULE_CONFIG", t.TempDir())
@@ -406,7 +414,7 @@ func TestLevelSeven(t *testing.T) {
 	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: host.m5}); err == nil {
 		t.Fatal("opened with both private keys and no shared secret")
 	}
-	given[host.id()] = bytes.Repeat([]byte{9}, sharedSize)
+	given[host.id()] = heldSecret{secret: bytes.Repeat([]byte{9}, sharedSize)}
 	wrong, err := wrapKey(part, host.public())
 	must(t, err)
 	if _, err := unwrapKey(wrong, host); err == nil {
@@ -417,6 +425,152 @@ func TestLevelSeven(t *testing.T) {
 		if _, _, err := readSharedSecret(file); err == nil {
 			t.Errorf("%s was read as a shared secret", bad)
 		}
+	}
+}
+
+// Level 9: a key wrap for such a host also takes a Classic McEliece
+// exchange, whose key travels in the host file and is named by the host's id.
+func TestLevelNine(t *testing.T) {
+	conf := t.TempDir()
+	t.Setenv("CAPSULE_CONFIG", conf)
+	seed := bytes.Repeat([]byte{5}, 32)
+	host, err := newHostKEM(seed, level9)
+	must(t, err)
+	pub := host.public()
+	if kemLevel(pub) != level9 || host.level() != level9 || len(host.shared) != sharedSize {
+		t.Fatal("a level 9 host is not one")
+	}
+	seven, err := newHostKEM(seed, level7)
+	must(t, err)
+	if host.id() == seven.id() || bytes.Equal(host.shared, seven.shared) || bytes.Equal(host.x.Bytes(), seven.x.Bytes()) {
+		t.Fatal("one seed gives a level 7 and a level 9 host that share a part")
+	}
+	// What was kept is what is used the next time, and it is the same key.
+	kept, pubFile := mcelieceFiles()
+	info, err := os.Stat(kept)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("the Classic McEliece key was not kept for its owner alone: %v", err)
+	}
+	again, err := newHostKEM(seed, level9)
+	must(t, err)
+	if again.id() != host.id() || !bytes.Equal(again.mc.priv, host.mc.priv) {
+		t.Fatal("the host is another host the second time")
+	}
+	mc, err := host.publicMcEliece()
+	must(t, err)
+	if sum := sha256.Sum256(mc); len(mc) != 1044992 || !bytes.Equal(sum[:], pub[len(pub)-33:len(pub)-1]) {
+		t.Fatal("the host's key does not name its Classic McEliece key")
+	}
+
+	part := []byte("0123456789abcdef0123456789abcdef")
+	given[host.id()] = heldSecret{secret: host.shared}
+	defer delete(given, host.id())
+	defer delete(givenMcEliece, host.id())
+	// Without the host file there is no Classic McEliece key to wrap for. (The host's own files are moved away: it is not this machine.)
+	must(t, os.Rename(pubFile, pubFile+".away"))
+	must(t, os.Rename(kept, kept+".away"))
+	if _, err := wrapKey(part, pub); err == nil || !strings.Contains(err.Error(), "level 9") {
+		t.Fatalf("wrapped for a level 9 host without its Classic McEliece key: %v", err)
+	}
+	// A host file with another key under this host's id is refused.
+	other := bytes.Repeat([]byte{1}, len(mc))
+	card := func(mcKey []byte) string {
+		out, _ := json.Marshal(hostCard{ID: host.id(), Key: b64.EncodeToString(pub), McEliece: b64.EncodeToString(mcKey)})
+		file := filepath.Join(t.TempDir(), "h.host")
+		must(t, os.WriteFile(file, out, 0o644))
+		return file
+	}
+	if _, err := loadHostKeys([]string{card(other)}); err == nil || !strings.Contains(err.Error(), "Classic McEliece") {
+		t.Fatalf("a host file with another Classic McEliece key was accepted: %v", err)
+	}
+	if _, err := loadHostKeys([]string{card(nil)}); err == nil {
+		t.Fatal("a level 9 host file without a Classic McEliece key was accepted")
+	}
+	_, err = loadHostKeys([]string{card(mc)})
+	must(t, err)
+	r, err := wrapKey(part, pub)
+	must(t, err)
+	if r.McEliece == "" {
+		t.Fatal("the wrap carries no Classic McEliece ciphertext")
+	}
+	got, err := unwrapKey(r, host)
+	if err != nil || !bytes.Equal(got, part) {
+		t.Fatalf("a level 9 host cannot open what was wrapped for it: %v", err)
+	}
+	// Each exchange is needed. With the right X25519 and ML-KEM keys and the right shared secret, but another Classic McEliece key:
+	wrongSeed := bytes.Repeat([]byte{6}, 32)
+	pk2, sk2 := mceliece6688128.Scheme().DeriveKeyPair(wrongSeed)
+	_ = pk2
+	priv2, _ := sk2.MarshalBinary()
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: host.m5, shared: host.shared, mc: &mcelieceKey{priv: priv2, pubHash: host.mc.pubHash}}); err == nil {
+		t.Fatal("opened without the Classic McEliece key")
+	}
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: host.m5, shared: bytes.Repeat([]byte{9}, sharedSize), mc: host.mc}); err == nil {
+		t.Fatal("opened without the shared secret")
+	}
+	stranger, err := newHostKEM(bytes.Repeat([]byte{8}, 32), level5)
+	must(t, err)
+	if _, err := unwrapKey(r, &hostKEM{x: host.x, m5: stranger.m5, shared: host.shared, mc: host.mc}); err == nil {
+		t.Fatal("opened without the ML-KEM key")
+	}
+	if _, err := unwrapKey(r, &hostKEM{x: stranger.x, m5: host.m5, shared: host.shared, mc: host.mc}); err == nil {
+		t.Fatal("opened without the X25519 key")
+	}
+	edited := r
+	otherWrap, err := wrapKey(part, pub)
+	must(t, err)
+	edited.McEliece = otherWrap.McEliece
+	if _, err := unwrapKey(edited, host); err == nil {
+		t.Fatal("opened with another wrap's Classic McEliece ciphertext")
+	}
+}
+
+// A shared secret can be one sealer's own, and withdrawn without touching the others.
+func TestNamedSharedSecrets(t *testing.T) {
+	conf := t.TempDir()
+	t.Setenv("CAPSULE_CONFIG", conf)
+	host, err := newHostKEM(bytes.Repeat([]byte{3}, 32), level7)
+	must(t, err)
+	alice, bob := host.sharedNamed("alice"), host.sharedNamed("bob")
+	if bytes.Equal(alice, bob) || bytes.Equal(alice, host.shared) || !bytes.Equal(host.sharedNamed(""), host.shared) {
+		t.Fatal("named secrets are not each their own")
+	}
+	part := []byte("0123456789abcdef0123456789abcdef")
+	wrapAs := func(name string, secret []byte) recipient {
+		given[host.id()] = heldSecret{name, secret}
+		defer delete(given, host.id())
+		r, err := wrapKey(part, host.public())
+		must(t, err)
+		return r
+	}
+	a, b, plain := wrapAs("alice", alice), wrapAs("bob", bob), wrapAs("", host.shared)
+	for name, r := range map[string]recipient{"alice": a, "bob": b, "": plain} {
+		if got, err := unwrapKey(r, host); err != nil || !bytes.Equal(got, part) || r.Shared != name {
+			t.Fatalf("a wrap made with the secret named %q does not open: %v", name, err)
+		}
+	}
+	// One sealer's secret under another's name opens nothing; nor does a wrap whose name was edited.
+	if _, err := unwrapKey(wrapAs("bob", alice), host); err == nil {
+		t.Fatal("alice's secret opened under bob's name")
+	}
+	edited := a
+	edited.Shared = ""
+	if _, err := unwrapKey(edited, host); err == nil {
+		t.Fatal("a wrap opened with its secret's name taken off")
+	}
+	must(t, os.WriteFile(filepath.Join(conf, "shared.withdrawn"), []byte("alice\n"), 0o644))
+	if _, err := unwrapKey(a, host); err == nil || !strings.Contains(err.Error(), "withdrawn") {
+		t.Fatalf("a wrap made with a withdrawn secret still opens: %v", err)
+	}
+	if _, err := unwrapKey(b, host); err != nil {
+		t.Fatal("withdrawing one sealer's secret shut another out")
+	}
+	if _, err := unwrapKey(plain, host); err != nil {
+		t.Fatal("withdrawing a named secret shut out the unnamed one")
+	}
+	must(t, os.WriteFile(filepath.Join(conf, "shared.withdrawn"), []byte("-\n"), 0o644))
+	if _, err := unwrapKey(plain, host); err == nil {
+		t.Fatal("the unnamed secret cannot be withdrawn")
 	}
 }
 

@@ -46,6 +46,7 @@ env CAPSULE_CONFIG="$W/other/conf" "$CAPSULE" host -export > other.json
 # If the operator's workstation is level 7, the host needs the secret it shares, to answer it.
 mkdir -p host/conf/shared.d
 oper host -secret > host/conf/shared.d/oper.secret 2>/dev/null || rm -f host/conf/shared.d/oper.secret
+oper host -export > host/conf/shared.d/oper.host # and, if it is level 9, its host file, for the key that is too large to travel in an order
 hosthex() { ls ledger/orders | head -1; }
 
 mkdir -p web/rootfs/bin

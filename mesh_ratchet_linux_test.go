@@ -140,3 +140,79 @@ func TestTunnelSecretsFormAChain(t *testing.T) {
 		t.Fatal("the two ends do not agree on a secret that stands alone")
 	}
 }
+
+// A host with a mesh secret makes no tunnel without it.
+func TestMeshSecretIsAThirdWall(t *testing.T) {
+	t.Setenv("CAPSULE_DATA", t.TempDir())
+	withWall, without, other := t.TempDir(), t.TempDir(), t.TempDir()
+	must(t, os.WriteFile(filepath.Join(withWall, "mesh.secret"), []byte(b64.EncodeToString(bytes.Repeat([]byte{1}, 32))+"\n"), 0o600))
+	must(t, os.WriteFile(filepath.Join(other, "mesh.secret"), []byte(b64.EncodeToString(bytes.Repeat([]byte{2}, 32))), 0o600))
+	cards := t.TempDir()
+	identity := func() *meshIdentity {
+		key, err := wgtypes.GeneratePrivateKey()
+		must(t, err)
+		dk, err := mlkem.GenerateKey1024()
+		must(t, err)
+		return &meshIdentity{key: key, kem5: dk}
+	}
+	a, b := identity(), identity()
+	pa, pb := a.key.PublicKey(), b.key.PublicKey()
+	if bytes.Compare(pa[:], pb[:]) > 0 {
+		a, b, pa, pb = b, a, pb, pa
+	}
+	var none wgtypes.Key
+	// Each end is asked under its own settings folder; a new pair of ends each time, so nothing is remembered.
+	ends := func(makerConf, takerConf, ticks string, kem bool) (wgtypes.Key, wgtypes.Key) {
+		t.Helper()
+		t.Setenv("CAPSULE_PSK_TICKS", ticks)
+		theirs := ""
+		if kem {
+			theirs = b.kemKey()
+		}
+		t.Setenv("CAPSULE_CONFIG", makerConf)
+		made, _ := (&mesh{id: a, cards: cards}).preshared(pb, theirs)
+		t.Setenv("CAPSULE_CONFIG", takerConf)
+		took, _ := (&mesh{id: b, cards: cards}).preshared(pa, a.kemKey())
+		return *made, *took
+	}
+	plain, got := ends(without, without, "7", true)
+	if plain != got || plain == none {
+		t.Fatal("without a mesh secret the two ends do not agree, as they did")
+	}
+	walled, got := ends(withWall, withWall, "11", true)
+	if walled != got || walled == none {
+		t.Fatal("two ends holding the mesh secret do not agree")
+	}
+	files, _ := filepath.Glob(filepath.Join(cards, "*.psk"))
+	raw, _ := os.ReadFile(files[0])
+	if !strings.Contains(string(raw), `"wall"`) || strings.Contains(string(raw), b64.EncodeToString(bytes.Repeat([]byte{1}, 32))) {
+		t.Fatalf("the published secret does not name the mesh secret, or gives it away: %s", raw)
+	}
+	for name, c := range map[string][2]string{
+		"the maker has it and the taker does not": {withWall, without},
+		"the taker has it and the maker does not": {without, withWall},
+		"each has another":                        {withWall, other},
+	} {
+		made, took := ends(c[0], c[1], "13", true)
+		if made == took {
+			t.Errorf("%s: the two ends still arrive at one secret", name)
+		}
+		if (c[0] != without && made == none) || (c[1] != without && took == none) {
+			t.Errorf("%s: an end holding a mesh secret would talk without any secret", name)
+		}
+	}
+	// A peer whose card has no ML-KEM key: with the mesh secret on both ends there is still a secret, the same on both.
+	for _, f := range files {
+		os.Remove(f)
+	}
+	t.Setenv("CAPSULE_CONFIG", withWall)
+	made, _ := (&mesh{id: a, cards: cards}).preshared(pb, "")
+	took, _ := (&mesh{id: b, cards: cards}).preshared(pa, "")
+	if *made != *took || *made == none {
+		t.Fatal("without ML-KEM keys, two ends holding the mesh secret do not agree on it alone")
+	}
+	t.Setenv("CAPSULE_CONFIG", without)
+	if bare, _ := (&mesh{id: b, cards: cards}).preshared(pa, ""); *bare != none {
+		t.Fatal("an end without a mesh secret made one up")
+	}
+}

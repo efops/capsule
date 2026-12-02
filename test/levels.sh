@@ -102,6 +102,63 @@ on keeper "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev
 capsule app own seven
 on seven "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev/null && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = own ] && pass "a level 7 host seals for itself with no file to pass" || fail "a level 7 host could not seal for itself"
 
+# ---- one sealer's own secret, and taking it back ----
+on seven "$CAPSULE" host -secret -for alice > alice.secret
+on seven "$CAPSULE" host -secret -for bob > bob.secret
+[ "$(sed -n 's/.*"secret": "\(.*\)".*/\1/p' alice.secret)" != "$(sed -n 's/.*"secret": "\(.*\)".*/\1/p' bob.secret)" ] && grep -q '"name": "alice"' alice.secret || fail "named secrets are not each their own"
+for who in alice bob; do
+  capsule app "from-$who" seven
+  "$CAPSULE" seal -key new.key -host seven.host -shared $who.secret app >/dev/null
+  cp -R app "app-$who"
+  [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" "app-$who" 2>&1 | tail -1)" = "from-$who" ] || fail "a capsule sealed with $who's secret did not run: $(on seven "$CAPSULE" run -trust "$W/new.pub" "app-$who" 2>&1 | tail -2)"
+done
+pass "a level 7 host gives each sealer a secret of their own, and capsules sealed with either run"
+echo alice > seven/conf/shared.withdrawn
+capsule app after-alice seven; "$CAPSULE" seal -key new.key -host seven.host -shared alice.secret app >/dev/null
+on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | grep -q after-alice && fail "a capsule sealed with a withdrawn secret ran"
+capsule app after-bob seven; "$CAPSULE" seal -key new.key -host seven.host -shared bob.secret app >/dev/null
+[ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = after-bob ] && pass "one sealer's secret is withdrawn; the other's still opens" || fail "withdrawing alice's secret shut bob out too"
+on seven "$CAPSULE" host -secret -for alice >/dev/null 2>&1 && fail "a withdrawn secret was handed out again"
+rm seven/conf/shared.withdrawn
+
+# ---- level 9: Classic McEliece as well ----
+on nine env CAPSULE_LEVEL=9 "$CAPSULE" host | grep -q '^level 9 .*Classic McEliece' && pass "a host made with CAPSULE_LEVEL=9 is level 9" || fail "CAPSULE_LEVEL=9 did not make a level 9 host: $(on nine "$CAPSULE" host)"
+[ "$(stat -c %a nine/conf/host.mceliece)" = 600 ] || fail "the host's Classic McEliece key is not its owner's alone"
+on nine "$CAPSULE" host -export > nine.host
+on nine "$CAPSULE" host -secret > nine.secret
+[ "$(wc -c < nine.host)" -gt 1300000 ] && pass "its host file carries a Classic McEliece key, $(($(wc -c < nine.host) / 1024)) KB of it" || fail "a level 9 host file is only $(wc -c < nine.host) bytes"
+capsule app fourfold nine
+"$CAPSULE" seal -key new.key -host nine.host -shared nine.secret app >/dev/null
+grep -q '"mceliece"' app/capsule.seal || fail "the seal carries no Classic McEliece ciphertext"
+[ "$(wc -c < app/capsule.seal)" -lt 20000 ] || fail "the megabyte of key went into the seal ($(wc -c < app/capsule.seal) bytes)"
+[ "$(on nine "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = fourfold ] && pass "a capsule sealed for the level 9 host runs there, through four exchanges" || fail "a capsule sealed for a level 9 host did not run: $(on nine "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -2)"
+on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | grep -q fourfold && fail "another host opened a capsule sealed for the level 9 host"
+# The host file with the Classic McEliece key taken out, or another host's put in, is refused.
+if python3 - nine.host bare.host <<'PY' 2>/dev/null
+import json, sys
+c = json.load(open(sys.argv[1])); del c["mceliece"]; json.dump(c, open(sys.argv[2], "w"))
+PY
+then
+  capsule app nokey nine
+  out=$("$CAPSULE" seal -key new.key -host bare.host -shared nine.secret app 2>&1) && fail "sealed for a level 9 host without its Classic McEliece key"
+  echo "$out" | grep -q "Classic McEliece" && pass "without the Classic McEliece key the host's id names, nothing is sealed for it" || fail "the refusal does not say what is missing: $out"
+else
+  cp nine.host bare.host # no python3 here to take the key out; the unit tests do
+fi
+# With the Classic McEliece ciphertext taken out of a seal, the host cannot open it.
+capsule app cut nine; "$CAPSULE" seal -key new.key -host nine.host -shared nine.secret app >/dev/null
+if python3 - app/capsule.seal <<'PY' 2>/dev/null
+import json, sys
+s = json.load(open(sys.argv[1])); assert s["recipients"][0].pop("mceliece"); json.dump(s, open(sys.argv[1], "w"))
+PY
+then on nine "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | grep -q '^cut$' && fail "a seal with its Classic McEliece part cut out still opened"; pass "a seal changed after signing, or without its Classic McEliece part, does not open"
+fi
+mkdir -p keeper9/conf/shared.d; cp nine.secret nine.host keeper9/conf/shared.d/
+capsule app stored nine
+on keeper9 "$CAPSULE" seal -key "$W/new.key" "$W/app" >/dev/null 2>&1 && fail "sealed for a host whose host file was not given" || true
+keys=$(on nine "$CAPSULE" host); t0=$(date +%s); for i in 1 2 3 4 5; do on nine "$CAPSULE" host >/dev/null; done
+[ $(( $(date +%s) - t0 )) -le 4 ] && [ "$(on nine "$CAPSULE" host)" = "$keys" ] && pass "the Classic McEliece key is worked out once and kept: the host answers at once, and is the same host" || fail "a level 9 host works its key out again every time ($(( $(date +%s) - t0 )) s for five commands)"
+
 # ---- carried over from an older capsule ----
 if [ -n "$OLD" ]; then
   "$OLD" keygen was >/dev/null
@@ -121,6 +178,7 @@ if [ -n "$OLD" ]; then
   fi
   on five "$OLD" host >/dev/null 2>&1 && fail "the older version read a level 5 host secret as its own kind"
   on seven "$OLD" host >/dev/null 2>&1 && fail "the older version read a level 7 host secret as its own kind"
+  on nine "$OLD" host >/dev/null 2>&1 && fail "the older version read a level 9 host secret as its own kind"
   pass "the older version refuses a level 5 host's secret rather than misreading it"
 fi
 echo "all level checks passed"

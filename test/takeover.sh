@@ -48,6 +48,7 @@ done
 for h in a b c; do for o in a b c oper; do
   mkdir -p $o/conf/shared.d
   on $h host -secret > $o/conf/shared.d/$h.secret 2>/dev/null || rm -f $o/conf/shared.d/$h.secret
+  cp $h.host $o/conf/shared.d/$h.host # a level 9 host's file carries a key that travels no other way
 done; done
 release() { # $1 = name, $2 = shell script, $3 = extra manifest fields
   rm -rf "src/$1"; mkdir -p "src/$1/rootfs/bin"
