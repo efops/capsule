@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787 849" width="787" role="img" aria-label="sh demo/first.sh: a recording of what it prints">
+<style>
+text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8;white-space:pre}
+.h{font-weight:700}.d{fill:#a8a29e}.no{fill:#fb923c}.t{fill:#a8a29e;font-size:12px}
+@keyframes s0{0%,8.20%{opacity:0}9.00%,98%{opacity:1}100%{opacity:0}}
+#l0{animation:s0 24.4s linear infinite}
+@keyframes s1{0%,10.25%{opacity:0}11.05%,98%{opacity:1}100%{opacity:0}}
+#l1{animation:s1 24.4s linear infinite}
+@keyframes s2{0%,10.25%{opacity:0}11.05%,98%{opacity:1}100%{opacity:0}}
+#l2{animation:s2 24.4s linear infinite}
+@keyframes s3{0%,15.98%{opacity:0}16.78%,98%{opacity:1}100%{opacity:0}}
+#l3{animation:s3 24.4s linear infinite}
+@keyframes s4{0%,18.03%{opacity:0}18.83%,98%{opacity:1}100%{opacity:0}}
+#l4{animation:s4 24.4s linear infinite}
+@keyframes s5{0%,19.47%{opacity:0}20.27%,98%{opacity:1}100%{opacity:0}}
+#l5{animation:s5 24.4s linear infinite}
+@keyframes s6{0%,18.03%{opacity:0}18.83%,98%{opacity:1}100%{opacity:0}}
+#l6{animation:s6 24.4s linear infinite}
+@keyframes s7{0%,23.77%{opacity:0}24.57%,98%{opacity:1}100%{opacity:0}}
+#l7{animation:s7 24.4s linear infinite}
+@keyframes s8{0%,25.82%{opacity:0}26.62%,98%{opacity:1}100%{opacity:0}}
+#l8{animation:s8 24.4s linear infinite}
+@keyframes s9{0%,27.25%{opacity:0}28.05%,98%{opacity:1}100%{opacity:0}}
+#l9{animation:s9 24.4s linear infinite}
+@keyframes s10{0%,29.51%{opacity:0}30.31%,98%{opacity:1}100%{opacity:0}}
+#l10{animation:s10 24.4s linear infinite}
+@keyframes s11{0%,30.94%{opacity:0}31.74%,98%{opacity:1}100%{opacity:0}}
+#l11{animation:s11 24.4s linear infinite}
+@keyframes s12{0%,29.51%{opacity:0}30.31%,98%{opacity:1}100%{opacity:0}}
+#l12{animation:s12 24.4s linear infinite}
+@keyframes s13{0%,35.25%{opacity:0}36.05%,98%{opacity:1}100%{opacity:0}}
+#l13{animation:s13 24.4s linear infinite}
+@keyframes s14{0%,37.30%{opacity:0}38.10%,98%{opacity:1}100%{opacity:0}}
+#l14{animation:s14 24.4s linear infinite}
+@keyframes s15{0%,40.98%{opacity:0}41.78%,98%{opacity:1}100%{opacity:0}}
+#l15{animation:s15 24.4s linear infinite}
+@keyframes s16{0%,42.42%{opacity:0}43.22%,98%{opacity:1}100%{opacity:0}}
+#l16{animation:s16 24.4s linear infinite}
+@keyframes s17{0%,40.98%{opacity:0}41.78%,98%{opacity:1}100%{opacity:0}}
+#l17{animation:s17 24.4s linear infinite}
+@keyframes s18{0%,46.72%{opacity:0}47.52%,98%{opacity:1}100%{opacity:0}}
+#l18{animation:s18 24.4s linear infinite}
+@keyframes s19{0%,48.77%{opacity:0}49.57%,98%{opacity:1}100%{opacity:0}}
+#l19{animation:s19 24.4s linear infinite}
+@keyframes s20{0%,50.20%{opacity:0}51.00%,98%{opacity:1}100%{opacity:0}}
+#l20{animation:s20 24.4s linear infinite}
+@keyframes s21{0%,52.46%{opacity:0}53.26%,98%{opacity:1}100%{opacity:0}}
+#l21{animation:s21 24.4s linear infinite}
+@keyframes s22{0%,53.89%{opacity:0}54.69%,98%{opacity:1}100%{opacity:0}}
+#l22{animation:s22 24.4s linear infinite}
+@keyframes s23{0%,52.46%{opacity:0}53.26%,98%{opacity:1}100%{opacity:0}}
+#l23{animation:s23 24.4s linear infinite}
+@keyframes s24{0%,58.20%{opacity:0}59.00%,98%{opacity:1}100%{opacity:0}}
+#l24{animation:s24 24.4s linear infinite}
+@keyframes s25{0%,60.25%{opacity:0}61.05%,98%{opacity:1}100%{opacity:0}}
+#l25{animation:s25 24.4s linear infinite}
+@keyframes s26{0%,63.93%{opacity:0}64.73%,98%{opacity:1}100%{opacity:0}}
+#l26{animation:s26 24.4s linear infinite}
+@keyframes s27{0%,65.37%{opacity:0}66.17%,98%{opacity:1}100%{opacity:0}}
+#l27{animation:s27 24.4s linear infinite}
+@keyframes s28{0%,67.62%{opacity:0}68.42%,98%{opacity:1}100%{opacity:0}}
+#l28{animation:s28 24.4s linear infinite}
+@keyframes s29{0%,69.06%{opacity:0}69.86%,98%{opacity:1}100%{opacity:0}}
+#l29{animation:s29 24.4s linear infinite}
+@keyframes s30{0%,67.62%{opacity:0}68.42%,98%{opacity:1}100%{opacity:0}}
+#l30{animation:s30 24.4s linear infinite}
+@keyframes s31{0%,73.36%{opacity:0}74.16%,98%{opacity:1}100%{opacity:0}}
+#l31{animation:s31 24.4s linear infinite}
+@keyframes s32{0%,75.41%{opacity:0}76.21%,98%{opacity:1}100%{opacity:0}}
+#l32{animation:s32 24.4s linear infinite}
+@keyframes s33{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l33{animation:s33 24.4s linear infinite}
+@keyframes s34{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l34{animation:s34 24.4s linear infinite}
+@keyframes s35{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l35{animation:s35 24.4s linear infinite}
+@keyframes s36{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l36{animation:s36 24.4s linear infinite}
+@keyframes s37{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l37{animation:s37 24.4s linear infinite}
+@keyframes s38{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l38{animation:s38 24.4s linear infinite}
+@keyframes s39{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l39{animation:s39 24.4s linear infinite}
+@keyframes s40{0%,76.84%{opacity:0}77.64%,98%{opacity:1}100%{opacity:0}}
+#l40{animation:s40 24.4s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important}}
+</style>
+<rect width="787" height="849" rx="12" fill="#1c1917"/>
+<circle cx="20" cy="17" r="5" fill="#44403c"/><circle cx="36" cy="17" r="5" fill="#44403c"/><circle cx="52" cy="17" r="5" fill="#44403c"/>
+<text class="t" x="393.5" y="21" text-anchor="middle">sh demo/first.sh</text>
+<text id="l0" x="18" y="65" xml:space="preserve" class="h"># A signing key. A host runs only what a key it trusts has sealed.</text>
+<text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule keygen dev</text>
+<text id="l3" x="18" y="122" xml:space="preserve" class="h"># A capsule is a directory: a manifest and a root filesystem.</text>
+<text id="l4" x="18" y="141" xml:space="preserve"><tspan class="d">$</tspan> cat hello/capsule.json</text>
+<text id="l5" x="18" y="160" xml:space="preserve">{&quot;name&quot;:&quot;hello&quot;,&quot;command&quot;:[&quot;/bin/sh&quot;,&quot;-c&quot;,&quot;echo hello from inside a capsule&quot;],&quot;limits&quot;:{&quot;memory…</text>
+<text id="l7" x="18" y="198" xml:space="preserve" class="h"># Sealing signs both. Then it runs.</text>
+<text id="l8" x="18" y="217" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key dev.key hello</text>
+<text id="l9" x="18" y="236" xml:space="preserve">sealed sha256:1a26addfb43e1e465bd318879a0527f8b5e674e3aea1701df4856d36167ace98</text>
+<text id="l10" x="18" y="255" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub hello</text>
+<text id="l11" x="18" y="274" xml:space="preserve">hello from inside a capsule</text>
+<text id="l13" x="18" y="312" xml:space="preserve" class="h"># Change one file after sealing, and the host refuses.</text>
+<text id="l14" x="18" y="331" xml:space="preserve"><tspan class="d">$</tspan> echo &quot;one more line&quot; &gt;&gt; hello/rootfs/motd</text>
+<text id="l15" x="18" y="350" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub hello</text>
+<text id="l16" x="18" y="369" xml:space="preserve" class="no">capsule: refusing to run: rootfs was changed after sealing</text>
+<text id="l18" x="18" y="407" xml:space="preserve" class="h"># Sealed again by the same key, it runs again.</text>
+<text id="l19" x="18" y="426" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key dev.key hello</text>
+<text id="l20" x="18" y="445" xml:space="preserve">sealed sha256:f0f706aeacda6d390a116fdc319b21de5d0207e54ec16a8e1cd1c358933a9170</text>
+<text id="l21" x="18" y="464" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub hello</text>
+<text id="l22" x="18" y="483" xml:space="preserve">hello from inside a capsule</text>
+<text id="l24" x="18" y="521" xml:space="preserve" class="h"># Sealed by a key this host does not trust, it is refused.</text>
+<text id="l25" x="18" y="540" xml:space="preserve"><tspan class="d">$</tspan> capsule keygen stranger</text>
+<text id="l26" x="18" y="559" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key stranger.key hello</text>
+<text id="l27" x="18" y="578" xml:space="preserve">sealed sha256:f0f706aeacda6d390a116fdc319b21de5d0207e54ec16a8e1cd1c358933a9170</text>
+<text id="l28" x="18" y="597" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub hello</text>
+<text id="l29" x="18" y="616" xml:space="preserve" class="no">capsule: refusing to run: sealed by a key this host does not trust</text>
+<text id="l31" x="18" y="654" xml:space="preserve" class="h"># inspect says whether this host would run it, and why not.</text>
+<text id="l32" x="18" y="673" xml:space="preserve"><tspan class="d">$</tspan> capsule inspect -trust dev.pub hello</text>
+<text id="l33" x="18" y="692" xml:space="preserve">name       hello</text>
+<text id="l34" x="18" y="711" xml:space="preserve">command    /bin/sh -c echo hello from inside a capsule</text>
+<text id="l35" x="18" y="730" xml:space="preserve">network    none</text>
+<text id="l36" x="18" y="749" xml:space="preserve">limits     memory 32M  cpus 0  pids 16</text>
+<text id="l37" x="18" y="768" xml:space="preserve">seal       sha256:dce01cc98795194db08e48c354e58fbd668f379a46fb92cb8d25f900367a8cc0</text>
+<text id="l38" x="18" y="787" xml:space="preserve">signer     qVr4/jN7rHtL9Xk7TSbg8628mwtWFdUjFZ8uggArMuimRaKXMh0WxKVbAELoEgfIfP+pc3eeOEcTlODY2thU…</text>
+<text id="l39" x="18" y="806" xml:space="preserve">rootfs     matches the seal</text>
+<text id="l40" x="18" y="825" xml:space="preserve">this host  would refuse: sealed by a key this host does not trust</text>
+</svg>

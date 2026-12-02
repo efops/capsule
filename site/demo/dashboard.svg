@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787 450" width="787" role="img" aria-label="sh demo/dashboard.sh: a recording of what it prints">
+<style>
+text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8;white-space:pre}
+.h{font-weight:700}.d{fill:#a8a29e}.no{fill:#fb923c}.t{fill:#a8a29e;font-size:12px}
+@keyframes s0{0%,16.95%{opacity:0}17.75%,98%{opacity:1}100%{opacity:0}}
+#l0{animation:s0 11.8s linear infinite}
+@keyframes s1{0%,21.19%{opacity:0}21.99%,98%{opacity:1}100%{opacity:0}}
+#l1{animation:s1 11.8s linear infinite}
+@keyframes s2{0%,24.15%{opacity:0}24.95%,98%{opacity:1}100%{opacity:0}}
+#l2{animation:s2 11.8s linear infinite}
+@keyframes s3{0%,24.15%{opacity:0}24.95%,98%{opacity:1}100%{opacity:0}}
+#l3{animation:s3 11.8s linear infinite}
+@keyframes s4{0%,24.15%{opacity:0}24.95%,98%{opacity:1}100%{opacity:0}}
+#l4{animation:s4 11.8s linear infinite}
+@keyframes s5{0%,24.15%{opacity:0}24.95%,98%{opacity:1}100%{opacity:0}}
+#l5{animation:s5 11.8s linear infinite}
+@keyframes s6{0%,21.19%{opacity:0}21.99%,98%{opacity:1}100%{opacity:0}}
+#l6{animation:s6 11.8s linear infinite}
+@keyframes s7{0%,33.05%{opacity:0}33.85%,98%{opacity:1}100%{opacity:0}}
+#l7{animation:s7 11.8s linear infinite}
+@keyframes s8{0%,37.29%{opacity:0}38.09%,98%{opacity:1}100%{opacity:0}}
+#l8{animation:s8 11.8s linear infinite}
+@keyframes s9{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l9{animation:s9 11.8s linear infinite}
+@keyframes s10{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l10{animation:s10 11.8s linear infinite}
+@keyframes s11{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l11{animation:s11 11.8s linear infinite}
+@keyframes s12{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l12{animation:s12 11.8s linear infinite}
+@keyframes s13{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l13{animation:s13 11.8s linear infinite}
+@keyframes s14{0%,37.29%{opacity:0}38.09%,98%{opacity:1}100%{opacity:0}}
+#l14{animation:s14 11.8s linear infinite}
+@keyframes s15{0%,40.25%{opacity:0}41.05%,98%{opacity:1}100%{opacity:0}}
+#l15{animation:s15 11.8s linear infinite}
+@keyframes s16{0%,37.29%{opacity:0}38.09%,98%{opacity:1}100%{opacity:0}}
+#l16{animation:s16 11.8s linear infinite}
+@keyframes s17{0%,49.15%{opacity:0}49.95%,98%{opacity:1}100%{opacity:0}}
+#l17{animation:s17 11.8s linear infinite}
+@keyframes s18{0%,52.12%{opacity:0}52.92%,98%{opacity:1}100%{opacity:0}}
+#l18{animation:s18 11.8s linear infinite}
+@keyframes s19{0%,52.12%{opacity:0}52.92%,98%{opacity:1}100%{opacity:0}}
+#l19{animation:s19 11.8s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important}}
+</style>
+<rect width="787" height="450" rx="12" fill="#1c1917"/>
+<circle cx="20" cy="17" r="5" fill="#44403c"/><circle cx="36" cy="17" r="5" fill="#44403c"/><circle cx="52" cy="17" r="5" fill="#44403c"/>
+<text class="t" x="393.5" y="21" text-anchor="middle">sh demo/dashboard.sh</text>
+<text id="l0" x="18" y="65" xml:space="preserve" class="h"># Four capsules: one calm, one against its CPU limit, one whose memory grows, one that keeps fa…</text>
+<text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule ps</text>
+<text id="l2" x="18" y="103" xml:space="preserve">ID                                 PIDS       MEMORY    MEM LIMIT     CPUS</text>
+<text id="l3" x="18" y="122" xml:space="preserve">busy-019b1f7c                         1         0.2M        64.0M      0.3</text>
+<text id="l4" x="18" y="141" xml:space="preserve">calm-21780b9c                         1         0.2M        64.0M        -</text>
+<text id="l5" x="18" y="160" xml:space="preserve">growing-c6982964                      1         5.9M       256.0M        -</text>
+<text id="l7" x="18" y="198" xml:space="preserve" class="h"># What capsule metrics says of them.</text>
+<text id="l8" x="18" y="217" xml:space="preserve"><tspan class="d">$</tspan> capsule metrics</text>
+<text id="l9" x="18" y="236" xml:space="preserve">CAPSULE               SAMPLES   CPU AVG   CPU MAX   MEM AVG   MEM MAX  THROT   OOM  EXITS</text>
+<text id="l10" x="18" y="255" xml:space="preserve">busy                        4      0.30      0.31      172K      172K    70%     0      0</text>
+<text id="l11" x="18" y="274" xml:space="preserve">calm                        4      0.00      0.00      176K      176K     0%     0      0</text>
+<text id="l12" x="18" y="293" xml:space="preserve">flaky                       5      0.04      0.18      195K      224K     0%     0      1</text>
+<text id="l13" x="18" y="312" xml:space="preserve">growing                     4      0.01      0.01        3M        4M     0%     0      0</text>
+<text id="l15" x="18" y="350" xml:space="preserve">busy: it was held back by its CPU limit 70% of the time</text>
+<text id="l17" x="18" y="388" xml:space="preserve" class="h"># The dashboard: open the address it prints. From another machine: ssh -L 7070:127.0.0.1:7070 &lt;…</text>
+<text id="l18" x="18" y="407" xml:space="preserve">capsule dashboard: http://127.0.0.1:7070/?key=f83e362beec42e6869dda176247a686b</text>
+<text id="l19" x="18" y="426" xml:space="preserve">It reads this host&#x27;s telemetry and changes nothing. Ctrl-C ends it.</text>
+</svg>

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Demos in the browser**, on the project page under `demo/`: the dashboard itself answering from telemetry recorded on a farm of ten capsules; what each key level still holds when a kind of mathematics falls; and capsule's own cipher, computed in the page and checked there against the known answers of `outer_test.go`.
+- **A gate to try, on the project page itself**: a capsule to edit and seal and a host to set, with the three checks in capsule's order and its own messages. The hashing is real; signatures are stood in for by the key's name, and the page says so.
+- **Demos on a host**, in `demo/`: `first.sh`, `encrypted.sh` and `dashboard.sh`. Each works in a temporary folder with settings of its own and removes it when it ends. The README shows recordings of their own output.
+- `test/demo/dashboard.py` makes the dashboard demo from `dashboard.html` and a recording, so it cannot drift from the page capsule serves; `test/demo/cast.py` draws a recording from what a script printed.
+
 ## 0.12.0
 
 capsule's own cipher, as one more layer. Everything capsule encrypts with is a published standard, and stays so. This adds a cipher of capsule's own design in the one place where an untried cipher can do no harm: over the standard one.

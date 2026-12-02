@@ -166,6 +166,34 @@
   pre.start .c { color: var(--code-dim); }
 
   .links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+  /* The gate, to try: a capsule to edit, a host to set, and the verdict. */
+  .play { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 22px; align-items: start; }
+  .play .card { border: 1px solid var(--rule); background: var(--panel); border-radius: 14px; padding: 18px 20px; }
+  .play h3 { font: 600 16px var(--sans); margin: 0 0 4px; }
+  .play .hint { color: var(--soft); font-size: 14.5px; margin: 0 0 12px; }
+  .play label.f { display: block; font: 500 12.5px var(--mono); color: var(--soft); letter-spacing: 0.05em; text-transform: uppercase; margin: 12px 0 6px; }
+  .play textarea { width: 100%; font: 13px/1.55 var(--mono); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; }
+  .play textarea:focus-visible, .play select:focus-visible, .play input:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+  .play .rowb { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .play button.act, .play select { font: inherit; font-size: 14.5px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .play button.act:hover { border-color: var(--seal); color: var(--seal); }
+  .play button.act.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .play button.act[aria-pressed="true"] { border-color: var(--ok); color: var(--ok); }
+  .play .toggle { display: flex; gap: 10px; align-items: center; font-size: 15.5px; margin-top: 10px; cursor: pointer; }
+  .play .toggle input { width: 17px; height: 17px; accent-color: var(--seal); }
+  .checks { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+  .checks li { display: grid; grid-template-columns: 1.5em 5.2em minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 15px; border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 12px; }
+  .checks li b { font: 600 14px var(--mono); }
+  .checks li span.why { color: var(--soft); font-size: 14px; }
+  .checks li.yes { border-color: var(--ok); } .checks li.yes .mk { color: var(--ok); }
+  .checks li.no { border-color: var(--seal); border-style: dashed; } .checks li.no .mk { color: var(--seal-ink); }
+  .checks li.skip { opacity: 0.55; }
+  .play .gate { box-shadow: none; padding: 16px 18px; }
+  .play .gate p { font-size: 13px; }
+  @media (max-width: 860px) { .play { grid-template-columns: 1fr; } }
+  .links.demos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .links.demos code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
   .links a { display: block; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 18px; text-decoration: none; color: var(--ink); }
   .links a:hover { border-color: var(--seal); }
   .links b { display: block; margin-bottom: 4px; }
@@ -180,6 +208,7 @@
     .not div:last-child { border-bottom: 0; }
     .grid { grid-template-columns: 1fr; }
     .links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .links.demos { grid-template-columns: 1fr; }
     nav { gap: 16px; }
   }
   @media (max-width: 480px) {
@@ -198,6 +227,8 @@
       capsule
     </a>
     <nav aria-label="Site">
+      <a href="#try">Try it</a>
+      <a href="demo/">Demos</a>
       <a href="#measured">Measured</a>
       <a href="#systems">Systems</a>
       <a href="#start">Quick start</a>
@@ -214,6 +245,7 @@
         <p class="lede">A capsule is a plain directory: a manifest, a root filesystem and a signature over both. The host checks all three before anything starts, then confines the program in a kernel sandbox.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/efops/capsule/releases/latest">Download the release</a>
+          <a class="btn" href="demo/">Try the demos</a>
           <a class="btn" href="https://github.com/efops/capsule/blob/main/docs/GUIDE.md">Read the guide</a>
         </div>
         <p class="version">Version 0.12.0 · Apache 2.0 · one static binary</p>
@@ -265,6 +297,49 @@
         <div><h3>Orders in place of SSH</h3><p>Operators sign a fixed set of instructions. Hosts fetch, check and obey them on a timer, and answer with sealed receipts.</p></div>
         <div><h3>Orchestration without a scheduler</h3><p>One signed document says what should run. Every host works out the same placement from a public random beacon and takes over by lease.</p></div>
         <div><h3>Without root</h3><p>Capsules run in a user namespace. A small helper adds what only root can do, to members of one group, as far as the operator allows.</p></div>
+      </div>
+    </section>
+
+    <section id="try" aria-labelledby="h-try">
+      <h2 id="h-try">Try to get one past it</h2>
+      <p class="sub">A capsule and a host, here in the page. Seal the capsule, then change a file, loosen its limits, sign it with another key, or run it short of an approval. The checks run in capsule's order and the messages are capsule's own.</p>
+      <div class="play">
+        <div class="card">
+          <h3>The capsule</h3>
+          <p class="hint">A directory: a manifest, a root filesystem, and a seal over both.</p>
+          <label class="f" for="p-manifest">vault/capsule.json</label>
+          <textarea id="p-manifest" rows="7" spellcheck="false"></textarea>
+          <label class="f" for="p-file">vault/rootfs/etc/motd</label>
+          <textarea id="p-file" rows="2" spellcheck="false"></textarea>
+          <div class="rowb">
+            <button class="act primary" type="button" id="p-seal">capsule seal</button>
+            <label for="p-key" style="font-size:14.5px;color:var(--soft)">with</label>
+            <select id="p-key"><option value="dev">dev.key</option><option value="stranger">stranger.key</option></select>
+            <span class="hint" style="margin:0" id="p-sealed"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>The host</h3>
+          <label class="toggle"><input type="checkbox" id="p-trust" checked> <span><code>dev.pub</code> is in its trust folder</span></label>
+          <div class="rowb" role="group" aria-label="Approvals for this seal">
+            <button class="act" type="button" id="p-alice" aria-pressed="false">alice approves</button>
+            <button class="act" type="button" id="p-bob" aria-pressed="false">bob approves</button>
+          </div>
+          <ul class="checks" id="p-checks" aria-live="polite"></ul>
+          <div class="gate"><div id="p-out"></div></div>
+          <div class="rowb"><button class="act" type="button" id="p-reset">Start again</button></div>
+        </div>
+      </div>
+      <p class="note">The hashing is real (SHA-256, in your browser). Signatures are stood in for by the name of the key, and an approval by a button; in capsule each is an Ed25519 and an ML-DSA-87 signature over the seal.</p>
+    </section>
+
+    <section id="demos" aria-labelledby="h-demos">
+      <h2 id="h-demos">Try it before you install it</h2>
+      <p class="sub">Three parts of capsule run in your browser as they are, not as pictures of themselves.</p>
+      <div class="links demos">
+        <a href="demo/#dashboard"><b>The dashboard</b><span>The page <code>capsule dashboard</code> serves, on telemetry recorded from ten capsules with faults injected.</span></a>
+        <a href="demo/#walls"><b>Key levels</b><span>Pick a level, break a kind of mathematics, and see which signatures and keys still hold.</span></a>
+        <a href="demo/#cipher"><b>capsule's own cipher</b><span>The network in whole numbers, computed here and checked against the Go code's answers.</span></a>
       </div>
     </section>
 
@@ -479,6 +554,75 @@ sudo capsule run hello</pre>
       navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1400); });
     });
   });
+  // ---- the gate, to try ----
+  (function () {
+    if (!window.crypto || !crypto.subtle || !$("p-manifest")) return;
+    var M0 = '{\n  "name": "vault",\n  "command": ["/bin/cat", "/etc/motd"],\n  "limits": {"memory": "64M", "pids": 16},\n  "policy": {"approvals": {"required": 2, "signers": ["alice", "bob"]}}\n}';
+    var F0 = "opened";
+    var seal = null, approved = {};
+    function sha(text) {
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (b) {
+        return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      });
+    }
+    function line(kind, text) {
+      var p = document.createElement("p"), sp = document.createElement("span");
+      if (kind === "c") { sp.className = "dim"; sp.textContent = "$ "; p.appendChild(sp); p.appendChild(document.createTextNode(text)); }
+      else { sp.className = kind === "x" ? "no" : kind === "o" ? "pass" : "dim"; sp.textContent = text; p.appendChild(sp); }
+      return p;
+    }
+    function check(state, name, why) {
+      var li = document.createElement("li"); li.className = state;
+      var mk = document.createElement("span"); mk.className = "mk"; mk.setAttribute("aria-hidden", "true"); mk.textContent = state === "yes" ? "\u2713" : state === "no" ? "\u2715" : "\u2013";
+      var b = document.createElement("b"); b.textContent = name;
+      var w = document.createElement("span"); w.className = "why"; w.textContent = why;
+      li.appendChild(mk); li.appendChild(b); li.appendChild(w); return li;
+    }
+    var turn = 0;
+    function judge() {
+      var mine = ++turn, manifest = $("p-manifest").value, file = $("p-file").value;
+      Promise.all([sha(manifest), sha(file)]).then(function (h) {
+        if (mine !== turn) return;
+        var out = [line("c", "capsule run vault")], checks = [], refusal = null, policy = null;
+        try { policy = (JSON.parse(manifest).policy || {}).approvals || null; } catch (e) { policy = "bad"; }
+        // capsule's order: is there a seal, whose is it, does it still fit, do its conditions hold.
+        if (!seal) { refusal = "capsule is not sealed"; checks = [check("no", "sealed", "there is no seal yet"), check("skip", "trusted", "not looked at"), check("skip", "allowed", "not looked at")]; }
+        else {
+          var trusted = seal.key === "dev" && $("p-trust").checked;
+          var fits = seal.manifest === h[0] && seal.rootfs === h[1];
+          if (!trusted) refusal = "sealed by a key this host does not trust";
+          else if (seal.manifest !== h[0]) refusal = "capsule.json was changed after sealing";
+          else if (seal.rootfs !== h[1]) refusal = "rootfs was changed after sealing";
+          checks.push(check(trusted ? "yes" : "no", "trusted", trusted ? "sealed by dev, whom this host trusts" : seal.key === "dev" ? "this host no longer trusts dev" : "sealed by stranger, whom this host does not know"));
+          checks.push(trusted ? check(fits ? "yes" : "no", "sealed", fits ? "manifest and files are what was signed" : seal.manifest !== h[0] ? "the manifest is not the one that was signed" : "a file is not the one that was signed") : check("skip", "sealed", "not looked at"));
+          if (!refusal) {
+            var need = policy && policy !== "bad" ? (+policy.required || 0) : 0, have = 0;
+            (policy && policy.signers || []).forEach(function (n) { if (approved[n]) have++; });
+            if (have < need) refusal = "has " + have + " of " + need + " required approvals";
+            checks.push(check(refusal ? "no" : "yes", "allowed", need ? have + " of " + need + " approvals for this seal" : "its policy asks for nothing more"));
+          } else checks.push(check("skip", "allowed", "not looked at"));
+        }
+        out.push(refusal ? line("x", "capsule: refusing to run: " + refusal) : line("o", file.trim() || "(nothing printed)"));
+        $("p-checks").replaceChildren.apply($("p-checks"), checks);
+        $("p-out").replaceChildren.apply($("p-out"), out);
+        $("p-sealed").textContent = seal ? "sealed sha256:" + seal.rootfs.slice(0, 12) + "\u2026 by " + seal.key : "not sealed";
+        $("p-alice").setAttribute("aria-pressed", String(!!approved.alice)); $("p-bob").setAttribute("aria-pressed", String(!!approved.bob));
+      });
+    }
+    function doSeal() {
+      var manifest = $("p-manifest").value, file = $("p-file").value, key = $("p-key").value;
+      Promise.all([sha(manifest), sha(file)]).then(function (h) {
+        seal = { manifest: h[0], rootfs: h[1], key: key }; approved = {}; // an approval is for one seal; a new seal has none
+        judge();
+      });
+    }
+    function reset() { $("p-manifest").value = M0; $("p-file").value = F0; $("p-key").value = "dev"; $("p-trust").checked = true; seal = null; approved = {}; doSeal(); }
+    $("p-seal").onclick = doSeal; $("p-reset").onclick = reset;
+    $("p-manifest").oninput = $("p-file").oninput = $("p-trust").onchange = judge;
+    $("p-alice").onclick = function () { approved.alice = !approved.alice; judge(); };
+    $("p-bob").onclick = function () { approved.bob = !approved.bob; judge(); };
+    reset();
+  })();
 })();
 </script>
 </body>
