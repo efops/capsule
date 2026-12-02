@@ -180,6 +180,25 @@ Change anything in `hello/` and `run` refuses until it is sealed again.
 `capsule inspect hello` says whether this host would run a capsule, and if
 not, why.
 
+## Demos
+
+Without installing anything: [three demos in the browser](https://efops.github.io/capsule/demo/).
+The dashboard on telemetry recorded from ten capsules, what each key level
+still holds when a kind of mathematics falls, and capsule's own cipher,
+computed in the page and checked against this code's answers.
+
+On a Linux host with capsule and `busybox`: three scripts in [`demo/`](demo/)
+that make their own capsules in a temporary folder, show each command as it
+runs, and remove everything when they end.
+
+| | |
+|---|---|
+| `sh demo/first.sh` | Sealed, trusted, allowed: a capsule runs, then is refused once a file changes or its signer is unknown |
+| `sh demo/encrypted.sh` | A capsule encrypted for one host, with capsule's own cipher over it |
+| `sh demo/dashboard.sh` | Four capsules behaving differently, and the dashboard over them |
+
+![What demo/first.sh prints](demo/first.svg)
+
 ## Building and deploying from CUE
 
 Capsules and fleets can be declared in [CUE](https://cuelang.org). The schema

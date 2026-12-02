@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capsule: demos that run in this page</title>
+<meta name="description" content="Three parts of capsule to try without installing it: its dashboard on recorded telemetry, what each key level still holds when a kind of mathematics falls, and its own cipher, computed here.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='14' rx='7' fill='%23c2410c'/%3E%3Crect x='15.25' y='9' width='1.5' height='14' fill='%23faf7f2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #a8a29e; --rule: #e7e0d6;
+    --seal: #c2410c; --seal-ink: #9a3412; --seal-wash: #fff1e6; --ok: #15803d; --ok-wash: #ecfdf3;
+    --code-bg: #1c1917; --code-ink: #f5f0e8; --code-dim: #a8a29e;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #7d756b; --rule: #2e2925;
+      --seal: #fb923c; --seal-ink: #fdba74; --seal-wash: #2a1a10; --ok: #4ade80; --ok-wash: #0f2417;
+      --code-bg: #0c0a09; --code-ink: #f5f0e8; --code-dim: #8a8279;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
+  a { color: var(--seal-ink); text-underline-offset: 3px; }
+  a:hover { color: var(--seal); }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+  .mark { display: flex; align-items: center; gap: 10px; font: 600 18px var(--mono); color: var(--ink); text-decoration: none; }
+  .mark svg { width: 30px; height: 30px; flex: none; }
+  nav { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; }
+  nav a { color: var(--soft); text-decoration: none; }
+  nav a:hover { color: var(--ink); }
+  .eyebrow { font: 500 13px var(--mono); color: var(--seal-ink); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 14px; }
+  h1 { font: 500 clamp(32px, 4.6vw, 48px)/1.08 var(--serif); letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
+  h2 { font: 500 clamp(24px, 3.2vw, 32px)/1.15 var(--serif); letter-spacing: -0.015em; margin: 0 0 10px; text-wrap: balance; }
+  h3 { font: 600 16px var(--sans); margin: 0 0 8px; }
+  .lede { font-size: 19px; color: var(--soft); margin: 0; max-width: 40em; text-wrap: pretty; }
+  .intro { padding: 34px 0 40px; }
+  section { padding: 48px 0; border-top: 1px solid var(--rule); }
+  .sub { color: var(--soft); max-width: 46em; margin: 0 0 26px; text-wrap: pretty; }
+  .note { font-size: 14.5px; color: var(--soft); margin: 14px 0 0; max-width: 54em; }
+  code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
+  button { font: inherit; cursor: pointer; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .seg button { border: 0; background: none; color: var(--soft); border-radius: 999px; padding: 6px 15px; font-size: 14.5px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .btn { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 13px; font-size: 14.5px; }
+  .btn:hover { border-color: var(--seal); color: var(--seal); }
+  .panel { border: 1px solid var(--rule); background: var(--panel); border-radius: 14px; padding: 20px; }
+
+  /* 1: the dashboard */
+  .frame { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: #111; }
+  .frame iframe { display: block; width: 100%; height: 720px; border: 0; }
+  .framebar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+
+  /* 2: the walls */
+  .walls { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
+  .attacker label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; cursor: pointer; }
+  .attacker label:last-of-type { border-bottom: 0; }
+  .attacker input { margin-top: 5px; width: 17px; height: 17px; accent-color: var(--seal); flex: none; }
+  .attacker small { display: block; color: var(--soft); font-size: 13.5px; }
+  .use { margin-bottom: 18px; }
+  .use:last-child { margin-bottom: 0; }
+  .use h3 { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+  .verdict { font: 600 13.5px var(--mono); padding: 2px 10px; border-radius: 999px; }
+  .verdict.holds { background: var(--ok-wash); color: var(--ok); }
+  .verdict.falls { background: var(--seal-wash); color: var(--seal-ink); }
+  .bricks { display: grid; gap: 8px; }
+  .brick { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1.5px solid var(--ok); border-radius: 10px; padding: 9px 12px; font-size: 15px; }
+  .brick b { font-weight: 600; }
+  .brick small { color: var(--soft); font: 12.5px var(--mono); }
+  .brick .what { color: var(--soft); font-size: 13.5px; display: block; }
+  .brick .state { font: 600 12.5px var(--mono); color: var(--ok); }
+  .brick.down { border-style: dashed; border-color: var(--seal); background: repeating-linear-gradient(135deg, transparent 0 8px, var(--seal-wash) 8px 16px); }
+  .brick.down b { text-decoration: line-through; text-decoration-color: var(--seal); }
+  .brick.down .state { color: var(--seal-ink); }
+  .sizes { font: 13.5px var(--mono); color: var(--soft); margin: 10px 0 0; }
+
+  /* 3: the cipher */
+  .warn { border: 1.5px solid var(--seal); background: var(--seal-wash); color: var(--ink); border-radius: 12px; padding: 14px 16px; font-size: 15.5px; margin: 0 0 22px; }
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font: 500 12.5px var(--mono); color: var(--soft); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+  .field input[type=text], .field textarea { width: 100%; font: 12px/1.5 var(--mono); padding: 9px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+  .field textarea { resize: vertical; min-height: 4.5em; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .hex { font: 13px/1.6 var(--mono); background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; margin: 0; min-height: 3.2em; }
+  .hex .changed { color: #fb923c; }
+  .net { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  .net .head { font: 500 11px var(--mono); color: var(--faint); text-align: center; text-transform: uppercase; letter-spacing: 0.04em; }
+  .unit { aspect-ratio: 1; border-radius: 6px; background: var(--seal); border: 1px solid var(--rule); display: grid; place-items: center; font: 10.5px var(--mono); color: var(--ink); position: relative; overflow: hidden; }
+  .unit i { position: absolute; inset: 0; background: var(--panel); }
+  .unit span { position: relative; background: var(--panel); border-radius: 3px; padding: 0 2px; }
+  .check { font: 13.5px var(--mono); margin: 0 0 18px; }
+  .check.yes { color: var(--ok); } .check.no { color: var(--seal-ink); }
+  .meter { height: 12px; border-radius: 6px; background: var(--rule); overflow: hidden; margin: 6px 0 4px; }
+  .meter i { display: block; height: 100%; background: var(--seal); width: 0; transition: width 0.3s; }
+  .stat { font-size: 14.5px; color: var(--soft); margin: 0; }
+  .stat b { color: var(--ink); font-family: var(--mono); }
+
+  /* 4: on a machine */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .cards a { display: block; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 18px; text-decoration: none; color: var(--ink); }
+  .cards a:hover { border-color: var(--seal); }
+  .cards b { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 15px; }
+  .cards span { color: var(--soft); font-size: 14.5px; }
+  footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; }
+
+  @media (max-width: 860px) { .walls, .lab { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .frame iframe { height: 620px; } }
+  @media (max-width: 480px) { body { font-size: 16px; } .wrap { padding: 0 16px; } header.top { flex-direction: column; align-items: flex-start; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .meter i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../" aria-label="capsule, the project page">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
+      capsule
+    </a>
+    <nav aria-label="Demos">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#walls">Key levels</a>
+      <a href="#cipher">Own cipher</a>
+      <a href="#machine">On a machine</a>
+      <a href="https://github.com/efops/capsule">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p class="eyebrow">Demos</p>
+      <h1>Try three parts of capsule in this page.</h1>
+      <p class="lede">Nothing here is a mock-up. The dashboard is the page capsule serves, the levels follow the code's own rules, and the cipher is computed in your browser and checked against the answers the Go code gives.</p>
+    </div>
+
+    <section id="dashboard" aria-labelledby="h-dash">
+      <div class="framebar">
+        <h2 id="h-dash">The dashboard, on recorded telemetry</h2>
+        <a class="btn" href="dashboard.html">Open it full size</a>
+      </div>
+      <p class="sub">Ten capsules ran on a test host while faults were injected: loops that spin, leaks, crashes, a disk filling. This is what <code>capsule dashboard</code> shows of them. Pick a capsule, change the period, move the pointer over a chart.</p>
+      <div class="frame"><iframe src="dashboard.html" title="capsule's dashboard, answering from a recording" loading="lazy"></iframe></div>
+      <p class="note">On a host the page reads again every five seconds. Here it answers from a recording whose times are moved to now, so it does not advance.</p>
+    </section>
+
+    <section id="walls" aria-labelledby="h-walls">
+      <h2 id="h-walls">What still holds when a kind of mathematics falls</h2>
+      <p class="sub">capsule never rests on one scheme. Choose a key level, then give the attacker what you fear they will have one day. A signature is forged, or a capsule's key opened, only when every wall of that level is down.</p>
+      <div class="row" style="margin-bottom:18px">
+        <div class="seg" role="group" aria-label="Key level" id="levels"></div>
+        <span class="note" style="margin:0" id="level-note"></span>
+      </div>
+      <div class="walls">
+        <div class="panel attacker" id="attacker">
+          <h3>The attacker can</h3>
+          <div class="row" style="margin-bottom:6px" role="group" aria-label="Situations">
+            <button class="btn" type="button" data-preset="curves">A quantum computer</button>
+            <button class="btn" type="button" data-preset="curves lattices">…and lattices fall</button>
+            <button class="btn" type="button" data-preset="curves lattices hashsig codes shared">Everything</button>
+            <button class="btn" type="button" data-preset="">Nothing</button>
+          </div>
+        </div>
+        <div class="panel" id="uses" aria-live="polite"></div>
+      </div>
+      <p class="note">None of this helps once a host's own secret is taken from it: whoever holds that is the host. The walls are about what an attacker can do from outside, including with traffic and seals recorded today and a better computer later.</p>
+    </section>
+
+    <section id="cipher" aria-labelledby="h-cipher">
+      <h2 id="h-cipher">capsule's own cipher, computed here</h2>
+      <p class="sub">A small neural network in whole numbers: six layers of eight units, each a number modulo 2<sup>64</sup>. Its weights are the key. Fed a counter, it gives 64 bytes of keystream per block. Since 0.12.0, <code>capsule seal -outer</code> lays it over an encrypted capsule's AES-256-GCM.</p>
+      <p class="warn"><b>Do not protect anything with this.</b> Nobody but its author has tried to break it. In capsule it is only ever a layer over AES-256-GCM, under a separate key, so that it can add a wall and never take one away. This page lets you see it work; it is not a tool for encrypting.</p>
+      <p class="check" id="check">Checking this page's arithmetic against the Go code's known answers…</p>
+      <div class="lab">
+        <div class="panel">
+          <div class="field">
+            <label for="key">Key: 32 bytes, in hex</label>
+            <input type="text" id="key" spellcheck="false" autocomplete="off" aria-describedby="key-help">
+            <p class="note" id="key-help" style="margin-top:6px">In capsule the key is drawn from the capsule's content key with HKDF, never typed.</p>
+          </div>
+          <div class="row" style="margin-bottom:16px">
+            <button class="btn" type="button" id="random">A random key</button>
+            <button class="btn" type="button" id="flip">Flip one bit of the key</button>
+          </div>
+          <div class="field">
+            <label for="block">Block of the stream: <span id="block-n">0</span></label>
+            <input type="range" id="block" min="0" max="255" value="0" style="width:100%">
+          </div>
+          <div class="field">
+            <label for="text">Bytes to cover (in capsule: AES ciphertext)</label>
+            <textarea id="text" spellcheck="false">a capsule is a plain directory</textarea>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Covered, in hex</label>
+            <p class="hex" id="covered"></p>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>The network on this block</h3>
+          <p class="note" style="margin:0 0 12px">One row per layer, one square per unit. A square is filled by how large its number is; the two characters are its highest byte.</p>
+          <div class="net" id="net" role="img" aria-label="The value of each of the network's units, layer by layer"></div>
+          <h3 style="margin-top:20px">The 64 bytes it gives</h3>
+          <p class="hex" id="stream"></p>
+          <h3 style="margin-top:20px">Since the last change</h3>
+          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+          <p class="stat" id="changed">Change the key or the block to see how many of the 512 bits turn over. A cipher should turn about half.</p>
+        </div>
+      </div>
+      <p class="note">How it is built, and what is and is not claimed for it: <a href="https://github.com/efops/capsule#capsules-own-cipher-as-one-more-layer">the README</a>. The code is <a href="https://github.com/efops/capsule/blob/main/outer.go"><code>outer.go</code></a>, about a hundred lines.</p>
+    </section>
+
+    <section id="machine" aria-labelledby="h-machine">
+      <h2 id="h-machine">On a machine of your own</h2>
+      <p class="sub">The repository has scripts that make their own capsules in a temporary folder, show each step as it happens, and remove everything when they end. They need a Linux host with capsule installed and <code>busybox</code>.</p>
+      <div class="row" style="margin-bottom:14px">
+        <div class="seg" role="group" aria-label="Which recording" id="casts">
+          <button type="button" data-cast="first" aria-pressed="true">first.sh</button>
+          <button type="button" data-cast="encrypted" aria-pressed="false">encrypted.sh</button>
+          <button type="button" data-cast="dashboard" aria-pressed="false">dashboard.sh</button>
+        </div>
+        <button class="btn" type="button" id="cast-again">Play again</button>
+      </div>
+      <img id="cast" src="first.svg" alt="A recording of what demo/first.sh prints, step by step" style="display:block;max-width:100%;height:auto;border-radius:12px;margin-bottom:22px">
+      <div class="cards">
+        <a href="https://github.com/efops/capsule/tree/main/demo#firstsh"><b>demo/first.sh</b><span>Sealed, trusted, allowed: a capsule runs, then is refused once a file changes or the signer is unknown.</span></a>
+        <a href="https://github.com/efops/capsule/tree/main/demo#encryptedsh"><b>demo/encrypted.sh</b><span>A capsule encrypted for one host, with capsule's own cipher over it; another host cannot open it.</span></a>
+        <a href="https://github.com/efops/capsule/tree/main/demo#dashboardsh"><b>demo/dashboard.sh</b><span>Four capsules behaving differently, and the dashboard over them, live.</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>capsule is open source under the Apache 2.0 licence. <a href="../">The project page</a> · <a href="https://github.com/efops/capsule">GitHub</a></footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) { if (k === "text") e.textContent = props[k]; else if (k === "class") e.className = props[k]; else e.setAttribute(k, props[k]); }
+  e.append(...kids);
+  return e;
+}
+
+// ---- 2: the walls ----
+// What each level asks for, as keys.go has it. A use falls only when all its walls are down.
+const CAN = [
+  ["curves", "Break elliptic curves", "A large quantum computer does this to X25519 and Ed25519."],
+  ["lattices", "Break lattices", "The mathematics under ML-KEM and ML-DSA, the new standards."],
+  ["hashsig", "Break hash-based signatures", "SLH-DSA, which needs only a hash function to hold."],
+  ["codes", "Break code-based encryption", "Classic McEliece, which has stood since 1978."],
+  ["shared", "Steal the shared secret", "The 256 bits a sealer and a level 7 or 9 host both hold."],
+];
+const WALL = {
+  ed: ["curves", "Ed25519", "elliptic curves"], x: ["curves", "X25519", "elliptic curves"],
+  dsa65: ["lattices", "ML-DSA-65", "lattices"], dsa87: ["lattices", "ML-DSA-87", "lattices"],
+  kem768: ["lattices", "ML-KEM-768", "lattices"], kem1024: ["lattices", "ML-KEM-1024", "lattices"],
+  slh: ["hashsig", "SLH-DSA-SHA2-256f", "a hash function alone"],
+  mc: ["codes", "Classic McEliece 6688128", "error-correcting codes"],
+  secret: ["shared", "A shared secret", "no public-key scheme at all"],
+};
+const LEVELS = {
+  3: { note: "Keys and hosts made before 0.8.0. They go on working.", sign: ["ed", "dsa65"], wrap: ["x", "kem768"], sig: "3.4 KB", pub: "1.2 KB" },
+  5: { note: "The default since 0.8.0: the strongest level NIST standardised.", sign: ["ed", "dsa87"], wrap: ["x", "kem1024"], sig: "4.7 KB", pub: "1.6 KB" },
+  7: { note: "Asked for with CAPSULE_LEVEL=7 or keygen -level 7.", sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "secret"], sig: "54.5 KB", pub: "1.6 KB" },
+  9: { note: "A host's level, asked for with CAPSULE_LEVEL=9. It signs as level 7 does.", sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "mc", "secret"], sig: "54.5 KB", pub: "1.6 KB, and a host file of 1.4 MB" },
+};
+let level = 5;
+const can = new Set();
+function drawWalls() {
+  const L = LEVELS[level];
+  $("level-note").textContent = L.note;
+  for (const b of $("levels").children) b.setAttribute("aria-pressed", String(+b.dataset.level === level));
+  const use = (title, walls, done, safe) => {
+    const down = walls.filter(w => can.has(WALL[w][0])).length, falls = down === walls.length;
+    const bricks = el("div", { class: "bricks" }, ...walls.map(w => {
+      const [kind, name, rests] = WALL[w], broken = can.has(kind);
+      return el("div", { class: "brick" + (broken ? " down" : "") },
+        el("span", { "aria-hidden": "true", text: broken ? "✕" : "▮" }),
+        el("span", null, el("b", { text: name }), el("span", { class: "what", text: "rests on " + rests })),
+        el("span", { class: "state", text: broken ? "down" : "stands" }));
+    }));
+    return el("div", { class: "use" },
+      el("h3", null, el("span", { text: title }), el("span", { class: "verdict " + (falls ? "falls" : "holds"), text: falls ? done : safe + ": " + (walls.length - down) + " of " + walls.length + " stand" })),
+      bricks);
+  };
+  $("uses").replaceChildren(
+    use("A signature: seals, approvals, cards, the host's log", L.sign, "can be forged", "cannot be forged"),
+    use("The key of a capsule encrypted for a host", L.wrap, "can be opened", "stays closed"),
+    el("p", { class: "sizes", text: "A signature is " + L.sig + ". A host's encryption key is " + L.pub + "." }));
+}
+for (const n of [3, 5, 7, 9]) {
+  const b = el("button", { type: "button", "data-level": n, text: "Level " + n });
+  b.onclick = () => { level = n; drawWalls(); };
+  $("levels").append(b);
+}
+for (const [id, title, help] of CAN) {
+  const box = el("input", { type: "checkbox" });
+  box.onchange = () => { box.checked ? can.add(id) : can.delete(id); drawWalls(); };
+  $("attacker").append(el("label", null, box, el("span", null, title, el("small", { text: help }))));
+}
+for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => {
+  const on = new Set(b.dataset.preset.split(" ").filter(Boolean));
+  can.clear(); on.forEach(x => can.add(x));
+  document.querySelectorAll("#attacker input").forEach((box, i) => { box.checked = on.has(CAN[i][0]); });
+  drawWalls();
+};
+drawWalls();
+
+// ---- 3: the cipher ----
+// outer.go, line for line, in whole numbers modulo 2^64.
+const M = (1n << 64n) - 1n;
+const rotl = (v, n) => ((v << BigInt(n)) | (v >> BigInt(64 - n))) & M;
+
+// SHAKE-256 (FIPS 202): the weights are drawn out of the key with it.
+const RC = [0x1n, 0x8082n, 0x800000000000808an, 0x8000000080008000n, 0x808bn, 0x80000001n, 0x8000000080008081n, 0x8000000000008009n, 0x8an, 0x88n, 0x80008009n, 0x8000000an,
+  0x8000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n, 0x8000000000008002n, 0x8000000000000080n, 0x800an, 0x800000008000000an, 0x8000000080008081n, 0x8000000000008080n, 0x80000001n, 0x8000000080008008n];
+const ROT = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14];
+function keccak(s) {
+  for (let round = 0; round < 24; round++) {
+    const c = [0, 1, 2, 3, 4].map(x => s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20]);
+    for (let x = 0; x < 5; x++) { const d = c[(x + 4) % 5] ^ rotl(c[(x + 1) % 5], 1); for (let y = 0; y < 25; y += 5) s[x + y] ^= d; }
+    const b = new Array(25);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) b[y + 5 * ((2 * x + 3 * y) % 5)] = ROT[x + 5 * y] ? rotl(s[x + 5 * y], ROT[x + 5 * y]) : s[x + 5 * y];
+    for (let y = 0; y < 25; y += 5) for (let x = 0; x < 5; x++) s[x + y] = b[x + y] ^ (~b[(x + 1) % 5 + y] & M & b[(x + 2) % 5 + y]);
+    s[0] ^= RC[round];
+  }
+}
+function shake256(input) { // returns a function that gives the next 8 bytes as a number, low byte first
+  const rate = 136, s = new Array(25).fill(0n);
+  const padded = new Uint8Array(Math.ceil((input.length + 1) / rate) * rate);
+  padded.set(input); padded[input.length] ^= 0x1f; padded[padded.length - 1] ^= 0x80;
+  for (let at = 0; at < padded.length; at += rate) {
+    for (let i = 0; i < rate; i++) s[i >> 3] ^= BigInt(padded[at + i]) << BigInt(8 * (i & 7));
+    keccak(s);
+  }
+  let lane = 0;
+  return function () { if (lane === rate / 8) { keccak(s); lane = 0; } return s[lane++]; };
+}
+function network(key) {
+  const label = new TextEncoder().encode("capsule-outer-cipher-v1\0"), input = new Uint8Array(label.length + key.length);
+  input.set(label); input.set(key, label.length);
+  const next = shake256(input), c = { weights: [], biases: [], input: [], spread: [] };
+  for (let l = 0; l < 6; l++) {
+    c.weights.push([]); c.biases.push([]);
+    for (let i = 0; i < 8; i++) {
+      const row = []; for (let j = 0; j < 8; j++) row.push(next() | 1n);
+      c.weights[l].push(row); c.biases[l].push(next());
+    }
+  }
+  for (let i = 0; i < 8; i++) { c.input.push(next()); c.spread.push(next() | 1n); }
+  return c;
+}
+function activation(v) { let t = (v * (2n * v + 1n)) & M; t = rotl(t, 32); return t ^ (t >> 29n); }
+function block(c, n) { // the layers' values, and the 64 bytes
+  let x = c.input.map((v, i) => (v + BigInt(n) * c.spread[i]) & M);
+  const first = x, layers = [x];
+  for (let l = 0; l < 6; l++) {
+    x = c.weights[l].map((row, i) => { let sum = c.biases[l][i]; for (let j = 0; j < 8; j++) sum += row[j] * x[j]; return activation(sum & M); });
+    layers.push(x);
+  }
+  const out = new Uint8Array(64);
+  x.forEach((v, i) => { let w = (v + first[i]) & M; for (let k = 0; k < 8; k++) { out[8 * i + k] = Number(w & 0xffn); w >>= 8n; } });
+  return { layers, out };
+}
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+const unhex = s => { const m = s.replace(/\s+/g, "").match(/^([0-9a-fA-F]{2}){32}$/) ? s.replace(/\s+/g, "") : null; return m ? Uint8Array.from(m.match(/../g), h => parseInt(h, 16)) : null; };
+
+const KNOWN = { // the first 4096 bytes of the stream, hashed: from outer_test.go
+  "0000000000000000000000000000000000000000000000000000000000000000": "1f252a97afd9bf83d1e90e60e64a7383da4a0ac53949b5dff8759c517c478eed",
+  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff": "389acfa1b6569608c3404e325f5a2b6e4e5fe9b10ff4317c40f1d7abcf5b8cf4",
+  "63617073756c652773206f776e206369706865722c206b65792074687265652e": "da767d48b76e4cd285a0fba971217935fd50ed93a0c0a7dbadde4c804aeae860",
+};
+(async function () {
+  const check = $("check");
+  try {
+    let ok = 0;
+    for (const k in KNOWN) {
+      const c = network(unhex(k)), stream = new Uint8Array(4096);
+      for (let n = 0; n < 64; n++) stream.set(block(c, n).out, 64 * n);
+      if (hex(new Uint8Array(await crypto.subtle.digest("SHA-256", stream))) === KNOWN[k]) ok++;
+    }
+    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code, for all three of its known answers." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 known answers). Do not trust what it shows.";
+    check.className = "check " + (ok === 3 ? "yes" : "no");
+  } catch (e) { check.textContent = "The check against capsule's known answers could not run in this browser."; check.className = "check no"; }
+})();
+
+let cipher = null, before = null;
+function drawCipher(compare) {
+  const key = unhex($("key").value);
+  if (!key) { $("stream").textContent = "The key must be 64 hex characters."; return; }
+  cipher = network(key);
+  const n = +$("block").value, { layers, out } = block(cipher, n);
+  $("block-n").textContent = n;
+  const net = $("net"); net.replaceChildren();
+  layers.forEach((layer, l) => layer.forEach(v => {
+    const share = Number(v >> 48n) / 65536;
+    const cover = el("i"); cover.style.opacity = String(1 - share);
+    net.append(el("div", { class: "unit", title: (l ? "layer " + l : "the counter, laid over the key's input") + ": " + v.toString(16).padStart(16, "0") }, cover, el("span", { text: (v >> 56n).toString(16).padStart(2, "0") })));
+  }));
+  const stream = $("stream"); stream.replaceChildren();
+  let bits = 0;
+  out.forEach((b, i) => {
+    const differs = compare && before && before[i] !== b;
+    if (compare && before) { let d = before[i] ^ b; while (d) { bits += d & 1; d >>= 1; } }
+    stream.append(el("span", differs ? { class: "changed", text: b.toString(16).padStart(2, "0") } : { text: b.toString(16).padStart(2, "0") }));
+  });
+  if (compare && before) {
+    $("meter").style.width = (bits / 512 * 100) + "%";
+    $("changed").replaceChildren(el("b", { text: bits + " of 512" }), " bits turned over (" + (bits / 5.12).toFixed(0) + "%). About half is what a cipher should do.");
+  }
+  before = out;
+  const text = new TextEncoder().encode($("text").value), covered = new Uint8Array(text.length);
+  let pad = out, at = n;
+  for (let i = 0; i < text.length; i++) { if (i && i % 64 === 0) pad = block(cipher, ++at).out; covered[i] = text[i] ^ pad[i % 64]; }
+  $("covered").textContent = hex(covered) || " ";
+}
+let castN = 0;
+function showCast(name) {
+  for (const b of $("casts").children) b.setAttribute("aria-pressed", String(b.dataset.cast === name));
+  $("cast").src = name + ".svg?" + (++castN); // asked for anew, so it starts from its beginning
+  $("cast").alt = "A recording of what demo/" + name + ".sh prints, step by step";
+  $("cast").dataset.name = name;
+}
+for (const b of $("casts").children) b.onclick = () => showCast(b.dataset.cast);
+$("cast-again").onclick = () => showCast($("cast").dataset.name || "first");
+
+$("key").value = "63617073756c652773206f776e206369706865722c206b65792074687265652e";
+$("key").oninput = () => drawCipher(true);
+$("block").oninput = () => drawCipher(true);
+$("text").oninput = () => drawCipher(false);
+$("random").onclick = () => { $("key").value = hex(crypto.getRandomValues(new Uint8Array(32))); drawCipher(true); };
+$("flip").onclick = () => {
+  const key = unhex($("key").value); if (!key) return;
+  const bit = Math.floor(Math.random() * 256); key[bit >> 3] ^= 1 << (bit & 7);
+  $("key").value = hex(key); drawCipher(true);
+};
+drawCipher(false);
+</script>
+</body>
+</html>
