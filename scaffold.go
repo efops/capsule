@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.12.0"
+const version = "0.13.0"
 
 var notNameChar = regexp.MustCompile(`[^a-z0-9-]+`)
 

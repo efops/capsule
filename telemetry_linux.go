@@ -23,7 +23,8 @@ type recorder struct {
 
 // counters are the kernel's running totals a sample is the difference of.
 type counters struct {
-	cpuUsec, throttledUsec  int64
+	cpuUsec                 int64
+	periods, throttled      int64 // of the CPU limit: how many periods there were, and in how many it ran out
 	oomKills, high          int
 	readBytes, writtenBytes int64
 }
@@ -116,7 +117,7 @@ func pressure(text string) float64 {
 func (r *recorder) read() counters {
 	cpu, events := r.text("cpu.stat"), r.text("memory.events")
 	c := counters{
-		cpuUsec: field(cpu, "usage_usec"), throttledUsec: field(cpu, "throttled_usec"),
+		cpuUsec: field(cpu, "usage_usec"), periods: field(cpu, "nr_periods"), throttled: field(cpu, "nr_throttled"),
 		oomKills: int(field(events, "oom_kill")), high: int(field(events, "high")),
 	}
 	for _, word := range strings.Fields(r.text("io.stat")) { // one line per disk; add them up
@@ -141,7 +142,7 @@ func (r *recorder) sample() sample {
 	s := sample{
 		T: now.Unix(), I: r.instance,
 		CPU:  round(float64(c.cpuUsec-r.last.cpuUsec) / usec),
-		Thr:  round(float64(c.throttledUsec-r.last.throttledUsec) / usec),
+		Thr:  round(heldBack(c.periods-r.last.periods, c.throttled-r.last.throttled)),
 		Mem:  r.number("memory.current"),
 		Lim:  r.number("memory.max"),
 		Pids: int(r.number("pids.current")),

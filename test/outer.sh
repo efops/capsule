@@ -53,6 +53,33 @@ printf 'CAPSULE-ENC-1\n' | dd of=app/rootfs.enc bs=1 conv=notrunc 2>/dev/null
 "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^unlabelled$' && fail "a layered archive with its mark changed was opened"
 pass "changing the mark opens nothing, either way"
 
+# A host that has opened a capsule keeps the opened copy, and runs that. Its
+# archive is still looked at: changed since, the capsule is refused; put
+# back, it runs again without being opened a second time.
+capsule kept; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+[ "$(run)" = kept ] || fail "test: a sealed capsule did not run"
+cp app/rootfs.enc good.enc
+flip app/rootfs.enc
+"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^kept$' && fail "a capsule already opened here ran although its archive had been changed since"
+pass "a capsule this host has opened before is refused once its archive is changed"
+cp good.enc app/rootfs.enc
+[ "$(run)" = kept ] && pass "with the archive put back, it runs again" || fail "the capsule did not run with its archive restored: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+rm app/rootfs.enc
+"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^kept$' && fail "a capsule ran from the host's copy with no archive in its folder"
+pass "without its archive, it does not run from the copy the host kept"
+
+# ---- a host can require it ----
+mkdir -p "$CAPSULE_CONFIG"; echo outer > "$CAPSULE_CONFIG/require"
+capsule bare; "$CAPSULE" seal -key dev.key -host self.host app >/dev/null
+out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+echo "$out" | grep -q '^bare$' && fail "a host that requires the outer cipher ran a capsule sealed without it"
+echo "$out" | grep -q "sealed without -outer" && pass "a host that requires the outer cipher refuses a capsule sealed without it, and says why" || fail "the refusal does not say what is missing: $out"
+capsule covered; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+[ "$(run)" = covered ] && pass "the same host runs one sealed with it" || fail "a host that requires the outer cipher did not run a capsule sealed with it: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+echo outr > "$CAPSULE_CONFIG/require"
+"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q "not something a host can require" && pass "a requirement the host mistyped is an error, not ignored" || fail "a mistyped requirement was accepted: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+rm "$CAPSULE_CONFIG/require"
+
 if [ -n "$OLD" ]; then
   capsule foreign; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
   "$OLD" run -trust "$W/dev.pub" app 2>&1 | grep -q '^foreign$' && fail "a version that does not know the outer cipher ran a capsule sealed with it"

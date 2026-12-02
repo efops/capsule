@@ -248,7 +248,11 @@ func (p *tending) ship(cell string, slot int, previous string) error {
 		return err
 	}
 	defer os.Remove(sealed.Name())
-	err = encryptTree(snapshot, sealed, key)
+	outer, err := hostRequires("outer")
+	if err != nil {
+		return err
+	}
+	err = encryptTreeUnder(snapshot, sealed, key, outer)
 	if cerr := sealed.Close(); err == nil {
 		err = cerr
 	}

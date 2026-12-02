@@ -1,13 +1,38 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
+
+Fewer limits (#40), two faults found while making the demos, and the demos (#39).
+
+### Tested on
+
+TESTED
+
+### Fixed
+
+- **An encrypted capsule this host had already opened ran although its archive had been changed since.** What ran was the copy the host kept, which is what was sealed, so nothing unsealed ever ran. But a plain capsule whose folder no longer matches its seal has always been refused, and an encrypted one was not. The store now remembers the archive a copy came from. Another archive is opened beside the copy and compared with the seal; a capsule whose archive is not what was sealed, or is missing, is refused.
+- **"Held back" could pass 100%.** It was taken from the time the kernel counts as throttled, which is added up over every core that waited, so a capsule with several threads could be held back "198% of the time". It is now the share of the CPU limit's periods in which the capsule used its allowance up, which is what the figure was meant to say. `capsule metrics` and the dashboard read older telemetry as at most 100%. The note now reads "held back by its CPU limit in N% of its periods".
+- `test/outer.sh` changed an archive by writing one fixed byte, which one time in 256 changes nothing. It now turns the byte into its opposite.
 
 ### Added
 
+- **A host can require capsule's own cipher**: a line `outer` in the settings file `require`. Such a host refuses an encrypted capsule sealed without `-outer` and says why, and lays the cipher over the snapshots its tissue moves. A word the host does not know in that file is an error.
+- **A running capsule follows the mesh secret.** A host can be given one, another, or none without its capsules starting again; their tunnels are made anew within seconds.
+- **The first secret of a tunnel chain no longer lasts an epoch.** As soon as the other end has taken it up and published a one-time key, the maker makes the next secret, with that key behind it.
 - **Demos in the browser**, on the project page under `demo/`: the dashboard itself answering from telemetry recorded on a farm of ten capsules; what each key level still holds when a kind of mathematics falls; and capsule's own cipher, computed in the page and checked there against the known answers of `outer_test.go`.
 - **A gate to try, on the project page itself**: a capsule to edit and seal and a host to set, with the three checks in capsule's order and its own messages. The hashing is real; signatures are stood in for by the key's name, and the page says so.
 - **Demos on a host**, in `demo/`: `first.sh`, `encrypted.sh` and `dashboard.sh`. Each works in a temporary folder with settings of its own and removes it when it ends. The README shows recordings of their own output.
 - `test/demo/dashboard.py` makes the dashboard demo from `dashboard.html` and a recording, so it cannot drift from the page capsule serves; `test/demo/cast.py` draws a recording from what a script printed.
+
+### Known issues and limits
+
+- **The first run after upgrading opens each encrypted capsule once more**, beside the copy the host holds, since nothing was remembered of its archive before. If the encrypted store has no room for that, the run is refused with a message that says to run `capsule prune`.
+- **A chain's first secret still stands alone for a moment**: until the other end has taken it up. Between hosts that share a cards folder by some slow means, that is as long as the means takes.
+- **A changed mesh secret cuts the tunnels of running capsules** until every host of the mesh has it. Give it to all of them close together.
+- **`require` knows one word.** It does not yet let a host demand a level, or a named shared secret.
+- **capsule's own cipher is still not used for encrypted volumes.** Those are encrypted by the kernel (dm-crypt), where a cipher that lives in capsule cannot run.
+- **The classical half is unchanged**: X25519 and Ed25519. A stronger curve would mean a new key level and new ids for every host and key, and adds nothing against a quantum computer; it is left until there is another reason for a new level.
+- **Telemetry written before 0.13.0 keeps its old "held back" figures**, read as at most 100%. Compared with a capsule's own past across the upgrade, the figure can look different for a day or two.
 
 ## 0.12.0
 

@@ -241,3 +241,16 @@ func TestTelemetryComparesDiskUse(t *testing.T) {
 		t.Errorf("the pace of the lines was taken for a change in writing: %s", codes(d))
 	}
 }
+
+// Held back is a share of periods, never more than all of them, whatever
+// the number of threads that waited.
+func TestHeldBackIsAShareOfPeriods(t *testing.T) {
+	for _, c := range []struct {
+		periods, throttled int64
+		want               float64
+	}{{0, 0, 0}, {10, 0, 0}, {10, 5, 0.5}, {10, 10, 1}, {10, 12, 1}, {0, 3, 0}} {
+		if got := heldBack(c.periods, c.throttled); got != c.want {
+			t.Errorf("%d of %d periods: %v, want %v", c.throttled, c.periods, got, c.want)
+		}
+	}
+}

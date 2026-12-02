@@ -259,12 +259,12 @@ ordinary. With no name, every capsule this user has telemetry for.
 | `SAMPLES` | Measurements in the period |
 | `CPU AVG`, `CPU MAX` | Cores in use |
 | `MEM AVG`, `MEM MAX` | Memory in use |
-| `THROT` | Share of the time it was held back by its CPU limit |
+| `THROT` | Share of its CPU limit's periods in which it was held back |
 | `OOM` | Times the kernel killed it for memory |
 | `EXITS` | Times it ended |
 
 Below the table come the notes. Some are wrong whatever came before: killed
-for memory, held back by the CPU limit a fifth of the time or more, memory
+for memory, held back by the CPU limit in a fifth of its periods or more, memory
 within a tenth of its limit, three or more failed runs, memory climbing in a
 straight line towards the limit (with the time left). The others compare the
 period with everything kept from before it: CPU, memory, processes, time
@@ -285,7 +285,7 @@ program to read.
 | Code (`-json`) | Noted when |
 |---|---|
 | `oom` | The kernel killed it for memory |
-| `throttled` | Held back by its CPU limit a fifth of the time or more |
+| `throttled` | Held back by its CPU limit in a fifth of its periods or more |
 | `near-limit` | Memory within a tenth of its limit |
 | `failing` | Three or more runs ended with an error |
 | `climbing` | Memory rising in a straight line towards the limit |
