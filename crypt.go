@@ -21,9 +21,11 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 // chunk's header (length, plus a flag on the last one) is authenticated, so
 // chunks cannot be reordered, dropped or cut short.
 const (
-	encMagic  = "CAPSULE-ENC-1\n"
-	chunkSize = 64 << 10
-	lastChunk = 1 << 31
+	encMagic = "CAPSULE-ENC-1\n"
+	// The same stream with capsule's own cipher laid over it (outer.go).
+	encMagicOuter = "CAPSULE-ENC-2\n"
+	chunkSize     = 64 << 10
+	lastChunk     = 1 << 31
 )
 
 type chunkWriter struct {
@@ -110,11 +112,28 @@ func (c *chunkReader) Read(p []byte) (int, error) {
 
 // encryptTree writes root as an encrypted archive.
 func encryptTree(root string, out io.Writer, key []byte) error {
+	return encryptTreeUnder(root, out, key, false)
+}
+
+// encryptTreeUnder writes root as an encrypted archive, and with outer, lays
+// capsule's own cipher over the result under a key of its own.
+func encryptTreeUnder(root string, out io.Writer, key []byte, outer bool) error {
+	magic := encMagic
+	if outer {
+		var outerKey []byte
+		key, outerKey = outerKeys(key)
+		magic = encMagicOuter
+		if _, err := io.WriteString(out, magic); err != nil {
+			return err
+		}
+		out = &outerWriter{s: outerStream{c: newOuterCipher(outerKey)}, w: out}
+		magic = "" // already written, in the clear
+	}
 	aead, err := newGCM(key)
 	if err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, encMagic); err != nil {
+	if _, err := io.WriteString(out, magic); err != nil {
 		return err
 	}
 	cw := &chunkWriter{aead: aead, w: out}
@@ -131,13 +150,20 @@ func encryptTree(root string, out io.Writer, key []byte) error {
 // decryptTree unpacks an encrypted archive into dst, which must not exist.
 // The caller still checks the result against the sealed hash.
 func decryptTree(in io.Reader, key []byte, dst string) error {
+	magic := make([]byte, len(encMagic))
+	if _, err := io.ReadFull(in, magic); err != nil || (string(magic) != encMagic && string(magic) != encMagicOuter) {
+		return errors.New("rootfs.enc is not an encrypted rootfs")
+	}
+	if string(magic) == encMagicOuter {
+		// The outer cipher comes off first. What is under it is the stream
+		// as it always was, under its own key, and is checked as always.
+		var outerKey []byte
+		key, outerKey = outerKeys(key)
+		in = &outerReader{s: outerStream{c: newOuterCipher(outerKey)}, r: in}
+	}
 	aead, err := newGCM(key)
 	if err != nil {
 		return err
-	}
-	magic := make([]byte, len(encMagic))
-	if _, err := io.ReadFull(in, magic); err != nil || string(magic) != encMagic {
-		return errors.New("rootfs.enc is not an encrypted rootfs")
 	}
 	_, err = unpackTar(tar.NewReader(&chunkReader{aead: aead, r: in}), dst, true)
 	return err

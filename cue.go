@@ -232,7 +232,9 @@ func cmdBuild(args []string) error {
 	fl.Var(&hosts, "host", "host file from `capsule host -export`, one for each id in policy.hosts (repeatable)")
 	var shared ruleFlag
 	fl.Var(&shared, "shared", "for a level 7 host: its secret from `capsule host -secret` (repeatable)")
+	outer := fl.Bool("outer", false, "when the capsule is encrypted: lay capsule's own cipher over the standard one")
 	fl.Parse(args)
+	outerLayer = *outer
 	if fl.NArg() != 1 {
 		return errors.New("usage: capsule build [-o <dir>] [-key <file>] [-rules <file.cue>] [-force] <file.cue>")
 	}

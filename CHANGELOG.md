@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.12.0
+
+capsule's own cipher, as one more layer. Everything capsule encrypts with is a published standard, and stays so. This adds a cipher of capsule's own design in the one place where an untried cipher can do no harm: over the standard one.
+
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), `test/outer.sh` among them, given the 0.7.0 binary as the older version. On Alpine 3.23, as root: the suites that do not need systemd, `test/outer.sh` among them.
+
+Every suite was run a second time with all keys and hosts at level 7 on Fedora 43, and with every host at level 9 on Ubuntu 26.04. All passed.
+
+The cipher's known answers were worked out on arm64 (macOS) and are the same on x86-64 (Linux).
+
+### Added
+
+- **`capsule seal -outer`** (and `capsule build -outer`). An encrypted capsule's root filesystem is encrypted with AES-256-GCM as always, and the result is encrypted again with capsule's cipher, under a key of its own. The archive is the same size and says `CAPSULE-ENC-2` at its start.
+- **The cipher is a neural network in whole numbers**: six fully connected layers of eight units modulo 2^64, whose weights and biases are the key (432 numbers drawn from 32 key bytes with SHAKE-256), with the activation `mix(v·(2v+1))` and a residual connection, evaluated on a counter to give a keystream. Nothing is trained and no model is shipped. About 180 MB/s on one core.
+- **It is a layer and nothing more**, and the tests hold it to that: with the layer taken off using its key, what is left is the archive AES made, which only the AES key opens; the two keys come from the content key by HKDF under different names, and neither is the content key; any change to the archive is still caught by AES-GCM's check.
+- `test/outer.sh`; `TestOuterLayerTakesNothingAway`, `TestOuterCipherLooksLikeNoise`, `TestOuterStreamByPosition`, `TestOuterCipherIsTheSameEverywhere` (known answers, the same on arm64 and amd64).
+
+### Known issues and limits
+
+- **Nobody has tried to break this cipher but its author.** Its tests show that it behaves as a keystream must: balanced bits, half the output changed by one bit of key, no repeats. That is the least a cipher has to do and says nothing of its strength. Treat it as adding nothing you can count on, and taking nothing away.
+- **It protects only against a break of AES-256**, since what it covers is AES ciphertext. Whoever cannot break AES gains nothing from breaking it, and whoever can still has it to break.
+- **It is used for the root filesystem of an encrypted capsule only.** Not for key wraps, tunnels, encrypted volumes or a tissue's snapshots.
+- **Hosts older than 0.12.0 refuse a capsule sealed with `-outer`.**
+- **It is asked for at each seal.** A host cannot yet demand it of what it runs.
+- **The keystream is by position under a key used once.** A content key is made new at every seal, which is what makes that safe; the cipher has no nonce of its own.
+
 ## 0.11.0
 
 Fewer limits in the encryption (#35). 0.9.0 listed what its third wall did not cover; three of those are gone.

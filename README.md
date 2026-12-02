@@ -96,6 +96,37 @@ own, separate implementation in C. What it has not had is a review by
 cryptographers of whether it runs in constant time, which is why it is one
 wall among four and never stands alone.
 
+### capsule's own cipher, as one more layer
+
+Everything above is a published standard. capsule also has a cipher of its
+own, and it is used in one way only: as a layer over the standard one.
+`capsule seal -outer` encrypts a capsule's root filesystem with AES-256-GCM
+as always, and then encrypts the result again with capsule's cipher under a
+key of its own.
+
+A cipher that only its author has tried to break protects nothing by itself,
+and this one is in that state. As an outer layer it cannot take anything
+away: what it encrypts is already ciphertext, its key tells nothing of the
+AES key (both come from the content key by HKDF, under different names),
+and with the layer removed the archive is exactly the one AES made, checked
+exactly as before. If the cipher is weak, the capsule is as safe as it was
+without it. If it is not, an attacker who one day breaks AES still has a
+cipher of a quite different design in the way.
+
+The design is a neural network in whole numbers:
+
+- six fully connected layers of eight units, each unit a number modulo 2^64;
+- **the weights and biases are the key**: 432 numbers drawn out of 32 key bytes with SHAKE-256. Nothing is trained and there is no model file; another key is another network;
+- each layer multiplies by its weight matrix, adds its biases, and applies the activation `mix(v·(2v+1))`, where `v·(2v+1)` modulo 2^64 is a permutation (the quadratic of RC6) and `mix` brings the high bits down to the low ones;
+- the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data.
+
+Being whole-number arithmetic, it gives the same bytes on every machine.
+It runs at about 180 MB/s on one core. Its tests show that it behaves as a
+keystream must (balanced bits, a flipped key bit changes half the output, no
+repeats), that it is a layer and nothing more, and that it is the same on
+arm64 and amd64. They do not show that it is strong. Only people trying to
+break it could, and nobody has yet.
+
 The classical half (X25519, Ed25519) is there in case a flaw is found in the
 newer schemes, and is about as strong as level 1 against an ordinary
 computer. Key ids are SHA-256.

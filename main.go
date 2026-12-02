@@ -22,7 +22,7 @@ const usage = `usage:
     capsule publish -key <file> <dir>        upload a sealed capsule to the fleet's shared store
     capsule fetch [-o <dir>] <name>          install the current release of a capsule from it
     capsule keygen [-level 5|7] <name>       create <name>.key, <name>.pub and <name>.id
-    capsule seal -key <file> [-host <host file> [-shared <secret file>]]... <dir>
+    capsule seal -key <file> [-host <host file> [-shared <secret file>]]... [-outer] <dir>
                                              hash rootfs + manifest and sign them; with policy.hosts
                                              or policy.timelock, also encrypt the rootfs
     capsule approve -key <file> [-days N] <dir>  add one signer's approval to a sealed capsule

@@ -119,6 +119,7 @@ Hashes the root filesystem and the manifest and signs them, writing
 |---|---|
 | `-key <file>` | The private key to sign with. Required |
 | `-host <file>` | A host file from `capsule host -export`. Needed once for each id in `policy.hosts`. Repeatable |
+| `-outer` | When the capsule is encrypted: lay capsule's own cipher over AES-256-GCM, under a key of its own. It can only add; see the README. Hosts older than 0.12.0 refuse such a capsule |
 | `-shared <file>` | For a host of level 7 or 9: the secret from `capsule host -secret` there. Repeatable. Not needed if the file is in `shared.d/` in your settings folder, or if you seal on that host itself |
 
 If the policy lists `hosts` or sets `timelock`, sealing also writes

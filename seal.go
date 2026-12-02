@@ -225,6 +225,9 @@ func cmdKeygen(args []string) error {
 	return os.WriteFile(args[0]+".id", []byte(key.id()+"\n"), 0o644)
 }
 
+// outerLayer says whether what is sealed in this run gets capsule's own cipher over the standard one.
+var outerLayer bool
+
 func cmdSeal(args []string) error {
 	fl := flag.NewFlagSet("seal", flag.ExitOnError)
 	keyPath := fl.String("key", "", "private key file")
@@ -232,10 +235,12 @@ func cmdSeal(args []string) error {
 	fl.Var(&hosts, "host", "host file from `capsule host -export`, one for each id in policy.hosts (repeatable)")
 	var shared ruleFlag
 	fl.Var(&shared, "shared", "for a level 7 host: its secret from `capsule host -secret` (repeatable)")
+	outer := fl.Bool("outer", false, "when the capsule is encrypted: lay capsule's own cipher over the standard one, under a key of its own")
 	fl.Parse(args)
 	if fl.NArg() != 1 || *keyPath == "" {
-		return errors.New("usage: capsule seal -key <file> [-host <host file> [-shared <secret file>]]... <dir>")
+		return errors.New("usage: capsule seal -key <file> [-host <host file> [-shared <secret file>]]... [-outer] <dir>")
 	}
+	outerLayer = *outer
 	if err := loadSharedSecrets(shared); err != nil {
 		return err
 	}
@@ -298,7 +303,7 @@ func sealCapsule(dir, keyPath string, hostFiles []string) (Seal, error) {
 		if err != nil {
 			return s, err
 		}
-		if err := encryptTree(filepath.Join(dir, "rootfs"), out, contentKey(hostPart, timePart)); err != nil {
+		if err := encryptTreeUnder(filepath.Join(dir, "rootfs"), out, contentKey(hostPart, timePart), outerLayer); err != nil {
 			out.Close()
 			return s, err
 		}
