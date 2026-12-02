@@ -137,6 +137,18 @@ func createHostSecret(path string) ([]byte, error) {
 	return encoded, nil
 }
 
+// publishFile writes a file so that a reader sees the old one or the new one, never part of one.
+func publishFile(file string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	tmp := file + ".tmp"
+	if err := os.WriteFile(tmp, data, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp, file)
+}
+
 // syncDir makes a new or renamed entry in dir survive a power cut.
 func syncDir(dir string) {
 	if d, err := os.Open(dir); err == nil {
@@ -168,7 +180,7 @@ func hostSigner() (*signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newSignerAt(seed, level), nil
+	return newSignerAt(seed, min(level, level7)), nil // a level 9 host signs as a level 7 one does
 }
 
 func hostID() (string, error) {
@@ -184,8 +196,12 @@ func hostID() (string, error) {
 func cmdHost(args []string) error {
 	fl := flag.NewFlagSet("host", flag.ExitOnError)
 	export := fl.Bool("export", false, "print this host's public keys as a host file, for `capsule seal -host`")
-	secret := fl.Bool("secret", false, "on a level 7 host: print the secret it shares with those who seal for it, for `capsule seal -shared`. Not to be sent by a way you do not trust")
+	secret := fl.Bool("secret", false, "on a host of level 7 or 9: print the secret it shares with those who seal for it, for `capsule seal -shared`. Not to be sent by a way you do not trust")
+	whose := fl.String("for", "", "with -secret: a name; the secret is then that sealer's own, and can be withdrawn alone")
 	fl.Parse(args)
+	if *whose != "" && (!*secret || !nameRE.MatchString(*whose)) {
+		return errors.New("usage: capsule host -secret [-for <name>]")
+	}
 	box, err := hostBoxKey()
 	if err != nil {
 		return err
@@ -196,17 +212,28 @@ func cmdHost(args []string) error {
 	}
 	if *secret {
 		if box.shared == nil {
-			return errors.New("this host is not level 7: it shares no secret. Only its host file is needed to seal for it")
+			return errors.New("this host is not level 7 or 9: it shares no secret. Only its host file is needed to seal for it")
 		}
-		out, _ := json.MarshalIndent(sharedSecret{Host: box.id(), Secret: b64.EncodeToString(box.shared)}, "", "  ")
+		if withdrawn(*whose) {
+			return errors.New("that secret has been withdrawn on this host (shared.withdrawn): give out one under another name")
+		}
+		out, _ := json.MarshalIndent(sharedSecret{Host: box.id(), Name: *whose, Secret: b64.EncodeToString(box.sharedNamed(*whose))}, "", "  ")
 		fmt.Println(string(out))
 		return nil
 	}
 	if *export {
-		out, _ := json.MarshalIndent(hostCard{ID: box.id(), Key: b64.EncodeToString(box.public()), Sign: sign.id(), SignKey: sign.pub}, "", "  ")
+		card := hostCard{ID: box.id(), Key: b64.EncodeToString(box.public()), Sign: sign.id(), SignKey: sign.pub}
+		if box.mc != nil {
+			mc, err := box.publicMcEliece()
+			if err != nil {
+				return err
+			}
+			card.McEliece = b64.EncodeToString(mc)
+		}
+		out, _ := json.MarshalIndent(card, "", "  ")
 		fmt.Println(string(out))
 		return nil
 	}
-	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), levelName(sign.level))
+	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), levelName(box.level()))
 	return nil
 }

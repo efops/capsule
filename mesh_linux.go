@@ -509,18 +509,6 @@ func ratchet(prev, mixed wgtypes.Key, oneTime []byte) wgtypes.Key {
 	return k
 }
 
-// publishFile writes a file so that a reader sees the old one or the new one, never part of one.
-func publishFile(file string, data []byte, mode os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		return err
-	}
-	tmp := file + ".tmp"
-	if err := os.WriteFile(tmp, data, mode); err != nil {
-		return err
-	}
-	return os.Rename(tmp, file)
-}
-
 // pskState is what one side knows about the secret it shares with one peer.
 type pskState struct {
 	Raw   string `json:"raw"` // the published file this secret goes with
