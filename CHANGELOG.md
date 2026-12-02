@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0
+
+A dashboard (#33): what `capsule metrics` knows, as a page with charts, for as long as a command runs. capsule still has no daemon and collects nothing new.
+
+### Tested on
+
+TESTED
+
+### Added
+
+- **`capsule dashboard`** prints an address and serves one page there until it is ended.
+  - **The host at a glance**: how many capsules are running, which are worth a look, cores and memory in use now.
+  - **Every capsule with telemetry**: running or stopped, cores over the period as a small line, memory against its limit, processes, runs ended, and the notes of `capsule metrics`, each as a shape and words.
+  - **One capsule**: charts of CPU, memory with its limit, processes, time spent waiting (for a CPU, memory, a disk), bytes read and written, and time held back by its CPU limit; where runs began and ended; its starts and exits; the last entries about it in the host's signed record.
+  - **Periods** from 15 minutes to 7 days. The page reads again every five seconds. The pointer, or the arrow keys, mark one moment on all six charts at once. The figures can be read as a table instead.
+  - Light and dark, by the system's setting. `#<name>/<seconds>` in the address opens a view directly.
+- **It is not a service.** It reads the telemetry files that are there, keeps in memory what it has read, and is gone when the command ends.
+- **It reads for whoever started it, and nobody else.**
+  - It listens on the machine itself only; another address is refused. From elsewhere: `ssh -L 7070:127.0.0.1:7070 <host>`.
+  - The address carries a key made for that run. The browser keeps it as a cookie the page's scripts cannot read, and the address is tidied. Without it nothing is answered, so another user of the machine cannot read through the port what the files' permissions deny them.
+  - A request that names the machine as anything but itself is refused, which is what a page elsewhere would need to reach it through a browser.
+  - It answers reads only, and the page loads nothing from outside itself.
+- `test/dashboard.sh`, on a host with a capsule running; `test/dashboard.mjs`, which drives the page in a real browser; unit tests for who is answered and for the figures.
+
+### Known issues and limits
+
+- **One host.** The dashboard shows the host it runs on. There is no view across hosts yet; `capsule order ... metrics` returns a host's figures as text.
+- **It shows the telemetry of whoever runs it**: as root, the host's capsules; as a user, that user's own.
+- **"Running" is judged from telemetry**: a capsule whose last measurement is older than three intervals is shown as stopped. With telemetry turned off there is nothing to show.
+- **A capsule with several instances is shown as their sum**, not instance by instance.
+- **The printed address is a password until the command ends.** It appears on the terminal and, once, in the browser's history before it is tidied.
+- **The host's record is shown, not checked.** `capsule log` checks its chain.
+- **Charts hold 360 steps.** Over seven days a step is 28 minutes: a spike shorter than that shows in memory, processes and waiting (the highest in the step) but is averaged in CPU and disk.
+- **The page in a browser is tested with Chrome only.**
+
 ## 0.9.0
 
 A third wall, and tunnel secrets that form an endless chain (#31). Both of capsule's post-quantum schemes, ML-KEM and ML-DSA, rest on lattices. This release adds protection that does not. capsule invents no cipher for it: every part is a published standard, and the composition is tested here.
