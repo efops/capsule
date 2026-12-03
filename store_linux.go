@@ -437,7 +437,7 @@ func decryptRootfs(path string, sc sealedCapsule, dst string) error {
 		return err
 	}
 	defer f.Close()
-	return decryptTree(f, contentKey(hostPart, timePart), dst)
+	return decryptTree(f, sealingKey(hostPart, timePart, archiveMark(path) == encMagicOuter2), dst)
 }
 
 // cmdPrune deletes stored rootfs copies that no running capsule uses.

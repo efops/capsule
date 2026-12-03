@@ -1,9 +1,11 @@
 #!/bin/sh
 # capsule's own cipher, laid over the standard one. As root or without:
-#   sudo sh test/outer.sh /usr/local/bin/capsule [a capsule binary older than 0.12.0]
+#   sudo sh test/outer.sh /usr/local/bin/capsule [a capsule binary older than 0.12.0] [one of 0.12.0 to 0.14.1]
+# The third binary is one that writes version 1 of the cipher: what it sealed must go on opening.
 set -eu
 CAPSULE=$(realpath "$1")
 OLD=${2:+$(realpath "$2")}
+V1=${3:+$(realpath "$3")}
 BUSYBOX=$(command -v busybox)
 W=$(mktemp -d)
 trap 'chmod -R u+rwx "$W" 2>/dev/null; rm -rf "$W"' EXIT
@@ -32,25 +34,47 @@ capsule plain; "$CAPSULE" seal -key dev.key -host self.host app >/dev/null
 size=$(wc -c < app/rootfs.enc)
 
 capsule layered; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
-[ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-2 ] && pass "seal -outer marks the archive as carrying capsule's own cipher" || fail "seal -outer did not mark the archive: $(head -c 13 app/rootfs.enc)"
-[ "$(wc -c < app/rootfs.enc)" = "$size" ] && pass "the outer cipher adds no bytes" || fail "the layered archive is $(wc -c < app/rootfs.enc) bytes, the plain one $size"
+[ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-3 ] && pass "seal -outer marks the archive as carrying version 2 of capsule's own cipher" || fail "seal -outer did not mark the archive: $(head -c 13 app/rootfs.enc)"
+[ "$(wc -c < app/rootfs.enc)" = "$((size + 48))" ] && pass "the outer cipher adds its nonce and its tag, 48 bytes, and nothing else" || fail "the layered archive is $(wc -c < app/rootfs.enc) bytes, the plain one $size"
 # 300,000 zeros compress to nothing and repeat in every AES chunk position; under either cipher no long run of one byte may be left.
 [ "$(tail -c 200000 app/rootfs.enc | tr -d '\000' | wc -c)" -gt 198000 ] || fail "the archive is not noise"
 [ "$(run)" = layered ] && pass "a capsule sealed with the outer cipher runs" || fail "a capsule sealed with -outer did not run: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+
+# The same capsule sealed again: a nonce of its own each time, so no stretch of the archive is the same.
+cp app/rootfs.enc first.enc; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+[ "$(cmp -l first.enc app/rootfs.enc | wc -l)" -gt $((size * 99 / 100)) ] && pass "sealed twice, the archive is another one from its first byte to its last" || fail "two seals of one capsule share $((size - $(cmp -l first.enc app/rootfs.enc | wc -l))) bytes"
 
 # One byte changed, anywhere after the mark: the inner cipher's check refuses it.
 capsule changed; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
 flip app/rootfs.enc
 "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^changed$' && fail "a capsule whose archive was changed still ran"
 pass "an archive changed under the outer cipher is refused"
+# The last 32 bytes are the outer cipher's own tag, which AES never sees.
+capsule tagged; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+last=$(($(wc -c < app/rootfs.enc) - 1)); b=$(tail -c 1 app/rootfs.enc | od -An -tu1 | tr -d ' ')
+printf "\\$(printf %o $((b ^ 1)))" | dd of=app/rootfs.enc bs=1 seek=$last conv=notrunc 2>/dev/null
+out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+echo "$out" | grep -q '^tagged$' && fail "a capsule ran although the outer cipher's tag had been changed"
+echo "$out" | grep -q "tag of capsule's own cipher does not match" && pass "one bit of the outer cipher's tag changed: refused, and it says which check failed" || fail "the refusal does not name the tag: $out"
+capsule shortened; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+head -c $(($(wc -c < app/rootfs.enc) - 1)) app/rootfs.enc > short.enc; mv short.enc app/rootfs.enc
+"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^shortened$' && fail "an archive one byte short was opened"
+capsule lengthened; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+printf x >> app/rootfs.enc
+"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^lengthened$' && fail "an archive one byte long was opened"
+pass "an archive a byte shorter or longer is refused"
 
 # The mark is not what protects: an archive made without the outer cipher, marked as with it, does not open.
 capsule relabelled; "$CAPSULE" seal -key dev.key -host self.host app >/dev/null
-printf 'CAPSULE-ENC-2\n' | dd of=app/rootfs.enc bs=1 conv=notrunc 2>/dev/null
-"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^relabelled$' && fail "an archive marked as layered, but not, was opened"
-capsule unlabelled; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
-printf 'CAPSULE-ENC-1\n' | dd of=app/rootfs.enc bs=1 conv=notrunc 2>/dev/null
-"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^unlabelled$' && fail "a layered archive with its mark changed was opened"
+for mark in 2 3; do
+  printf 'CAPSULE-ENC-%s\n' $mark | dd of=app/rootfs.enc bs=1 conv=notrunc 2>/dev/null
+  "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^relabelled$' && fail "an archive marked as layered ($mark), but not, was opened"
+done
+for mark in 1 2; do
+  capsule unlabelled; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+  printf 'CAPSULE-ENC-%s\n' $mark | dd of=app/rootfs.enc bs=1 conv=notrunc 2>/dev/null
+  "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^unlabelled$' && fail "a layered archive with its mark changed to $mark was opened"
+done
 pass "changing the mark opens nothing, either way"
 
 # A host that has opened a capsule keeps the opened copy, and runs that. Its
@@ -84,5 +108,16 @@ if [ -n "$OLD" ]; then
   capsule foreign; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
   "$OLD" run -trust "$W/dev.pub" app 2>&1 | grep -q '^foreign$' && fail "a version that does not know the outer cipher ran a capsule sealed with it"
   pass "a version from before the outer cipher refuses such a capsule"
+fi
+if [ -n "$V1" ]; then
+  capsule earlier; "$V1" seal -key dev.key -host self.host -outer app >/dev/null
+  [ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-2 ] || fail "test: the earlier binary did not write version 1 of the cipher"
+  [ "$(run)" = earlier ] && pass "a capsule sealed under version 1 of the cipher still runs" || fail "a capsule sealed under version 1 did not run: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+  echo outer > "$CAPSULE_CONFIG/require"
+  [ "$(run)" = earlier ] && pass "and a host that requires the outer cipher accepts it" || fail "a host that requires the outer cipher refused version 1: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+  rm "$CAPSULE_CONFIG/require"
+  capsule later; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+  "$V1" run -trust "$W/dev.pub" app 2>&1 | grep -q '^later$' && fail "a version that knows only version 1 ran a capsule sealed under version 2"
+  pass "a version that knows only version 1 refuses a capsule sealed under version 2"
 fi
 echo "all outer cipher checks passed"

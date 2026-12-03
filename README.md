@@ -113,19 +113,37 @@ exactly as before. If the cipher is weak, the capsule is as safe as it was
 without it. If it is not, an attacker who one day breaks AES still has a
 cipher of a quite different design in the way.
 
-The design is a neural network in whole numbers:
+The design is a neural network in whole numbers, and since 0.15.0 it is in
+its second version:
 
-- six fully connected layers of eight units, each unit a number modulo 2^64;
-- **the weights and biases are the key**: 432 numbers drawn out of 32 key bytes with SHAKE-256. Nothing is trained and there is no model file; another key is another network;
-- each layer multiplies by its weight matrix, adds its biases, and applies the activation `mix(v·(2v+1))`, where `v·(2v+1)` modulo 2^64 is a permutation (the quadratic of RC6) and `mix` brings the high bits down to the low ones;
-- the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data.
+- twelve fully connected layers of eight units, **alternating between two number systems**: one layer counts modulo 2^64, the next modulo the prime 2^64 - 59. A pattern that survives one kind of arithmetic is not a pattern in the other;
+- **the weights and biases are the key**: 892 numbers drawn out of a 64-byte key and a 16-byte nonce with SHAKE-256. Nothing is trained and there is no model file; another key is another network, and so is another archive under the same key;
+- each layer multiplies by its matrix (a lower and an upper triangle, which can always be undone), adds its biases, and bends every sum: with `mix(v·(2v+1))` modulo 2^64, with the cube modulo the prime. Each layer is a permutation;
+- the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data;
+- a tag of 32 bytes over the whole archive, made by the same network, says whether anything was changed. AES-GCM underneath says so too, and first.
 
-Being whole-number arithmetic, it gives the same bytes on every machine.
-It runs at about 180 MB/s on one core. Its tests show that it behaves as a
-keystream must (balanced bits, a flipped key bit changes half the output, no
-repeats), that it is a layer and nothing more, and that it is the same on
-arm64 and amd64. They do not show that it is strong. Only people trying to
-break it could, and nobody has yet.
+**The key has 512 bits.** Searching for it takes 2^512 tries, and about
+2^256 steps on a quantum computer running Grover's algorithm. That is the
+cipher alone. The content key still reaches a host wrapped under the keys of
+the levels above, which hold about 2^128 such steps, and whoever has seal
+and archive attacks the weaker of the two; either number is far out of
+reach.
+
+It has a [specification](docs/CIPHER.md) with test vectors, a
+[reference implementation](docs/cipher/reference.py) written from the
+specification alone, and a [challenge](docs/cipher/challenge/README.md):
+keystream under keys nobody has, of the whole cipher and of versions cut
+down to 1, 2, 3, 4 and 6 layers, for anyone who wants to try.
+
+Being whole-number arithmetic, it gives the same bytes on every machine. It
+runs at 40 to 50 MB/s on one core, paid when a capsule is sealed and when a
+host first opens it. Its tests show that it behaves as a keystream must,
+that every layer loses nothing, that its statistics are already those of
+noise with 2 of its 12 layers, that it is a layer and nothing more, and that
+three implementations sharing no code agree. They do not show that it is
+strong. Only people trying to break it could, and nobody has yet.
+
+Capsules sealed with version 1 (0.12.0 to 0.14.1) go on opening.
 
 **A host can require it.** A line `outer` in the settings file `require`
 (`/etc/capsule/require`) makes a host refuse an encrypted capsule that was

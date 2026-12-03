@@ -91,7 +91,11 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .hex { font: 13px/1.6 var(--mono); background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; margin: 0; min-height: 3.2em; }
   .hex .changed { color: #fb923c; }
-  .net { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  .net { display: grid; grid-template-columns: 2.4em repeat(8, minmax(0, 1fr)); gap: 4px; align-items: center; }
+  .net .unit { aspect-ratio: 2 / 1; }
+  .kind { font: 500 10.5px var(--mono); color: var(--soft); border: 1px solid var(--rule); border-radius: 4px; padding: 0 3px; text-align: center; white-space: nowrap; }
+  .kind.field { border-style: dashed; color: var(--ink); }
+  .net .unit.field { border-style: dashed; }
   .net .head { font: 500 11px var(--mono); color: var(--faint); text-align: center; text-transform: uppercase; letter-spacing: 0.04em; }
   .unit { padding: 0; font: inherit; aspect-ratio: 1; border-radius: 6px; background: var(--seal); border: 1px solid var(--rule); display: grid; place-items: center; font: 10.5px var(--mono); color: var(--ink); position: relative; overflow: hidden; }
   .unit i { position: absolute; inset: 0; background: var(--panel); }
@@ -126,6 +130,7 @@
   .unit.on { outline: 2px solid var(--ink); outline-offset: 1px; }
   .steps { font: 12.5px/1.7 var(--mono); background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 14px; margin: 12px 0 0; overflow-x: auto; white-space: pre; }
   .steps .d { color: var(--code-dim); }
+  .qa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   @media (max-width: 860px) { .how { grid-template-columns: 1fr; } .qa { grid-template-columns: 1fr; } }
 
   /* 4: on a machine */
@@ -198,56 +203,66 @@
 
     <section id="cipher" aria-labelledby="h-cipher">
       <h2 id="h-cipher">capsule's own cipher, computed here</h2>
-      <p class="sub">A small neural network in whole numbers: six layers of eight units, each a number modulo 2<sup>64</sup>. Its weights are the key. Fed a counter, it gives 64 bytes of keystream per block. Since 0.12.0, <code>capsule seal -outer</code> lays it over an encrypted capsule's AES-256-GCM.</p>
-      <p class="warn"><b>Do not protect anything with this.</b> Nobody but its author has tried to break it. In capsule it is only ever a layer over AES-256-GCM, under a separate key, so that it can add a wall and never take one away. This page lets you see it work; it is not a tool for encrypting.</p>
+      <p class="sub">A small neural network in whole numbers: twelve layers of eight units. Its weights are the key. Fed a counter, it gives 64 bytes of keystream per block. <code>capsule seal -outer</code> lays it over an encrypted capsule's AES-256-GCM. Since 0.15.0 this is version 2: two number systems instead of one, a 512-bit key, a nonce for each archive, and a tag of its own.</p>
+      <p class="warn"><b>Do not protect anything with this.</b> Nobody but its author has tried to break it. In capsule it is only ever a layer over AES-256-GCM, under a separate key, so that it can add a wall and never take one away. This page lets you see it work; it is not a tool for encrypting. If you would like to try breaking it, there is a <a href="https://github.com/efops/capsule/blob/main/docs/CIPHER.md">specification</a> and a <a href="https://github.com/efops/capsule/tree/main/docs/cipher/challenge">challenge</a>.</p>
       <h3>How it works</h3>
       <div class="how">
         <ol>
-          <li><b>One key becomes two.</b> Every sealed capsule gets a content key of its own. HKDF-SHA-512 draws two keys out of it under different names: one for AES, one for this cipher. Knowing either tells nothing of the other.</li>
+          <li><b>One key becomes two.</b> Every sealed capsule gets a content key of its own, 64 bytes. HKDF-SHA-512 draws two keys out of it under different names: one for AES, one of 512 bits for this cipher. Knowing either tells nothing of the other.</li>
           <li><b>AES-256-GCM goes first</b>, exactly as without <code>-outer</code>. What comes out is already ciphertext, and already checked against change.</li>
-          <li><b>The key becomes a network.</b> SHAKE-256 stretches the 32 key bytes into 432 numbers: the weights and biases of six layers of eight units. Nothing is trained and no model is shipped. Another key is another network.</li>
-          <li><b>The network is fed a counter.</b> For block <i>n</i> of the stream, each layer multiplies by its weights, adds its biases, and bends every sum with <code>v·(2v+1)</code>, a rotation and a shift, all modulo 2<sup>64</sup>.</li>
-          <li><b>The input is added back</b> to the last layer, which makes the step one that cannot be run backwards even with the key. That gives 64 bytes.</li>
-          <li><b>Those bytes are XORed</b> onto the AES ciphertext. Opening does the same in reverse order: this layer comes off, then AES checks and decrypts as always.</li>
+          <li><b>The key and a nonce become a network.</b> SHAKE-256 stretches them into 892 numbers: the weights and biases of twelve layers of eight units. Nothing is trained and no model is shipped. Another key is another network, and the nonce, new for every archive, makes it another one each time.</li>
+          <li><b>The network is fed a counter, and counts in two ways.</b> Even layers work modulo 2<sup>64</sup> and bend every sum with <code>v·(2v+1)</code>, a rotation and a shift. Odd layers work modulo the prime 2<sup>64</sup>&minus;59 and bend with the cube. Every layer can be undone; none loses anything.</li>
+          <li><b>The input is added back</b> to the last layer, which makes the whole a step that cannot be run backwards even with the key. That gives 64 bytes.</li>
+          <li><b>Those bytes are XORed</b> onto the AES ciphertext, and <b>a tag</b> of 32 bytes over the whole archive, made with the same network, is put at its end. Opening takes this layer off, then AES checks and decrypts as always, then the tag is compared.</li>
         </ol>
         <figure>
-          <svg viewBox="0 0 460 330" role="img" aria-label="The content key is split into an AES key and an outer key. The files go through AES-256-GCM, then the outer cipher's keystream is XORed on, giving rootfs.enc.">
+          <svg viewBox="0 0 460 372" role="img" aria-label="The content key is split into an AES key and an outer key. The files go through AES-256-GCM, then the keystream of the outer cipher, a network of twelve layers in two number systems made from the outer key and a nonce, is XORed on. A tag is added, giving rootfs.enc.">
             <rect class="box" x="150" y="8" width="160" height="34" rx="8"/><text x="230" y="30" text-anchor="middle">content key</text>
             <path class="ln" d="M230 42 V58 M110 58 H350 M110 58 V74 M350 58 V74"/>
             <rect class="box std" x="40" y="74" width="140" height="34" rx="8"/><text x="110" y="96" text-anchor="middle">AES key</text>
-            <rect class="box own" x="280" y="74" width="140" height="34" rx="8"/><text x="350" y="96" text-anchor="middle">outer key</text>
+            <rect class="box own" x="280" y="74" width="140" height="34" rx="8"/><text x="350" y="96" text-anchor="middle">outer key + nonce</text>
             <text class="soft" x="230" y="70" text-anchor="middle">HKDF, two names</text>
             <rect class="box" x="40" y="150" width="140" height="34" rx="8"/><text x="110" y="172" text-anchor="middle">the files</text>
             <path class="ln" d="M110 108 V150 M110 184 V206"/>
             <rect class="box std" x="40" y="206" width="140" height="40" rx="8"/><text x="110" y="224" text-anchor="middle">AES-256-GCM</text><text class="soft" x="110" y="239" text-anchor="middle">the standard</text>
-            <path class="ln" d="M350 108 V136"/>
-            <rect class="box own" x="280" y="136" width="140" height="56" rx="8"/><text x="350" y="158" text-anchor="middle">6 × 8 network</text><text class="soft" x="350" y="174" text-anchor="middle">fed a counter</text>
-            <path class="ln" d="M350 192 V226 H250 M180 226 H214"/>
+            <path class="ln" d="M350 108 V128"/>
+            <rect class="box own" x="280" y="128" width="140" height="72" rx="8"/><text x="350" y="148" text-anchor="middle">12 × 8 network</text><text class="soft" x="350" y="165" text-anchor="middle">two number systems</text><text class="soft" x="350" y="181" text-anchor="middle">turn by turn</text>
+            <path class="ln" d="M350 200 V226 H250 M180 226 H214"/>
             <circle class="box own" cx="232" cy="226" r="17"/><text x="232" y="231" text-anchor="middle">XOR</text>
-            <text class="soft" x="342" y="216" text-anchor="end">64 bytes a block</text>
-            <path class="ln" d="M232 243 V278"/>
-            <rect class="box" x="152" y="278" width="160" height="34" rx="8"/><text x="232" y="300" text-anchor="middle">rootfs.enc</text>
+            <text class="soft" x="428" y="244" text-anchor="end">64 bytes a block</text>
+            <path class="ln" d="M232 243 V268"/>
+            <rect class="box own" x="152" y="268" width="160" height="34" rx="8"/><text x="232" y="290" text-anchor="middle">+ nonce, + tag</text>
+            <path class="ln" d="M232 302 V322"/>
+            <rect class="box" x="152" y="322" width="160" height="34" rx="8"/><text x="232" y="344" text-anchor="middle">rootfs.enc</text>
           </svg>
           <figcaption>Solid green: published standards. Dashed: capsule's own layer, under a key of its own.</figcaption>
         </figure>
       </div>
       <div class="qa">
-        <div><b>Why a network?</b><span>A fully connected layer mixes every unit into every other in one step, and the bend between layers keeps the whole from being a set of linear equations. It shares no design with AES, which is the point of a second layer.</span></div>
+        <div><b>Why two number systems?</b><span>Modulo 2<sup>64</sup>, the low bits of a product never hear from the high ones. Modulo a prime there are no bits at all, but everything is a polynomial. Each is close to arbitrary in the other's terms, so an attack has to carry its pattern through both.</span></div>
+        <div><b>How long would a quantum computer need?</b><span>For the key, 512 bits: about 2<sup>256</sup> steps of Grover's algorithm, one after another. The wraps that carry the key to a host hold about 2<sup>128</sup>. Both are far beyond what can be built or waited for. An attack on the design itself is the real question, and it is open.</span></div>
         <div><b>Why is adding it safe?</b><span>Its input is ciphertext and its key is separate. Take the layer away entirely and what is left is the archive AES made, checked as before. A weak outer cipher costs nothing.</span></div>
-        <div><b>What is not claimed?</b><span>That it is strong. Its tests show it behaves as a keystream must: balanced bits, no repeats, half the output turned by one key bit. Only people trying to break it could show more, and nobody has yet.</span></div>
+        <div><b>What does the tag do?</b><span>Four polynomials over the prime field, each in a secret point, are taken over the archive and put through the network. A changed, shortened or lengthened archive gives another tag. AES-GCM underneath notices too, and first.</span></div>
+        <div><b>What changed from version 1?</b><span>One number system became two, 6 layers became 12, the key went from 256 to 512 bits, and a nonce and a tag were added. Version 1's matrices also lost 7 bits a layer; these lose none. What version 1 sealed still opens.</span></div>
+        <div><b>What is not claimed?</b><span>That it is strong. Its statistics are those of noise from 2 of its 12 layers on, and three implementations agree on every byte. Only people trying to break it could show more, and nobody has yet.</span></div>
       </div>
       <h3>Try it</h3>
       <p class="check" id="check">Checking this page's arithmetic against the Go code's known answers…</p>
       <div class="lab">
         <div class="panel">
           <div class="field">
-            <label for="key">Key: 32 bytes, in hex</label>
-            <input type="text" id="key" spellcheck="false" autocomplete="off" aria-describedby="key-help">
+            <label for="key">Key: 64 bytes, in hex</label>
+            <textarea id="key" rows="3" spellcheck="false" autocomplete="off" aria-describedby="key-help"></textarea>
             <p class="note" id="key-help" style="margin-top:6px">In capsule the key is drawn from the capsule's content key with HKDF, never typed.</p>
+          </div>
+          <div class="field">
+            <label for="nonce">Nonce: 16 bytes, in hex</label>
+            <input type="text" id="nonce" spellcheck="false" autocomplete="off">
           </div>
           <div class="row" style="margin-bottom:16px">
             <button class="btn" type="button" id="random">A random key</button>
             <button class="btn" type="button" id="flip">Flip one bit of the key</button>
+            <button class="btn" type="button" id="renonce">Another nonce</button>
           </div>
           <div class="field">
             <label for="block">Block of the stream: <span id="block-n">0</span></label>
@@ -257,24 +272,28 @@
             <label for="text">Bytes to cover (in capsule: AES ciphertext)</label>
             <textarea id="text" spellcheck="false">a capsule is a plain directory</textarea>
           </div>
-          <div class="field" style="margin-bottom:0">
+          <div class="field">
             <label>Covered, in hex</label>
             <p class="hex" id="covered"></p>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Tag over nonce and covered bytes</label>
+            <p class="hex" id="tag"></p>
           </div>
         </div>
         <div class="panel">
           <h3>The network on this block</h3>
-          <p class="note" style="margin:0 0 12px">The top row is the input, then one row per layer; one square per unit. A square is filled by how large its number is; the two characters are its highest byte. Pick a square to see its arithmetic.</p>
+          <p class="note" style="margin:0 0 12px">The top row is the input, then one row per layer; one square per unit. Rows marked <span class="kind ring">2⁶⁴</span> count modulo 2<sup>64</sup>, rows marked <span class="kind field">p</span> modulo the prime. A square is filled by how large its number is; the two characters are its highest byte. Pick a square to see its arithmetic.</p>
           <div class="net" id="net" role="img" aria-label="The value of each of the network's units, layer by layer"></div>
           <p class="steps" id="steps" aria-live="polite"></p>
           <h3 style="margin-top:20px">The 64 bytes it gives</h3>
           <p class="hex" id="stream"></p>
           <h3 style="margin-top:20px">Since the last change</h3>
           <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-          <p class="stat" id="changed">Change the key or the block to see how many of the 512 bits turn over. A cipher should turn about half.</p>
+          <p class="stat" id="changed">Change the key, the nonce or the block to see how many of the 512 bits turn over. A cipher should turn about half.</p>
         </div>
       </div>
-      <p class="note">How it is built, and what is and is not claimed for it: <a href="https://github.com/efops/capsule#capsules-own-cipher-as-one-more-layer">the README</a>. The code is <a href="https://github.com/efops/capsule/blob/main/outer.go"><code>outer.go</code></a>, about a hundred lines.</p>
+      <p class="note">How it is built, and what is and is not claimed for it: <a href="https://github.com/efops/capsule#capsules-own-cipher-as-one-more-layer">the README</a>. The <a href="https://github.com/efops/capsule/blob/main/docs/CIPHER.md">specification</a> has everything needed to implement or attack it; the code is <a href="https://github.com/efops/capsule/blob/main/outer2.go"><code>outer2.go</code></a>, and there is a <a href="https://github.com/efops/capsule/tree/main/docs/cipher/challenge">challenge</a> with keystream under keys nobody has.</p>
     </section>
 
     <section id="machine" aria-labelledby="h-machine">
@@ -376,8 +395,8 @@ for (const b of document.querySelectorAll("[data-preset]")) b.onclick = () => {
 drawWalls();
 
 // ---- 3: the cipher ----
-// outer.go, line for line, in whole numbers modulo 2^64.
-const M = (1n << 64n) - 1n;
+// Version 2, written from docs/CIPHER.md: whole numbers modulo 2^64 and modulo the prime 2^64 - 59.
+const M = (1n << 64n) - 1n, P = (1n << 64n) - 59n;
 const rotl = (v, n) => ((v << BigInt(n)) | (v >> BigInt(64 - n))) & M;
 
 // SHAKE-256 (FIPS 202): the weights are drawn out of the key with it.
@@ -405,80 +424,109 @@ function shake256(input) { // returns a function that gives the next 8 bytes as 
   let lane = 0;
   return function () { if (lane === rate / 8) { keccak(s); lane = 0; } return s[lane++]; };
 }
-function network(key) {
-  const label = new TextEncoder().encode("capsule-outer-cipher-v1\0"), input = new Uint8Array(label.length + key.length);
-  input.set(label); input.set(key, label.length);
-  const next = shake256(input), c = { weights: [], biases: [], input: [], spread: [] };
-  for (let l = 0; l < 6; l++) {
-    c.weights.push([]); c.biases.push([]);
+const elem = v => v >= P ? v - P : v, nonZero = v => elem(v) || 1n;
+function network(key, nonce) { // section 3: the key and the nonce become the weights
+  const label = new TextEncoder().encode("capsule-outer-cipher-v2\0"), input = new Uint8Array(label.length + key.length + nonce.length);
+  input.set(label); input.set(key, label.length); input.set(nonce, label.length + key.length);
+  const next = shake256(input), c = { upper: [], lower: [], bias: [], base: [], spread: [], tagBase: [], tagKeys: [] };
+  for (let l = 0; l < 12; l++) {
+    const field = l % 2 === 1, upper = [], lower = [], bias = [];
     for (let i = 0; i < 8; i++) {
-      const row = []; for (let j = 0; j < 8; j++) row.push(next() | 1n);
-      c.weights[l].push(row); c.biases[l].push(next());
+      upper.push(new Array(8).fill(0n)); lower.push(new Array(8).fill(0n));
+      for (let j = i; j < 8; j++) { const v = next(); upper[i][j] = field ? (i === j ? nonZero(v) : elem(v)) : (i === j ? v | 1n : v); }
     }
+    for (let i = 1; i < 8; i++) for (let j = 0; j < i; j++) { const v = next(); lower[i][j] = field ? elem(v) : v; }
+    for (let i = 0; i < 8; i++) { const v = next(); bias.push(field ? elem(v) : v); }
+    c.upper.push(upper); c.lower.push(lower); c.bias.push(bias);
   }
-  for (let i = 0; i < 8; i++) { c.input.push(next()); c.spread.push(next() | 1n); }
+  for (let i = 0; i < 8; i++) c.base.push(next());
+  for (let i = 0; i < 8; i++) c.spread.push(next() | 1n);
+  for (let i = 0; i < 8; i++) c.tagBase.push(next());
+  for (let i = 0; i < 4; i++) c.tagKeys.push(nonZero(next()));
   return c;
 }
-function activation(v) { let t = (v * (2n * v + 1n)) & M; t = rotl(t, 32); return t ^ (t >> 29n); }
+function bend(v) { let t = (v * (2n * v + 1n)) & M; t = rotl(t, 32); return t ^ (t >> 29n); }
+function sums(c, l, x) { // one layer up to its bend: the lower triangle times the upper, plus the biases
+  const m = l % 2 === 1 ? P : M + 1n, u = [], v = [];
+  if (l % 2 === 1) x = x.map(elem);
+  for (let i = 0; i < 8; i++) { let s = 0n; for (let j = i; j < 8; j++) s += c.upper[l][i][j] * x[j]; u.push(s % m); }
+  for (let i = 0; i < 8; i++) { let s = u[i] + c.bias[l][i]; for (let j = 0; j < i; j++) s += c.lower[l][i][j] * u[j]; v.push(s % m); }
+  return v;
+}
+function run(c, first) { // section 4: the values of every layer, and the eight numbers that come out
+  let x = first; const layers = [x];
+  for (let l = 0; l < 12; l++) { x = sums(c, l, x).map(v => l % 2 === 1 ? v * v % P * v % P : bend(v)); layers.push(x); }
+  return { layers, out: x.map((v, i) => (v + first[i]) & M) };
+}
+const bytesOf = words => { const out = new Uint8Array(8 * words.length); words.forEach((v, i) => { for (let k = 0; k < 8; k++) { out[8 * i + k] = Number(v & 0xffn); v >>= 8n; } }); return out; };
+function block(c, n) { // section 5: block n of the keystream
+  const { layers, out } = run(c, c.base.map((v, i) => (v + BigInt(n) * c.spread[i]) & M));
+  return { layers, out: bytesOf(out) };
+}
+function tagOf(c, data) { // section 6: four polynomials over the field, put through the network
+  const h = [0n, 0n, 0n, 0n];
+  for (let at = 0; at < data.length; at += 7) {
+    const piece = data.subarray(at, at + 7); let limb = 1n << BigInt(8 * piece.length);
+    piece.forEach((b, i) => { limb |= BigInt(b) << BigInt(8 * i); });
+    for (let k = 0; k < 4; k++) h[k] = (h[k] + limb) * c.tagKeys[k] % P;
+  }
+  const x = c.tagBase.slice();
+  for (let k = 0; k < 4; k++) x[k] = (x[k] + h[k]) & M;
+  x[4] = (x[4] + BigInt(data.length)) & M;
+  return bytesOf(run(c, x).out.slice(0, 4));
+}
 const h16 = v => v.toString(16).padStart(16, "0");
 function explain(c, layers, l, i) { // how one unit's number came about, with the numbers themselves
-  if (l === 0) return "input, unit " + i + "\n  the key's input   " + h16(c.input[i]) + "\n+ n × its spread    " + h16(c.spread[i]) + " × n\n= " + h16(layers[0][i]) + "   (mod 2^64)";
-  const x = layers[l - 1], row = c.weights[l - 1][i];
-  let sum = c.biases[l - 1][i]; for (let j = 0; j < 8; j++) sum += row[j] * x[j]; sum &= M;
-  const poly = (sum * (2n * sum + 1n)) & M, turned = rotl(poly, 32);
-  return "layer " + l + ", unit " + i + "\n  bias                       " + h16(c.biases[l - 1][i]) +
-    "\n+ 8 weights × the 8 units of the row above\n= sum v                      " + h16(sum) +
-    "\n  v·(2v+1)                   " + h16(poly) + "\n  turned by 32 bits          " + h16(turned) +
+  if (l === 0) return "input, unit " + i + "\n  the key's base     " + h16(c.base[i]) + "\n+ n × its spread    " + h16(c.spread[i]) + " × n\n= " + h16(layers[0][i]) + "   (mod 2^64)";
+  const v = sums(c, l - 1, layers[l - 1])[i], head = "layer " + l + ", unit " + i + (l % 2 === 0 ? ": modulo the prime 2^64 - 59" : ": modulo 2^64") +
+    "\n  bias                       " + h16(c.bias[l - 1][i]) + "\n+ lower × upper triangle × the 8 units of the row above\n= sum v                      " + h16(v);
+  if (l % 2 === 0) return head + "\n  v × v                      " + h16(v * v % P) + "\n  × v again: the cube        " + h16(v * v % P * v % P) + "   = this unit";
+  const poly = (v * (2n * v + 1n)) & M, turned = rotl(poly, 32);
+  return head + "\n  v·(2v+1)                   " + h16(poly) + "\n  turned by 32 bits          " + h16(turned) +
     "\n  XOR itself shifted by 29   " + h16(turned ^ (turned >> 29n)) + "   = this unit";
 }
-function block(c, n) { // the layers' values, and the 64 bytes
-  let x = c.input.map((v, i) => (v + BigInt(n) * c.spread[i]) & M);
-  const first = x, layers = [x];
-  for (let l = 0; l < 6; l++) {
-    x = c.weights[l].map((row, i) => { let sum = c.biases[l][i]; for (let j = 0; j < 8; j++) sum += row[j] * x[j]; return activation(sum & M); });
-    layers.push(x);
-  }
-  const out = new Uint8Array(64);
-  x.forEach((v, i) => { let w = (v + first[i]) & M; for (let k = 0; k < 8; k++) { out[8 * i + k] = Number(w & 0xffn); w >>= 8n; } });
-  return { layers, out };
-}
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-const unhex = s => { const m = s.replace(/\s+/g, "").match(/^([0-9a-fA-F]{2}){32}$/) ? s.replace(/\s+/g, "") : null; return m ? Uint8Array.from(m.match(/../g), h => parseInt(h, 16)) : null; };
+const unhex = (s, n) => { s = s.replace(/\s+/g, ""); return s.length === 2 * n && /^[0-9a-fA-F]*$/.test(s) ? Uint8Array.from(s.match(/../g), h => parseInt(h, 16)) : null; };
+const ascii = t => hex(new TextEncoder().encode(t));
 
-const KNOWN = { // the first 4096 bytes of the stream, hashed: from outer_test.go
-  "0000000000000000000000000000000000000000000000000000000000000000": "1f252a97afd9bf83d1e90e60e64a7383da4a0ac53949b5dff8759c517c478eed",
-  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff": "389acfa1b6569608c3404e325f5a2b6e4e5fe9b10ff4317c40f1d7abcf5b8cf4",
-  "63617073756c652773206f776e206369706865722c206b65792074687265652e": "da767d48b76e4cd285a0fba971217935fd50ed93a0c0a7dbadde4c804aeae860",
-};
+const KNOWN = [ // key, nonce, the first 32 bytes, SHA-256 of the first 4096, the tag over the first 1000: docs/CIPHER.md, section 8
+  ["00".repeat(64), "00".repeat(16), "e2bccd794e71580d10f2706b7a7225a525a1fad3388d70d44d60b2cd94e16802", "9e96d1e00fd97e393c7c3f96952a351b8fc926dc0d56008452dc2ebcfbf358c9", "3d0634275d1f1effb90ddb26a9c8e99ed5b84b5fedb5f21070afc0590ff4180e"],
+  ["ff".repeat(64), "ff".repeat(16), "eab03e0a324314f7ebea56b47ab4edc066be40f6fd332f94a8c5ddc91c1c76d7", "7b3991c4b6f72bb4c2507b2d7fcf97703233a222bac80bdda8241531ce32c950", "ed692fc5ed5cee4eb211424f70ed4a49e7f295b00b069961c80edd3bd4fb6fa2"],
+  [ascii("capsule's own cipher, version two, with a key of sixty-four byte"), ascii("a nonce, 16 long"), "ea61f18ea9f61ef02787eb5d3b4d30c06f60ff7760eb0d7b392955ad5b0aacf1", "9aa10661a39052443d31fde7059f3e5daae7ba334691d3954ecccaa986f7129a", "8f8a7ae2e355517536b4fe548de31eb692b2f47ac195a23c63025db193749f5d"],
+];
 (async function () {
   const check = $("check");
   try {
     let ok = 0;
-    for (const k in KNOWN) {
-      const c = network(unhex(k)), stream = new Uint8Array(4096);
+    for (const [key, nonce, first, sum, tag] of KNOWN) {
+      const c = network(unhex(key, 64), unhex(nonce, 16)), stream = new Uint8Array(4096);
       for (let n = 0; n < 64; n++) stream.set(block(c, n).out, 64 * n);
-      if (hex(new Uint8Array(await crypto.subtle.digest("SHA-256", stream))) === KNOWN[k]) ok++;
+      if (hex(stream.subarray(0, 32)) === first && hex(new Uint8Array(await crypto.subtle.digest("SHA-256", stream))) === sum && hex(tagOf(c, stream.subarray(0, 1000))) === tag) ok++;
     }
-    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code, for all three of its known answers." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 known answers). Do not trust what it shows.";
+    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code and the Python reference, for all three test vectors of the specification: keystream and tag." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 test vectors). Do not trust what it shows.";
     check.className = "check " + (ok === 3 ? "yes" : "no");
-  } catch (e) { check.textContent = "The check against capsule's known answers could not run in this browser."; check.className = "check no"; }
+  } catch (e) { check.textContent = "The check against the specification's test vectors could not run in this browser."; check.className = "check no"; }
 })();
 
 let cipher = null, before = null, picked = null;
 function drawCipher(compare) {
-  const key = unhex($("key").value);
-  if (!key) { $("stream").textContent = "The key must be 64 hex characters."; return; }
-  cipher = network(key);
+  const key = unhex($("key").value, 64), nonce = unhex($("nonce").value, 16);
+  if (!key || !nonce) { $("stream").textContent = !key ? "The key must be 128 hex characters." : "The nonce must be 32 hex characters."; return; }
+  cipher = network(key, nonce);
   const n = +$("block").value, { layers, out } = block(cipher, n);
   $("block-n").textContent = n;
   const net = $("net"); net.replaceChildren();
-  layers.forEach((layer, l) => layer.forEach((v, i) => {
-    const share = Number(v >> 48n) / 65536;
-    const cover = el("i"); cover.style.opacity = String(1 - share);
-    const unit = el("button", { type: "button", class: "unit" + (picked && picked[0] === l && picked[1] === i ? " on" : ""), title: (l ? "layer " + l : "the counter, laid over the key's input") + ": " + h16(v), "aria-label": (l ? "layer " + l : "input") + ", unit " + i + ": how it was worked out" }, cover, el("span", { text: (v >> 56n).toString(16).padStart(2, "0") }));
-    unit.onclick = () => { picked = [l, i]; drawCipher(false); };
-    net.append(unit);
-  }));
+  layers.forEach((layer, l) => {
+    const field = l > 0 && l % 2 === 0; // row l is what layer l - 1 of the specification gave
+    net.append(el("span", { class: "kind" + (l === 0 ? "" : field ? " field" : " ring"), text: l === 0 ? "in" : field ? "p" : "2⁶⁴", title: l === 0 ? "the counter, laid over the key's base" : field ? "counted modulo the prime 2^64 - 59" : "counted modulo 2^64" }));
+    layer.forEach((v, i) => {
+      const share = Number(v >> 48n) / 65536;
+      const cover = el("i"); cover.style.opacity = String(1 - share);
+      const unit = el("button", { type: "button", class: "unit" + (field ? " field" : "") + (picked && picked[0] === l && picked[1] === i ? " on" : ""), title: (l ? "layer " + l : "the counter, laid over the key's base") + ": " + h16(v), "aria-label": (l ? "layer " + l : "input") + ", unit " + i + ": how it was worked out" }, cover, el("span", { text: (v >> 56n).toString(16).padStart(2, "0") }));
+      unit.onclick = () => { picked = [l, i]; drawCipher(false); };
+      net.append(unit);
+    });
+  });
   $("steps").textContent = picked ? explain(cipher, layers, picked[0], picked[1]) : "Pick a square to see how its number was worked out.";
   const stream = $("stream"); stream.replaceChildren();
   let bits = 0;
@@ -496,6 +544,8 @@ function drawCipher(compare) {
   let pad = out, at = n;
   for (let i = 0; i < text.length; i++) { if (i && i % 64 === 0) pad = block(cipher, ++at).out; covered[i] = text[i] ^ pad[i % 64]; }
   $("covered").textContent = hex(covered) || " ";
+  const tagged = new Uint8Array(nonce.length + covered.length); tagged.set(nonce); tagged.set(covered, nonce.length);
+  $("tag").textContent = hex(tagOf(cipher, tagged));
 }
 let castN = 0;
 function showCast(name) {
@@ -507,14 +557,17 @@ function showCast(name) {
 for (const b of $("casts").children) b.onclick = () => showCast(b.dataset.cast);
 $("cast-again").onclick = () => showCast($("cast").dataset.name || "first");
 
-$("key").value = "63617073756c652773206f776e206369706865722c206b65792074687265652e";
+$("key").value = ascii("capsule's own cipher, version two, with a key of sixty-four byte");
+$("nonce").value = ascii("a nonce, 16 long");
 $("key").oninput = () => drawCipher(true);
+$("nonce").oninput = () => drawCipher(true);
 $("block").oninput = () => drawCipher(true);
 $("text").oninput = () => drawCipher(false);
-$("random").onclick = () => { $("key").value = hex(crypto.getRandomValues(new Uint8Array(32))); drawCipher(true); };
+$("random").onclick = () => { $("key").value = hex(crypto.getRandomValues(new Uint8Array(64))); drawCipher(true); };
+$("renonce").onclick = () => { $("nonce").value = hex(crypto.getRandomValues(new Uint8Array(16))); drawCipher(true); };
 $("flip").onclick = () => {
-  const key = unhex($("key").value); if (!key) return;
-  const bit = Math.floor(Math.random() * 256); key[bit >> 3] ^= 1 << (bit & 7);
+  const key = unhex($("key").value, 64); if (!key) return;
+  const bit = Math.floor(Math.random() * 512); key[bit >> 3] ^= 1 << (bit & 7);
   $("key").value = hex(key); drawCipher(true);
 };
 drawCipher(false);

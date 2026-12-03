@@ -239,7 +239,14 @@ func (p *tending) ship(cell string, slot int, previous string) error {
 		return err
 	}
 	defer removeTree(snapshot)
+	outer, err := hostRequires("outer")
+	if err != nil {
+		return err
+	}
 	key := make([]byte, 32)
+	if outer {
+		key = make([]byte, outer2Key)
+	}
 	if _, err := rand.Read(key); err != nil {
 		return err
 	}
@@ -248,10 +255,6 @@ func (p *tending) ship(cell string, slot int, previous string) error {
 		return err
 	}
 	defer os.Remove(sealed.Name())
-	outer, err := hostRequires("outer")
-	if err != nil {
-		return err
-	}
 	err = encryptTreeUnder(snapshot, sealed, key, outer)
 	if cerr := sealed.Close(); err == nil {
 		err = cerr

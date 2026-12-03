@@ -9,7 +9,10 @@ import (
 	"math/bits"
 )
 
-// capsule's own cipher. It is an outer layer: what it encrypts has already
+// capsule's own cipher, version 1. Version 2 (outer2.go) is what is written
+// now; this one is kept to open what was sealed with it.
+//
+// It is an outer layer: what it encrypts has already
 // been encrypted with AES-256-GCM, under another key. Nobody but its author
 // has tried to break it, and a cipher in that state protects nothing by
 // itself. As a layer over a standard one it cannot take anything away: its
@@ -122,21 +125,6 @@ func (s *outerStream) xor(p []byte) {
 		p[i] ^= s.pad[s.pos%outerBlock]
 		s.pos++
 	}
-}
-
-type outerWriter struct {
-	s   outerStream
-	w   io.Writer
-	buf []byte
-}
-
-func (o *outerWriter) Write(p []byte) (int, error) {
-	o.buf = append(o.buf[:0], p...) // the caller's bytes are not ours to change
-	o.s.xor(o.buf)
-	if _, err := o.w.Write(o.buf); err != nil {
-		return 0, err
-	}
-	return len(p), nil
 }
 
 type outerReader struct {

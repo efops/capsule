@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"crypto/sha512"
 	"errors"
 	"fmt"
 	"os"
@@ -100,6 +101,22 @@ func contentKey(hostPart, timePart []byte) []byte {
 	h.Write([]byte("capsule-content-v1\x00"))
 	for _, part := range [][]byte{hostPart, timePart} {
 		h.Write([]byte{byte(len(part))}) // each part is labelled by position and length, so one cannot stand in for the other
+		h.Write(part)
+	}
+	return h.Sum(nil)
+}
+
+// sealingKey is the content key of an archive. Under version 2 of capsule's
+// own cipher it is twice as long, and so is the part wrapped for hosts,
+// because that cipher takes a key of 512 bits.
+func sealingKey(hostPart, timePart []byte, wide bool) []byte {
+	if !wide {
+		return contentKey(hostPart, timePart)
+	}
+	h := sha512.New()
+	h.Write([]byte("capsule-content-v2\x00"))
+	for _, part := range [][]byte{hostPart, timePart} {
+		h.Write([]byte{byte(len(part))})
 		h.Write(part)
 	}
 	return h.Sum(nil)
