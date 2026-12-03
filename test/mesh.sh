@@ -150,7 +150,6 @@ pass "health check: a dead instance gets no connections"
 pass "a capsule whose supervisor was killed is cleared from ps"
 
 # ---- a mesh secret: a third wall, which a host that has it never does without ----
-# A capsule takes the mesh secret it finds when it starts, so each state gets a server started under it.
 capsule vault 'cat /proc/sys/kernel/random/uuid > /tmp/id; nc -ll -p 8080 -e /bin/reply & sleep 300' '[{"name":"caller","in":[8080]}]'
 capsule caller "for i in $TWELVE; do nc -w 3 vault 8080 || echo blocked; done" '[{"name":"vault","out":[8080]}]'
 mkdir walled
@@ -180,5 +179,16 @@ out=$(CAPSULE_CONFIG="$W/conf-other" run caller -peers walled)
 [ "$(reached "$out")" = 0 ] && pass "mesh secret: an end with another secret gets no tunnel" || fail "an end with another mesh secret made $(reached "$out") connections (got: $out)"
 out=$(run caller -peers walled)
 [ "$(reached "$out")" = 12 ] && pass "mesh secret: after strangers were turned away, the right end still connects" || fail "after strangers were turned away, the right end no longer connects: $(reached "$out") of 12 (got: $out)"
+# A capsule follows the mesh secret while it runs: the vault is not started again here.
+secret "$CAPSULE_CONFIG"
+sleep 5
+out=$(run caller -peers walled)
+[ "$(reached "$out")" = 12 ] && pass "mesh secret: a running capsule takes up another secret the host is given" || fail "after the host was given another mesh secret, a capsule already running accepted $(reached "$out") of 12 connections (got: $out)"
+out=$(CAPSULE_CONFIG="$W/conf-other" run caller -peers walled)
+[ "$(reached "$out")" = 0 ] || fail "after the change, an end with another mesh secret made $(reached "$out") connections (got: $out)"
+rm "$CAPSULE_CONFIG/mesh.secret"
+sleep 5
+out=$(run caller -peers walled)
+[ "$(reached "$out")" = 12 ] && pass "mesh secret: taken away, a running capsule goes on without one" || fail "after the mesh secret was taken away, a capsule already running accepted $(reached "$out") of 12 connections (got: $out)"
 
 echo "all checks passed"

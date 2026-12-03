@@ -237,3 +237,31 @@ func cmdHost(args []string) error {
 	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), levelName(box.level()))
 	return nil
 }
+
+// hostRequires reads the settings file `require`: one word a line, each
+// something this host asks of what it runs, beyond what a capsule's own
+// policy says. A word it does not know is an error, not something to ignore.
+//
+//	outer   an encrypted capsule must carry capsule's own cipher over the
+//	        standard one, and what this host encrypts itself carries it too
+func hostRequires(word string) (bool, error) {
+	file := filepath.Join(configDir(), "require")
+	raw, err := os.ReadFile(file)
+	if os.IsNotExist(err) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	found := false
+	for _, line := range strings.Split(string(raw), "\n") {
+		line, _, _ = strings.Cut(line, "#")
+		switch line = strings.TrimSpace(line); line {
+		case "":
+		case "outer":
+			found = found || line == word
+		default:
+			return false, fmt.Errorf("%s: %q is not something a host can require (known: outer)", file, line)
+		}
+	}
+	return found, nil
+}

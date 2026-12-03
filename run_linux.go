@@ -137,6 +137,18 @@ func cmdRun(args []string) error {
 	}
 	defer storeLock.Close()
 	if sc.Seal.Encrypted {
+		if outer, err := hostRequires("outer"); err != nil {
+			return refuse(err)
+		} else if outer {
+			mark := make([]byte, len(encMagicOuter))
+			if f, err := os.Open(filepath.Join(dir, "rootfs.enc")); err == nil {
+				io.ReadFull(f, mark)
+				f.Close()
+			}
+			if string(mark) != encMagicOuter {
+				return refuse(errors.New("this host requires capsule's own cipher over an encrypted capsule, and this one was sealed without -outer"))
+			}
+		}
 		// The plaintext must never sit on this host's disk. With root it goes
 		// into an encrypted store kept on disk and shared by every run of
 		// this seal. Without root, or if that cannot be set up, it goes into

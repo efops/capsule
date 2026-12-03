@@ -94,7 +94,7 @@ type sample struct {
 	Ev   string  `json:"ev,omitempty"`   // "start" or "exit" on the two lines that are not measurements
 	Exit *int    `json:"exit,omitempty"` // exit status, on the exit line
 	CPU  float64 `json:"cpu"`            // cores in use
-	Thr  float64 `json:"thr,omitempty"`  // share of the time it was held back by its CPU limit
+	Thr  float64 `json:"thr,omitempty"`  // share of its CPU limit's periods in which it was held back; before 0.13.0 a time, which could pass 1
 	Mem  int64   `json:"mem"`            // bytes of memory in use
 	Lim  int64   `json:"lim,omitempty"`  // its memory limit, if it has one
 	Pids int     `json:"pids"`           // processes and threads
@@ -160,7 +160,7 @@ type telemetryDigest struct {
 	MemAvg    int64   `json:"mem_avg"`
 	MemMax    int64   `json:"mem_max"`
 	MemLimit  int64   `json:"mem_limit,omitempty"`
-	Throttled float64 `json:"throttled"` // share of the time, 0 to 1
+	Throttled float64 `json:"throttled"` // share of its CPU periods, 0 to 1
 	OOMKills  int     `json:"oom_kills"`
 	Baseline  int     `json:"baseline"` // measurements from before, that it was compared with
 	Notes     []note  `json:"notes"`
@@ -221,7 +221,7 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 	for _, s := range now {
 		cpu += s.CPU
 		mem += float64(s.Mem)
-		thr += s.Thr
+		thr += min(s.Thr, 1) // telemetry from before 0.13.0 can say more
 		d.CPUMax = math.Max(d.CPUMax, s.CPU)
 		d.MemMax = max(d.MemMax, s.Mem)
 		d.OOMKills += s.OOM
@@ -240,7 +240,7 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 		add("oom", float64(d.OOMKills), "the kernel killed it for memory %d time(s): its memory limit is too low for what it does, or it leaks", d.OOMKills)
 	}
 	if d.Throttled >= throttledBad {
-		add("throttled", d.Throttled, "it was held back by its CPU limit %.0f%% of the time", d.Throttled*100)
+		add("throttled", d.Throttled, "it was held back by its CPU limit in %.0f%% of its periods", d.Throttled*100)
 	}
 	if d.MemLimit > 0 && float64(d.MemMax) >= nearLimit*float64(d.MemLimit) && d.OOMKills == 0 {
 		add("near-limit", float64(d.MemMax)/float64(d.MemLimit), "memory reached %s of its %s limit", sizeText(d.MemMax), sizeText(d.MemLimit))
@@ -511,4 +511,15 @@ func cmdMetrics(args []string) error {
 		names = telemetryNames()
 	}
 	return reportTelemetry(os.Stdout, names, span, *asJSON)
+}
+
+// heldBack is the share of a CPU limit's periods in which the capsule used
+// its whole allowance and had to wait for the next. The kernel also counts
+// the time spent waiting, but adds it up over every core that waited, so
+// with several threads it passes the time that went by.
+func heldBack(periods, throttled int64) float64 {
+	if periods <= 0 || throttled <= 0 {
+		return 0
+	}
+	return min(float64(throttled)/float64(periods), 1)
 }

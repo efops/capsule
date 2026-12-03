@@ -132,6 +132,11 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		}
 		if sound {
 			if sc.Seal.Encrypted {
+				// The same for an archive: one that is not the archive this
+				// copy came out of must open to what was sealed, or nothing runs.
+				if err := checkArchive(filepath.Join(dir, "rootfs.enc"), dst+".enc", sc, store); err != nil {
+					return "", err
+				}
 				return dst, nil
 			}
 			// Also refuse a folder that no longer matches its seal, rather
@@ -151,6 +156,7 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		fmt.Fprintln(os.Stderr, "capsule: stored rootfs copy is damaged; importing it again")
 		removeTree(dst)
 		os.Remove(dst + ".ok")
+		os.Remove(dst + ".enc")
 	}
 	if err := os.MkdirAll(store, 0o700); err != nil {
 		return "", err
@@ -206,12 +212,89 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		if print, err := fingerprint(dst, false); err == nil {
 			remember(dst+".ok", want, print)
 		}
+		if sc.Seal.Encrypted {
+			rememberArchive(filepath.Join(dir, "rootfs.enc"), dst+".enc")
+		}
 		if !sc.Seal.Encrypted {
 			remember(sourceRecord(src), sc.ID, srcPrint)
 		}
 		return dst, nil
 	}
 	return "", errors.New("rootfs was changed after sealing")
+}
+
+// archiveRecord is what the store keeps of the archive an entry was opened
+// from: the file's fingerprint, so that an archive nobody touched is not read
+// again, and the hash of its bytes, so that a copy of it is known for one.
+func archiveRecord(enc string) (print, sum string, err error) {
+	if print, err = fingerprint(enc, true); err != nil {
+		return "", "", err
+	}
+	f, err := os.Open(enc)
+	if err != nil {
+		return "", "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", "", err
+	}
+	return print, hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func rememberArchive(enc, record string) {
+	if print, sum, err := archiveRecord(enc); err == nil {
+		tmp := record + ".new"
+		if os.WriteFile(tmp, []byte(print+" "+sum+"\n"), 0o600) == nil {
+			os.Rename(tmp, record)
+		}
+	}
+}
+
+// checkArchive is for an encrypted capsule whose opened copy the store
+// already holds. The copy is what runs, and it is what was sealed; but a
+// folder whose archive has been changed since is not the capsule that was
+// sealed, and is refused as a changed folder is. An archive with other bytes
+// is opened beside the copy and compared with the seal, which is the only
+// way to know what is in it.
+func checkArchive(enc, record string, sc sealedCapsule, store string) error {
+	print, err := fingerprint(enc, true)
+	if errors.Is(err, fs.ErrNotExist) {
+		return errors.New("rootfs.enc is missing")
+	} else if err != nil {
+		return err
+	}
+	fields := strings.Fields(func() string { raw, _ := os.ReadFile(record); return string(raw) }())
+	if len(fields) == 2 && fields[0] == print {
+		return nil
+	}
+	print, sum, err := archiveRecord(enc)
+	if err != nil {
+		return err
+	}
+	if len(fields) != 2 || fields[1] != sum {
+		tmp, err := os.MkdirTemp(store, "check-")
+		if err != nil {
+			return err
+		}
+		defer removeTree(tmp)
+		root := filepath.Join(tmp, "rootfs")
+		if err := decryptRootfs(enc, sc, root); err != nil {
+			if errors.Is(err, syscall.ENOSPC) {
+				return errors.New("rootfs.enc is not the archive this host opened before, and its store has no room to open another beside it: run `capsule prune` when no run of this capsule is under way")
+			}
+			return err
+		}
+		if got, err := hashRootfs(root); err != nil {
+			return err
+		} else if got != sc.Seal.Rootfs {
+			return errors.New("rootfs was changed after sealing")
+		}
+	}
+	if os.WriteFile(record+".new", []byte(print+" "+sum+"\n"), 0o600) == nil {
+		os.Rename(record+".new", record)
+	}
+	return nil
 }
 
 // copyTreeVia copies a tree like copyTree, but each regular file is stored
@@ -378,6 +461,7 @@ func cmdPrune(args []string) error {
 		}
 		removeTree(path) // unused rootfs, or what an interrupted import left behind
 		os.Remove(path + ".ok")
+		os.Remove(path + ".enc")
 		removed++
 	}
 	// Pooled files that no remaining rootfs links to.

@@ -91,9 +91,12 @@ sudo grep -aq MARKER-PLAINTEXT "$STORE" && fail "the store on disk holds the cap
 sleep 1
 mount | grep -q "/run/capsule-helper/$ME/sealed" && fail "the store was left mounted after the run"
 [ -z "$(ls -A "$CAPSULE_RUN" 2>/dev/null)" ] || fail "decrypted files were left in memory-backed run state"
-mv app/rootfs.enc enc.aside
+# A second start must not need to decrypt again: with the wrapped key in the seal spoilt, it could not.
+cp app/capsule.seal seal.aside
+sed -i 's/"key": "..../"key": "AAAA/' app/capsule.seal
+cmp -s app/capsule.seal seal.aside && fail "test: the seal's wrapped key was not spoilt"
 out=$(run)
-mv enc.aside app/rootfs.enc
+cp seal.aside app/capsule.seal
 [ "$out" = MARKER-PLAINTEXT ] && pass "encrypted capsule without root: decrypted once into the encrypted store, not into memory" || fail "second start decrypted again: $out"
 sudo rm -f "$STORE" "${STORE%.img}.lock"
 mv plain app/rootfs; rm -f app/rootfs.enc app/marker

@@ -269,7 +269,7 @@ const CHARTS = [
   { title: "Processes", unit: "processes and threads", fmt: whole, series: [["pids", "processes", "--s1"]] },
   { title: "Waiting", unit: "share of the time some task waited", fmt: percent, series: [["pc", "for a CPU", "--s1"], ["pm", "for memory", "--s2"], ["pi", "for a disk", "--s3"]] },
   { title: "Disk", unit: "bytes a second", fmt: rate, series: [["write", "written", "--s1"], ["read", "read", "--s2"]] },
-  { title: "Held back", unit: "share of the time at its CPU limit", fmt: v => percent(v == null ? null : v * 100), series: [["thr", "held back", "--s1"]] },
+  { title: "Held back", unit: "share of its CPU periods cut short by the limit", fmt: v => percent(v == null ? null : v * 100), series: [["thr", "held back", "--s1"]] },
 ];
 function niceTop(v) {
   if (!(v > 0)) return 1;

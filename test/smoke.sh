@@ -200,9 +200,12 @@ if [ "$(id -u)" = 0 ]; then
   grep -aq MARKER-PLAINTEXT "$img" && fail "the store on disk holds the capsule's contents in the clear"
   mount | grep -q "$CAPSULE_DATA/sealed" && fail "the store was left mounted, and so readable, after the run"
   [ -z "$(ls "$CAPSULE_DATA/store")" ] && [ -z "$(ls -A "$RUNDIR")" ] || fail "decrypted rootfs was left behind outside the encrypted store"
-  mv app/rootfs.enc enc.aside # a second start must not need to decrypt again
+  # A second start must not need to decrypt again: with the wrapped key in the seal spoilt, it could not.
+  cp app/capsule.seal seal.aside
+  sed -i 's/"key": "..../"key": "AAAA/' app/capsule.seal
+  cmp -s app/capsule.seal seal.aside && fail "test: the seal's wrapped key was not spoilt"
   [ "$(run)" = MARKER-PLAINTEXT ] || fail "a second start decrypted again instead of using the store: $(run)"
-  mv enc.aside app/rootfs.enc
+  cp seal.aside app/capsule.seal
   pass "decrypted once into an encrypted store on disk: no plaintext on disk, and later starts reuse it"
 else
   [ -z "$(ls "$CAPSULE_DATA/store")" ] && [ -z "$(ls -A "$RUNDIR")" ] || fail "decrypted rootfs was left behind"

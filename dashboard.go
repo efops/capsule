@@ -323,7 +323,7 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 		m.cpu += s.CPU
 		m.mem += float64(s.Mem)
 		m.pids += float64(s.Pids)
-		m.thr, m.pc, m.pm, m.pi = max(m.thr, s.Thr), max(m.pc, s.PC), max(m.pm, s.PM), max(m.pi, s.PI)
+		m.thr, m.pc, m.pm, m.pi = max(m.thr, min(s.Thr, 1)), max(m.pc, s.PC), max(m.pm, s.PM), max(m.pi, s.PI)
 		if seen && s.T > prev {
 			spacings = append(spacings, float64(s.T-prev))
 		}

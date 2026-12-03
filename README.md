@@ -127,6 +127,20 @@ repeats), that it is a layer and nothing more, and that it is the same on
 arm64 and amd64. They do not show that it is strong. Only people trying to
 break it could, and nobody has yet.
 
+**A host can require it.** A line `outer` in the settings file `require`
+(`/etc/capsule/require`) makes a host refuse an encrypted capsule that was
+sealed without `-outer`, and lay the cipher over what it encrypts itself: the
+snapshots a tissue moves between hosts. A word in that file the host does
+not know is an error, not something it ignores.
+
+**The archive is checked again when it changes.** A host that has opened an
+encrypted capsule keeps the opened copy in its encrypted store and runs
+that. Since 0.13.0 it also remembers which archive the copy came from. An
+archive nobody touched costs nothing more; one whose bytes differ is opened
+again and compared with the seal, and the capsule is refused if it is not
+what was sealed, as a changed folder of a plain capsule always was. A folder
+with no archive is refused too.
+
 The classical half (X25519, Ed25519) is there in case a flaw is found in the
 newer schemes, and is about as strong as level 1 against an ordinary
 computer. Key ids are SHA-256.
@@ -473,7 +487,7 @@ so hosts of both levels share tunnels.
 - The maker keeps its copy of the secret under the data folder, root-only, so a restart reuses it.
 - A handshake between ends holding different secrets fails silently and WireGuard waits five seconds to retry, so the ends coordinate. The end that takes a secret up writes `<a>-<b>.psk.ack`; the maker, at its start, waits up to a fifth of a second for that before any traffic is sent, which covers a peer on the same host. If a tunnel may have been tried too early, exactly one end restarts it once both hold the secret: the taker if the maker's card has an endpoint, otherwise the maker.
 - If the cards folder cannot be written, or a card has no ML-KEM key, that tunnel is WireGuard alone, as before.
-- **A mesh secret is a third wall for tunnels.** Put the same 32 random bytes, base64, in `mesh.secret` in the settings folder of every host of a mesh (`head -c 32 /dev/urandom | base64`). It goes into every tunnel secret beside WireGuard's own exchange and the ML-KEM chain, and no public-key scheme has a part in it. A host that has one makes no tunnel without it: a peer that lacks it, or holds another, cannot complete a handshake, and a peer whose card has no ML-KEM key is reached under the mesh secret alone. A capsule takes the secret it finds when it starts, so giving a mesh one, or another, means starting its capsules again.
+- **A mesh secret is a third wall for tunnels.** Put the same 32 random bytes, base64, in `mesh.secret` in the settings folder of every host of a mesh (`head -c 32 /dev/urandom | base64`). It goes into every tunnel secret beside WireGuard's own exchange and the ML-KEM chain, and no public-key scheme has a part in it. A host that has one makes no tunnel without it: a peer that lacks it, or holds another, cannot complete a handshake, and a peer whose card has no ML-KEM key is reached under the mesh secret alone. A running capsule follows the file: give a host a secret, another one, or take it away, and within seconds its tunnels are made anew under what is there now. They connect again once the other end has been given the same.
 - A forged `.psk` file can only make a tunnel fail to connect, which anyone able to write to the cards folder could already do by deleting cards.
 
 **The secrets form a chain that does not end.** Since 0.9.0 a new secret is not made afresh each epoch but from the one before:
@@ -482,8 +496,8 @@ so hosts of both levels share tunnels.
 - The maker's next secret is the hash of the previous key, a secret exchanged with the peer's lasting ML-KEM key, and a secret exchanged with that one-time key. The `.psk` file names the key it continues from.
 - Each end then overwrites what it kept: the previous key and the used one-time key are gone.
 - So reading a tunnel's traffic takes breaking every exchange since its chain began, not one. And what is taken from a host later, its secret included, does not open what was sent under a chained secret before: the one-time keys that would be needed no longer exist.
-- The first secret of a chain has no one-time key behind it yet. It is as strong as a secret was before 0.9.0, and lasts one epoch at most.
-- An end that cannot follow (it lost what it kept, or a whole step passed while it was away) says so in the same file, and the maker begins a new chain at once. A new chain's first secret stands alone, as every secret did before 0.9.0.
+- The first secret of a chain has no one-time key behind it yet. Since 0.13.0 it is replaced as soon as the other end has taken it up and published a one-time key, which on one host takes milliseconds, and no longer lasts until the epoch ends.
+- An end that cannot follow (it lost what it kept, or a whole step passed while it was away) says so in the same file, and the maker begins a new chain at once. A new chain's first secret stands alone until it too has been taken up.
 - An end from before 0.9.0 publishes no `.psk.chain`, and for it nothing changes.
 - What each end keeps is under the data folder, `psk/`, readable by its owner only.
 
@@ -752,7 +766,7 @@ run is refused. `capsule log -file <copy>` verifies a copy anywhere.
 ### Telemetry
 
 Each capsule's supervisor writes a line every ten seconds for as long as the
-capsule runs: cores in use, time held back by the CPU limit, memory, kills
+capsule runs: cores in use, how often the CPU limit held it back, memory, kills
 for memory, processes, time spent waiting for a CPU, memory or a disk, and
 bytes read and written. There is no collector and nothing listens; the lines
 are files under `/var/lib/capsule/telemetry/`, kept for a week and then
@@ -785,6 +799,7 @@ for it.
 | `/etc/capsule/grants.d/` | Signed grants this host presents when its cells call others. |
 | `/etc/capsule/policy.d/*.cue` | Rules every capsule run on this host must satisfy. |
 | `/etc/capsule/delegation`, `log-forward` | Optional, described above. |
+| `/etc/capsule/require`, `mesh.secret`, `telemetry` | What this host requires of what it runs (`outer`), its mesh's secret, and how often capsules are measured. |
 | `/etc/capsule/operators.d/*.pub`, `orders` | Keys whose orders this host obeys, and how many must sign each action. |
 | `/etc/capsule/ledger`, `ledger.env` | The fleet ledger's URL and its credentials. |
 | `/var/lib/capsule/` | Verified rootfs copies, run counters, the log, and `apps/`. |

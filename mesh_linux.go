@@ -161,6 +161,7 @@ type mesh struct {
 	seen      string
 	wall      []byte // the mesh secret, as it was when this capsule first needed it
 	walled    bool   // whether that has been looked up
+	wallStamp string // the file it was read from, as it then was
 	ownCard   string
 
 	listed  bool // this instance's own card says where to reach it
@@ -627,10 +628,13 @@ func (ms *mesh) kick(ready []wgtypes.Key, want map[wgtypes.Key]wgtypes.PeerConfi
 // peer's ML-KEM key from its card, if it has one. fresh is set when a new
 // secret was just published, which the peer has still to pick up.
 func (ms *mesh) preshared(peer wgtypes.Key, kem string) (*wgtypes.Key, bool) {
-	// The mesh secret is taken once, when the capsule starts: every tunnel
-	// of one capsule then stands behind the same wall for as long as it runs.
-	if !ms.walled {
-		ms.wall, ms.walled = meshWall(), true
+	// The mesh secret is read again whenever its file has changed, so a
+	// host can be given one, or another, without its capsules starting again.
+	// A tunnel made with the old one is then made anew, and connects once
+	// the other end holds the new one too.
+	stamp := meshWallStamp()
+	if !ms.walled || stamp != ms.wallStamp {
+		ms.wall, ms.walled, ms.wallStamp = meshWall(), true, stamp
 	}
 	wall := ms.wall
 	key, fresh := ms.presharedKEM(peer, kem, wall)
@@ -663,6 +667,14 @@ func (ms *mesh) preshared(peer wgtypes.Key, kem string) (*wgtypes.Key, bool) {
 // every tunnel secret, and a host that has it makes no tunnel without it.
 // A capsule takes the secret it finds when it starts: to give a mesh one, or
 // another, its capsules are started again.
+// meshWallStamp changes when the mesh secret's file does.
+func meshWallStamp() string {
+	if info, err := os.Stat(filepath.Join(configDir(), "mesh.secret")); err == nil {
+		return fmt.Sprint(info.ModTime().UnixNano(), info.Size())
+	}
+	return "none"
+}
+
 func meshWall() []byte {
 	raw, err := os.ReadFile(filepath.Join(configDir(), "mesh.secret"))
 	if err != nil {
@@ -824,7 +836,11 @@ func (ms *mesh) presharedKEM(peer wgtypes.Key, kem string, wall []byte) (key *wg
 	}
 	current := st != nil && readErr == nil && st.Raw == string(raw) && sameWall // a mesh secret given or taken away since begins anew
 	lost := current && chain.Lost != "" && chain.Lost == pskAck(st.Raw)
-	if current && st.Epoch == epoch && !lost {
+	// A chain's first secret has no one-time key behind it. As soon as the
+	// other end has taken it up and published one, the next is made, without
+	// waiting for the epoch to end.
+	opening := current && st.Links == 0 && chain.Next != "" && chain.Have == chainID(st.key)
+	if current && st.Epoch == epoch && !lost && !opening {
 		st.path, st.kept, st.wrote = path, kept, true
 		ms.psks[peer] = st
 		return &st.key, false
@@ -969,7 +985,8 @@ func (ms *mesh) watch() {
 			return
 		}
 		var err error
-		if now := ms.fingerprint(); now != ms.seen || pskEpoch() != ms.epoch {
+		// The mesh secret is not in the cards folder; its file is looked at with the rest.
+		if now := ms.fingerprint(); now != ms.seen || pskEpoch() != ms.epoch || (ms.walled && meshWallStamp() != ms.wallStamp) {
 			ms.seen = now
 			err = ms.sync()
 		} else if !routine {
