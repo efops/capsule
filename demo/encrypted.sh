@@ -30,6 +30,11 @@ show cp -r vault changed
 show "printf '\\377' | dd of=changed/rootfs.enc bs=1 seek=5000 conv=notrunc status=none"
 show capsule run -trust dev.pub changed
 
+say "The archive ends in the tag of capsule's own cipher, 32 bytes. Changed there, where AES never looks, it is refused as well."
+show cp -r vault retagged
+show "printf 'xy' | dd of=retagged/rootfs.enc bs=1 seek=\$((\$(wc -c < vault/rootfs.enc) - 2)) conv=notrunc status=none"
+show capsule run -trust dev.pub retagged
+
 say "This host opens the real one and runs it."
 show capsule run -trust dev.pub vault
 
