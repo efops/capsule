@@ -8,6 +8,7 @@ Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a no
 
 - **The cipher counts in two number systems.** Its twelve layers alternate between arithmetic modulo 2^64 and arithmetic modulo the prime 2^64 - 59. Each has a weakness the other does not share: modulo 2^64 the low bits of a product never depend on the high ones; modulo a prime everything is a polynomial. A pattern has to survive both.
 - **A key of 512 bits.** Searching for it takes 2^512 tries, and about 2^256 steps of Grover's algorithm on a quantum computer. The content key of a capsule sealed with `-outer`, and the part of it wrapped for each host, are 64 bytes instead of 32.
+- **Hosts of level 7 and 9 are 512 bits wide all the way.** A host made at those levels from this version on has a secret of 512 bits instead of 256. The secret it shares with those who seal for it (`capsule host -secret`) has 512 bits, the key that wraps a capsule's content key for it has 512 bits, and because AES has no key that long the wrap is made with SHAKE-256 and HMAC-SHA-512. With `seal -outer` the content key is as wide. On that path there is nothing left that can be searched for in fewer than 2^256 steps of Grover's algorithm, even by someone who has broken every public-key scheme in it. `capsule host` says `its secret and what it shares have 512 bits`.
 - **A nonce for each archive**, 16 bytes, so that one key never gives one keystream twice. The same capsule sealed again is another archive from its first byte to its last.
 - **A tag of its own**, 32 bytes at the end of the archive, over its mark, its nonce and everything under the cipher: four polynomial hashes over the prime field, put through the network. A changed, shortened or lengthened archive is refused with `the tag of capsule's own cipher does not match`. AES-GCM underneath still checks every chunk, and first.
 - **Twelve layers instead of six**, and tests that ask how few would do: with the cipher cut down to 2 layers, every output bit already changes half the time when one bit of the counter does, and differences of order 12 are noise.
@@ -18,7 +19,8 @@ Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a no
 
 - **`capsule seal -outer` and `capsule build -outer` write version 2.** The archive is marked `CAPSULE-ENC-3` and is 48 bytes longer than without the cipher. A host that requires the outer cipher (`require`: `outer`) lays version 2 over the snapshots a tissue moves, under a 64-byte key.
 - **Capsules sealed with version 1 (0.12.0 to 0.14.1) still open**, and satisfy a host that requires the outer cipher. Version 1 is no longer written.
-- The cipher runs at 30 to 50 MB/s on one core, where version 1 ran at 130 to 180: twice the layers, and arithmetic modulo a prime costs more. It is paid when a capsule is sealed and when a host opens it for the first time.
+- **The cipher runs on all processors.** A block of its keystream depends on its number alone, and the tag's hash over a stretch can be worked out apart and joined on, so long stretches are shared out: about 185 MB/s on an eight-core laptop, where version 1 gave 177 on one core. One core gives 30 to 50 MB/s, since there are twice the layers and arithmetic modulo a prime costs more. The bytes are the same however many processors there are, and a test holds it to that.
+- **Hosts made before 0.15.0 keep the secret they have**, at every level, and everything sealed for them or by them goes on working in both directions. To have a 512-bit host, make a new one (`CAPSULE_LEVEL=7` or `9` on a machine without a host secret).
 
 ### Fixed
 
@@ -31,11 +33,12 @@ Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a no
 ### Known issues and limits
 
 - **The cipher is still unreviewed.** Nobody but its author has tried to break version 2 either. More layers, a wider key and a specification do not change that; only attempts by others can, which is what the specification and the challenge are for. It remains a layer over AES-256-GCM and must not be used alone.
-- **512 bits is the cipher's key, not the capsule's strength.** The content key reaches a host wrapped under that host's keys (X25519, ML-KEM-1024, at level 9 Classic McEliece, with AES-256-GCM around it), which hold about 2^128 quantum steps. Whoever has the seal and the archive attacks the weaker. Both numbers are far beyond reach; the wider key is margin for the cipher alone.
+- **Where 512 bits do not reach.** A level 5 host has no shared secret, so a key wrapped for it rests on X25519 and ML-KEM-1024: the strongest public-key encryption there is a standard for, and nothing wider exists to put there. A host of level 7 or 9 made before 0.15.0 keeps 256-bit secrets. Without `-outer` the archive is AES-256-GCM alone, a 256-bit key. And the archive's 512 bits rest on capsule's own cipher: should it fall, what is left is AES-256.
 - **A capsule that is only time-locked** has no host part: its content key comes from 32 bytes that become public at its time, as before.
 - **The tag is checked last**, after the whole archive has been read, and today it is redundant with AES-GCM, which refuses a changed chunk at once.
 - **Statistics are not proof.** The tests measure avalanche and low-order differences; they cannot see an attack that solves for the weights.
 - **Hosts older than 0.15.0 refuse a capsule sealed with `-outer` by this version** (`rootfs.enc is not an encrypted rootfs`). Seal without `-outer`, or update the host.
+- **Versions before 0.15.0 cannot seal for a host with a 512-bit secret** (`not a secret from capsule host -secret`), and cannot run on one (`not a host secret`). Update the sealer; do not downgrade such a host.
 - **Not constant-time by proof.** The Go code has no table lookups and no branches on secret values; it has not been checked at the level of machine code. The Python reference is not constant-time at all and is for checking only.
 - The limits of 0.13.0 that were not about version 1 of the cipher stand: the classical half of the key levels, and no cipher of capsule's own on dm-crypt volumes.
 

@@ -220,14 +220,22 @@ cipher in superposition. For comparison: a 256-bit key, as AES-256 has,
 leaves 2^128 such steps, which is already far beyond anything that can be
 built or waited for. The wider key is margin, not a necessity.
 
-**The key is not the only way in.** In capsule the content key reaches a
-host wrapped under that host's keys: X25519 and ML-KEM-1024, with
-Classic McEliece at level 9, and AES-256-GCM around the wrapped bytes. Those
-hold about 2^128 quantum steps at most. An attacker who has the seal as well
-as the archive attacks whichever is weaker, so an encrypted capsule as a
-whole is not stronger than its key wraps, whatever the width of this key. A
-capsule that is only time-locked has a content key of 256 bits that becomes
-public at its time.
+**The way the key travels.** In capsule the content key reaches a host
+wrapped under that host's keys, and whoever has the seal as well as the
+archive attacks whichever is weaker. For a host of level 7 or 9 made by
+0.15.0 or later that way is as wide as the key: the host's own secret has
+512 bits, the secret it shares with those who seal for it has 512 bits, the
+wrapping key has 512 bits, and the wrap is made with SHAKE-256 and
+HMAC-SHA-512, which unlike AES are not capped at 256. An attacker who has
+broken every public-key scheme involved still has to search for the shared
+secret: about 2^256 steps of Grover's algorithm. For a level 5 host there is
+no shared secret and the wrap rests on X25519 and ML-KEM-1024; a host of
+level 7 or 9 made before 0.15.0 has 256-bit secrets. A capsule that is only
+time-locked has a content key that becomes public at its time.
+
+**The 512 bits of the archive rest on this cipher.** Under it is
+AES-256-GCM with a 256-bit key. If this cipher falls, the archive is as
+strong as AES-256: about 2^128 steps of Grover's algorithm.
 
 **The tag.** Two archives of `n` pieces agree in all four hashes with a
 chance of at most (n / P)^4: about 2^-123 for 64 GiB. The tag is 256 bits.
@@ -267,9 +275,12 @@ nothing about attacks that solve for the weights.
 branches on secret values, and multiplies with the processor's own
 instruction. It has not been checked at the level of machine code.
 
-**Speed.** About 30 to 50 MB/s on one core (30 on a virtual x86-64 server, 40 to 50 on a recent laptop), a quarter of
-version 1 and far below AES. It is paid when a capsule is sealed and when a
-host opens it the first time.
+**Speed.** One core gives 30 to 50 MB/s. A block of the keystream depends
+on its number alone, and the tag's hash over a stretch can be worked out
+apart and joined on, so the implementation shares long stretches out among
+all processors: about 185 MB/s on an eight-core laptop, which is what
+version 1 gave on one core. The bytes are the same however many processors
+there are, and a test holds the implementation to that.
 
 ## 10. Changes from version 1
 

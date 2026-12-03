@@ -240,7 +240,7 @@
       </div>
       <div class="qa">
         <div><b>Why two number systems?</b><span>Modulo 2<sup>64</sup>, the low bits of a product never hear from the high ones. Modulo a prime there are no bits at all, but everything is a polynomial. Each is close to arbitrary in the other's terms, so an attack has to carry its pattern through both.</span></div>
-        <div><b>How long would a quantum computer need?</b><span>For the key, 512 bits: about 2<sup>256</sup> steps of Grover's algorithm, one after another. The wraps that carry the key to a host hold about 2<sup>128</sup>. Both are far beyond what can be built or waited for. An attack on the design itself is the real question, and it is open.</span></div>
+        <div><b>How long would a quantum computer need?</b><span>For the key, 512 bits: about 2<sup>256</sup> steps of Grover's algorithm, one after another. On a host of level 7 or 9 the way the key travels is as wide: the host's secret, the secret it shares and the wrap all have 512 bits. An attack on the design itself is the real question, and it is open.</span></div>
         <div><b>Why is adding it safe?</b><span>Its input is ciphertext and its key is separate. Take the layer away entirely and what is left is the archive AES made, checked as before. A weak outer cipher costs nothing.</span></div>
         <div><b>What does the tag do?</b><span>Four polynomials over the prime field, each in a secret point, are taken over the archive and put through the network. A changed, shortened or lengthened archive gives another tag. AES-GCM underneath notices too, and first.</span></div>
         <div><b>What changed from version 1?</b><span>One number system became two, 6 layers became 12, the key went from 256 to 512 bits, and a nonce and a tag were added. Version 1's matrices also lost 7 bits a layer; these lose none. What version 1 sealed still opens.</span></div>
@@ -336,7 +336,7 @@ const CAN = [
   ["lattices", "Break lattices", "The mathematics under ML-KEM and ML-DSA, the new standards."],
   ["hashsig", "Break hash-based signatures", "SLH-DSA, which needs only a hash function to hold."],
   ["codes", "Break code-based encryption", "Classic McEliece, which has stood since 1978."],
-  ["shared", "Steal the shared secret", "The 256 bits a sealer and a level 7 or 9 host both hold."],
+  ["shared", "Steal the shared secret", "The 512 bits a sealer and a level 7 or 9 host both hold (256 on a host made before 0.15.0)."],
 ];
 const WALL = {
   ed: ["curves", "Ed25519", "elliptic curves"], x: ["curves", "X25519", "elliptic curves"],

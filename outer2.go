@@ -9,6 +9,8 @@ import (
 	"errors"
 	"io"
 	"math/bits"
+	"runtime"
+	"sync"
 )
 
 // Version 2 of capsule's own cipher. docs/CIPHER.md is its specification;
@@ -171,27 +173,36 @@ func (c *outer2Cipher) network(in *[outer2Units]uint64) [outer2Units]uint64 {
 		for i := range x {
 			x[i] = fieldElement(x[i])
 		}
+		// A sum of up to eight products of 128 bits: the low halves and the
+		// high halves are added up apart, each counting its own carries, and
+		// the whole is brought below the prime once.
 		for i := 0; i < outer2Units; i++ {
-			var top, hi, lo, carry uint64
+			var lo, hi, lows, highs, carry uint64
+			row := &upper[i]
 			for j := i; j < outer2Units; j++ {
-				ph, pl := bits.Mul64(upper[i][j], x[j])
+				ph, pl := bits.Mul64(row[j], x[j])
 				lo, carry = bits.Add64(lo, pl, 0)
-				hi, carry = bits.Add64(hi, ph, carry)
-				top += carry
+				lows += carry
+				hi, carry = bits.Add64(hi, ph, 0)
+				highs += carry
 			}
-			u[i] = fieldReduce(top, hi, lo)
+			hi, carry = bits.Add64(hi, lows, 0)
+			u[i] = fieldReduce(highs+carry, hi, lo)
 		}
 		for i := 0; i < outer2Units; i++ {
-			var top, hi, carry uint64
+			var hi, lows, highs uint64
 			lo, carry := bits.Add64(u[i], bias[i], 0)
-			hi = carry
+			lows = carry
+			row := &lower[i]
 			for j := 0; j < i; j++ {
-				ph, pl := bits.Mul64(lower[i][j], u[j])
+				ph, pl := bits.Mul64(row[j], u[j])
 				lo, carry = bits.Add64(lo, pl, 0)
-				hi, carry = bits.Add64(hi, ph, carry)
-				top += carry
+				lows += carry
+				hi, carry = bits.Add64(hi, ph, 0)
+				highs += carry
 			}
-			v := fieldReduce(top, hi, lo)
+			hi, carry = bits.Add64(hi, lows, 0)
+			v := fieldReduce(highs+carry, hi, lo)
 			x[i] = fieldMul(fieldMul(v, v), v) // the cube: a permutation, since 3 does not divide the prime less one
 		}
 	}
@@ -222,6 +233,45 @@ type outer2Stream struct {
 }
 
 func (s *outer2Stream) xor(p []byte) {
+	// A block depends on its number and on nothing before it, so the whole
+	// blocks of a long stretch are shared out among the processors.
+	if workers := outer2Workers(len(p)); workers > 1 {
+		if at := s.pos % outer2Block; at != 0 {
+			head := min(uint64(len(p)), outer2Block-at)
+			s.xorSerial(p[:head])
+			p = p[head:]
+		}
+		blocks := len(p) / outer2Block
+		share := (blocks + workers - 1) / workers
+		var wg sync.WaitGroup
+		for first := 0; first < blocks; first += share {
+			last := min(first+share, blocks)
+			wg.Add(1)
+			go func(n uint64, part []byte) {
+				defer wg.Done()
+				var pad [outer2Block]byte
+				for ; len(part) > 0; part, n = part[outer2Block:], n+1 {
+					s.c.block(n, &pad)
+					subtle.XORBytes(part[:outer2Block], part[:outer2Block], pad[:])
+				}
+			}(s.pos/outer2Block+uint64(first), p[first*outer2Block:last*outer2Block])
+		}
+		wg.Wait()
+		s.pos += uint64(blocks * outer2Block)
+		p = p[blocks*outer2Block:]
+	}
+	s.xorSerial(p)
+}
+
+// outer2Workers is how many processors a stretch of n bytes is worth sharing out among.
+func outer2Workers(n int) int {
+	if n < 8<<10 {
+		return 1
+	}
+	return min(runtime.GOMAXPROCS(0), 32, n/(2<<10))
+}
+
+func (s *outer2Stream) xorSerial(p []byte) {
 	for len(p) > 0 {
 		n, at := s.pos/outer2Block, s.pos%outer2Block
 		if s.have != n+1 {
@@ -266,10 +316,54 @@ func (h *outer2Hash) write(p []byte) {
 		h.limb(limb7(h.pending[:]))
 		h.held = 0
 	}
+	// h after n more limbs is h x r^n plus what the limbs alone come to, so
+	// a long stretch is cut up, each piece summed from zero on a processor
+	// of its own, and the pieces joined in order.
+	if workers := outer2Workers(len(p)); workers > 1 {
+		limbs := len(p) / 7
+		share := (limbs + workers - 1) / workers
+		pieces := make([][outer2Hashes]uint64, 0, workers)
+		counts := make([]int, 0, workers)
+		var wg sync.WaitGroup
+		for first := 0; first < limbs; first += share {
+			last := min(first+share, limbs)
+			pieces, counts = append(pieces, [outer2Hashes]uint64{}), append(counts, last-first)
+			wg.Add(1)
+			go func(sums *[outer2Hashes]uint64, part []byte) {
+				defer wg.Done()
+				piece := outer2Hash{c: h.c}
+				for ; len(part) >= 7; part = part[7:] {
+					piece.limb(limb7(part))
+				}
+				*sums = piece.sums
+			}(&pieces[len(pieces)-1], p[7*first:7*last])
+		}
+		wg.Wait()
+		for i, piece := range pieces {
+			for k := range h.sums {
+				s, carry := bits.Add64(fieldMul(h.sums[k], fieldPower(h.c.tagKeys[k], counts[i])), piece[k], 0)
+				h.sums[k] = fieldElement(s + 59&-carry)
+			}
+		}
+		p = p[7*limbs:]
+	}
 	for ; len(p) >= 7; p = p[7:] {
 		h.limb(limb7(p))
 	}
 	h.held = copy(h.pending[:], p)
+}
+
+// fieldPower is r to the n modulo the prime. Neither is secret-dependent
+// in its timing beyond n, which is a length.
+func fieldPower(r uint64, n int) uint64 {
+	result := uint64(1)
+	for ; n > 0; n >>= 1 {
+		if n&1 == 1 {
+			result = fieldMul(result, r)
+		}
+		r = fieldMul(r, r)
+	}
+	return result
 }
 
 // limb7 reads seven bytes as a number and sets the bit above them, so that

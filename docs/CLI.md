@@ -458,6 +458,10 @@ A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
 three signatures, and whoever wraps a key for it, to seal a capsule, grant a
 volume or return an order's result, needs its shared secret: named with
 `-shared`, or kept as `<name>.secret` in `shared.d/` of their settings folder.
+A host of level 7 or 9 made by 0.15.0 or later has a secret of 512 bits and
+shares one of 512 bits, and a key wrapped for it is wrapped 512 bits wide;
+`capsule host` says so. Versions before 0.15.0 cannot seal for such a host.
+A host made earlier keeps the 256-bit secret it has.
 
 With `CAPSULE_LEVEL=9` the host is level 9: as level 7, and a key wrap for it
 also takes a Classic McEliece exchange. Its host file then carries that key

@@ -709,3 +709,58 @@ var outer2ReducedKnown = []string{
 	"6b467e030db49e75731a440067899b8f8290335d7c03925ee8fd21bef6b97874",
 	"703b29a98fc868c77c3b5ec6785fdc3abacd66b4a8de8c356a603929b0565f64",
 }
+
+// Long stretches are shared out among the processors. What comes of it is,
+// byte for byte, what one processor gives going through in small steps:
+// the keystream from any position, and the tag over any cutting-up.
+func TestOuter2ManyProcessorsGiveTheSame(t *testing.T) {
+	plain := outer2StreamOf(bytes.Repeat([]byte{9}, outer2Key), outer2TestNonce, 700_001)
+	slow := append([]byte{}, plain...)
+	step := &outer2Stream{c: newOuter2Cipher(outer2TestKey, outer2TestNonce)}
+	for at := 0; at < len(slow); at += 1000 { // under the size at which work is shared out
+		step.xorSerial(slow[at:min(at+1000, len(slow))])
+	}
+	for _, cuts := range [][]int{{len(plain)}, {1, 9000, 64<<10 + 20, 300_000}, {63, 64, 65, 8 << 10, 8<<10 + 1, 123_457}} {
+		fast := append([]byte{}, plain...)
+		s := &outer2Stream{c: newOuter2Cipher(outer2TestKey, outer2TestNonce)}
+		at := 0
+		for i := 0; at < len(fast); i++ {
+			end := min(at+cuts[i%len(cuts)], len(fast))
+			s.xor(fast[at:end])
+			at = end
+		}
+		if !bytes.Equal(fast, slow) {
+			t.Fatalf("cut up as %v, the keystream is not the one a single processor gives", cuts)
+		}
+	}
+	c := newOuter2Cipher(outer2TestKey, outer2TestNonce)
+	one := outer2Hash{c: c}
+	for at := 0; at < len(plain); at += 1000 {
+		one.write(plain[at:min(at+1000, len(plain))])
+	}
+	want := one.tag()
+	for _, cuts := range [][]int{{len(plain)}, {3, 70_000, 5, 200_000}, {8 << 10, 8<<10 + 1, 8<<10 + 6, 65_552, 4}} {
+		h := outer2Hash{c: c}
+		at := 0
+		for i := 0; at < len(plain); i++ {
+			end := min(at+cuts[i%len(cuts)], len(plain))
+			h.write(plain[at:end])
+			at = end
+		}
+		if h.tag() != want {
+			t.Fatalf("cut up as %v, the tag is not the one a single processor gives", cuts)
+		}
+	}
+	// And the reference implementation's tag over a megabyte, which no single call of it shares out.
+	big := outer2StreamOf(outer2TestKey, outer2TestNonce, 1<<20)
+	h := outer2Hash{c: c}
+	h.write(big)
+	sum := sha256.Sum256(big)
+	tag := h.tag()
+	if hex.EncodeToString(sum[:]) != outer2Megabyte[0] || hex.EncodeToString(tag[:]) != outer2Megabyte[1] {
+		t.Fatalf("a megabyte of keystream hashes to %x with the tag %x; the reference implementation says otherwise", sum, tag)
+	}
+}
+
+// From docs/cipher/reference.py: SHA-256 of the first megabyte under the test key, and the tag over it.
+var outer2Megabyte = [2]string{"973e3793c9199866e93e75fec5bb98bf766ea82bf69768c40162c8634ae2ecd6", "b46e99257f79404e2abede2dd01a3e060c5ea594ad7322c9c3332017f6cdc1fa"}
