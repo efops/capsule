@@ -278,8 +278,8 @@ instruction. It has not been checked at the level of machine code.
 **Speed.** One core gives 30 to 50 MB/s. A block of the keystream depends
 on its number alone, and the tag's hash over a stretch can be worked out
 apart and joined on, so the implementation shares long stretches out among
-all processors: about 185 MB/s on an eight-core laptop, which is what
-version 1 gave on one core. The bytes are the same however many processors
+all processors: about 185 MB/s on an eight-core laptop and 110 on a
+four-core virtual server, close to what version 1 gave on one core. The bytes are the same however many processors
 there are, and a test holds the implementation to that.
 
 ## 10. Changes from version 1

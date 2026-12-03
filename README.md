@@ -140,8 +140,9 @@ down to 1, 2, 3, 4 and 6 layers, for anyone who wants to try.
 
 Being whole-number arithmetic, it gives the same bytes on every machine.
 Every block of its stream stands alone, so it runs on all processors at
-once: about 185 MB/s on an eight-core laptop, where version 1 ran at 177 on
-one core (30 to 50 MB/s per core). Its tests show that it behaves as a keystream must,
+once: about 185 MB/s on an eight-core laptop and 110 on a four-core
+virtual server, where version 1 ran at 177 and 129 on one core. (One core
+gives 30 to 50 MB/s.) Its tests show that it behaves as a keystream must,
 that every layer loses nothing, that its statistics are already those of
 noise with 2 of its 12 layers, that it is a layer and nothing more, and that
 three implementations sharing no code agree. They do not show that it is
