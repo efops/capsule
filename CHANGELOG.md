@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.14.0
+
+The licence changes (#44). Nothing in the program does.
+
+### Changed
+
+- **capsule is now under the Functional Source License 1.1, with Apache 2.0 as its future licence (FSL-1.1-ALv2).** You may use it, change it and pass it on for any purpose except offering it, or something that substitutes for it or does substantially the same, to others as a commercial product or service. Using it inside your own organisation, for teaching, for research, and in services you provide to someone who uses it, are all allowed in so many words.
+- **Each version becomes Apache 2.0 two years after its release.**
+- **Versions up to 0.13.0 remain under Apache 2.0**, for whoever has them. A licence already given is not taken back.
+- The README, the project page and the wiki no longer call capsule open source: by the Open Source Initiative's definition this licence is not one. It is source-available.
+- The Classic McEliece code in `internal/mceliece/` stays under CIRCL's BSD licence.
+
+### Tested on
+
+Unit tests on macOS (arm64); the smoke suite as root and without root on Ubuntu 24.04, to see that the build is the same program under a new number.
+
+### Known issues and limits
+
+- **The licence has not been reviewed by a lawyer for this project.** It is the published FSL 1.1 text, unchanged but for the year and the licensor's name.
+- **Code under Apache 2.0 can still be forked from 0.13.0.** What the new licence reserves is everything from 0.14.0 on.
+
 ## 0.13.0
 
 Fewer limits (#40), two faults found while making the demos, and the demos (#39).
