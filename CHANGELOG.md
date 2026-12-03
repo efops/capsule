@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+### Fixed
+
+- **The licence named its licensor wrongly.** It is Afgan Isazade. Nothing else in the licence, and nothing in the program, has changed. The files of release 0.14.0 carry the earlier spelling; the licensor and the terms are the same.
+
 ## 0.14.0
 
 The licence changes (#44). Nothing in the program does.
