@@ -85,15 +85,15 @@ text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8
 <text class="t" x="393.5" y="21" text-anchor="middle">sh demo/encrypted.sh</text>
 <text id="l0" x="18" y="65" xml:space="preserve" class="h"># Every host has an id and a public key. This is this host&#x27;s.</text>
 <text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule host</text>
-<text id="l2" x="18" y="103" xml:space="preserve">id    GmOyufl0JJ2ztSfWt7QY1XvQFLhjcmmE3OfjXWocsrc=</text>
-<text id="l3" x="18" y="122" xml:space="preserve">sign  FVZ8cem4zyr4AHLS3UCDocAxZd9SDWTUNU9zarPd6QI=</text>
+<text id="l2" x="18" y="103" xml:space="preserve">id    05EPfyd23bQODA7AQCiwSWoetYK8K0LXKRBUtKDq7kc=</text>
+<text id="l3" x="18" y="122" xml:space="preserve">sign  4RvT7mag1ctM/4qY8lQol7N+BbFixvUC8+dqbl11DzA=</text>
 <text id="l4" x="18" y="141" xml:space="preserve">level 5 (ML-KEM-1024 and ML-DSA-87, with X25519 and Ed25519)</text>
 <text id="l6" x="18" y="179" xml:space="preserve" class="h"># A capsule that names the one host it is for.</text>
 <text id="l7" x="18" y="198" xml:space="preserve"><tspan class="d">$</tspan> cat vault/capsule.json</text>
 <text id="l8" x="18" y="217" xml:space="preserve">{&quot;name&quot;:&quot;vault&quot;,&quot;command&quot;:[&quot;/bin/cat&quot;,&quot;/secret&quot;],&quot;limits&quot;:{&quot;memory&quot;:&quot;32M&quot;,&quot;pids&quot;:16},&quot;policy&quot;:{…</text>
 <text id="l10" x="18" y="255" xml:space="preserve" class="h"># Sealing with -host encrypts it for that host. -outer lays capsule&#x27;s own cipher on top.</text>
 <text id="l11" x="18" y="274" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key dev.key -host this.host -outer vault</text>
-<text id="l12" x="18" y="293" xml:space="preserve">sealed sha256:6b7904c60820b86bc882add558f4a8fa4396baaceb08e1aabca59326f9f8865b</text>
+<text id="l12" x="18" y="293" xml:space="preserve">sealed sha256:48740a6a576996528e73e3bcc3670a89d6c6a04582834e66614de65e7ed6c2b0</text>
 <text id="l14" x="18" y="331" xml:space="preserve" class="h"># What travels is the archive. The plain files stay with whoever sealed.</text>
 <text id="l15" x="18" y="350" xml:space="preserve"><tspan class="d">$</tspan> rm -r vault/rootfs</text>
 <text id="l16" x="18" y="369" xml:space="preserve"><tspan class="d">$</tspan> ls vault</text>
@@ -111,7 +111,7 @@ text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8
 <text id="l29" x="18" y="616" xml:space="preserve" class="no">capsule: refusing to run: encrypted rootfs does not decrypt with this host&#x27;s key</text>
 <text id="l31" x="18" y="654" xml:space="preserve" class="h"># This host opens the real one and runs it.</text>
 <text id="l32" x="18" y="673" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub vault</text>
-<text id="l33" x="18" y="692" xml:space="preserve">the contents of the vault, 1e9f79edae49</text>
+<text id="l33" x="18" y="692" xml:space="preserve">the contents of the vault, f785bccaf49d</text>
 <text id="l35" x="18" y="730" xml:space="preserve" class="h"># Another host, with another secret, cannot.</text>
 <text id="l36" x="18" y="749" xml:space="preserve"><tspan class="d">$</tspan> on_another_host capsule run -trust dev.pub vault</text>
 <text id="l37" x="18" y="768" xml:space="preserve" class="no">capsule: refusing to run: this host is not authorised to run it</text>

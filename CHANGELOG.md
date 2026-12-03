@@ -6,7 +6,13 @@ Fewer limits (#40), two faults found while making the demos, and the demos (#39)
 
 ### Tested on
 
-TESTED
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64). On Alpine 3.23, as root: the suites that do not need systemd.
+
+Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+On the first four of those (Ubuntu 24.04, Rocky Linux 9, Fedora 43, Alpine) `test/smoke.sh` as root and `test/helper.sh` failed at first, and rightly: they showed that a second start reuses the host's copy by taking the archive away, and a capsule without its archive is now refused. They now spoil the wrapped key in the seal instead, so that a second opening could not succeed. With that both passed on all four, at level 7 too, and on the other four from the start.
+
+The demos in `demo/` were run on Ubuntu 24.04, as root and without root.
 
 ### Fixed
 

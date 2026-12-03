@@ -50,18 +50,18 @@ text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8
 <text id="l0" x="18" y="65" xml:space="preserve" class="h"># Four capsules: one calm, one against its CPU limit, one whose memory grows, one that keeps fa…</text>
 <text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule ps</text>
 <text id="l2" x="18" y="103" xml:space="preserve">ID                                 PIDS       MEMORY    MEM LIMIT     CPUS</text>
-<text id="l3" x="18" y="122" xml:space="preserve">busy-019b1f7c                         1         0.2M        64.0M      0.3</text>
-<text id="l4" x="18" y="141" xml:space="preserve">calm-21780b9c                         1         0.2M        64.0M        -</text>
-<text id="l5" x="18" y="160" xml:space="preserve">growing-c6982964                      1         5.9M       256.0M        -</text>
+<text id="l3" x="18" y="122" xml:space="preserve">busy-78b575f5                         1         0.2M        64.0M      0.3</text>
+<text id="l4" x="18" y="141" xml:space="preserve">calm-b7aec34d                         1         0.2M        64.0M        -</text>
+<text id="l5" x="18" y="160" xml:space="preserve">growing-a7dfc3b3                      1         5.9M       256.0M        -</text>
 <text id="l7" x="18" y="198" xml:space="preserve" class="h"># What capsule metrics says of them.</text>
 <text id="l8" x="18" y="217" xml:space="preserve"><tspan class="d">$</tspan> capsule metrics</text>
 <text id="l9" x="18" y="236" xml:space="preserve">CAPSULE               SAMPLES   CPU AVG   CPU MAX   MEM AVG   MEM MAX  THROT   OOM  EXITS</text>
-<text id="l10" x="18" y="255" xml:space="preserve">busy                        4      0.30      0.31      172K      172K    70%     0      0</text>
+<text id="l10" x="18" y="255" xml:space="preserve">busy                        4      0.31      0.32      220K      260K   100%     0      0</text>
 <text id="l11" x="18" y="274" xml:space="preserve">calm                        4      0.00      0.00      176K      176K     0%     0      0</text>
-<text id="l12" x="18" y="293" xml:space="preserve">flaky                       5      0.04      0.18      195K      224K     0%     0      1</text>
+<text id="l12" x="18" y="293" xml:space="preserve">flaky                       4      0.00      0.00      156K      176K     0%     0      1</text>
 <text id="l13" x="18" y="312" xml:space="preserve">growing                     4      0.01      0.01        3M        4M     0%     0      0</text>
-<text id="l15" x="18" y="350" xml:space="preserve">busy: it was held back by its CPU limit 70% of the time</text>
+<text id="l15" x="18" y="350" xml:space="preserve">busy: it was held back by its CPU limit in 100% of its periods</text>
 <text id="l17" x="18" y="388" xml:space="preserve" class="h"># The dashboard: open the address it prints. From another machine: ssh -L 7070:127.0.0.1:7070 &lt;…</text>
-<text id="l18" x="18" y="407" xml:space="preserve">capsule dashboard: http://127.0.0.1:7070/?key=f83e362beec42e6869dda176247a686b</text>
+<text id="l18" x="18" y="407" xml:space="preserve">capsule dashboard: http://127.0.0.1:7070/?key=4e86503055a21347e129c87bff7e3691</text>
 <text id="l19" x="18" y="426" xml:space="preserve">It reads this host&#x27;s telemetry and changes nothing. Ctrl-C ends it.</text>
 </svg>
