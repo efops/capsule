@@ -18,7 +18,7 @@ Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a no
 
 - **`capsule seal -outer` and `capsule build -outer` write version 2.** The archive is marked `CAPSULE-ENC-3` and is 48 bytes longer than without the cipher. A host that requires the outer cipher (`require`: `outer`) lays version 2 over the snapshots a tissue moves, under a 64-byte key.
 - **Capsules sealed with version 1 (0.12.0 to 0.14.1) still open**, and satisfy a host that requires the outer cipher. Version 1 is no longer written.
-- The cipher runs at 40 to 50 MB/s on one core, where version 1 ran at about 180: twice the layers, and arithmetic modulo a prime costs more. It is paid when a capsule is sealed and when a host opens it for the first time.
+- The cipher runs at 30 to 50 MB/s on one core, where version 1 ran at 130 to 180: twice the layers, and arithmetic modulo a prime costs more. It is paid when a capsule is sealed and when a host opens it for the first time.
 
 ### Fixed
 

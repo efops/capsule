@@ -136,7 +136,7 @@ keystream under keys nobody has, of the whole cipher and of versions cut
 down to 1, 2, 3, 4 and 6 layers, for anyone who wants to try.
 
 Being whole-number arithmetic, it gives the same bytes on every machine. It
-runs at 40 to 50 MB/s on one core, paid when a capsule is sealed and when a
+runs at 30 to 50 MB/s on one core, paid when a capsule is sealed and when a
 host first opens it. Its tests show that it behaves as a keystream must,
 that every layer loses nothing, that its statistics are already those of
 noise with 2 of its 12 layers, that it is a layer and nothing more, and that

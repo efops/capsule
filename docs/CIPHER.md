@@ -267,7 +267,7 @@ nothing about attacks that solve for the weights.
 branches on secret values, and multiplies with the processor's own
 instruction. It has not been checked at the level of machine code.
 
-**Speed.** About 40 to 50 MB/s on one core of a recent laptop, a quarter of
+**Speed.** About 30 to 50 MB/s on one core (30 on a virtual x86-64 server, 40 to 50 on a recent laptop), a quarter of
 version 1 and far below AES. It is paid when a capsule is sealed and when a
 host opens it the first time.
 
