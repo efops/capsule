@@ -2,6 +2,8 @@
 
 A runtime that runs nothing unless it is sealed, trusted and allowed.
 
+<p align="center"><img src="site/art/gate.svg" width="880" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check."></p>
+
 <a href="https://www.buymeacoffee.com/efkanisazade"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
 
 A capsule is a plain directory: a manifest, a root filesystem and a signature
@@ -33,6 +35,8 @@ an attacker must break both.
 | Signatures: seals, approvals, revocations, cards, delegations, the host log | Ed25519 and ML-DSA-87; both must verify |
 | Wrapping an encrypted capsule's key for a host | X25519 and ML-KEM-1024; both shared secrets feed the wrapping key, derived with HKDF-SHA-512 |
 | Encrypting the rootfs itself | AES-256-GCM |
+
+<p align="center"><img src="site/art/walls.svg" width="880" alt="The key of an encrypted capsule sits behind four walls: X25519, ML-KEM-1024, a shared secret and Classic McEliece. A quantum computer breaks the first; if lattices fell too, the last two would still hold."></p>
 
 The post-quantum half is at level 5, the strongest of the levels NIST
 standardised (FIPS 203 and 204) and the one CNSA 2.0 asks for. Keys and hosts
@@ -651,6 +655,8 @@ control plane and no leader. An operator signs one file naming the roots,
 how many of each may live and which hosts may carry them. Each host then
 applies three rules by itself, from the same public facts, on the timer that
 already pulls orders (`capsule tend`):
+
+<p align="center"><img src="site/art/tissue.svg" width="880" alt="Three hosts run the capsules web, api and db and read the same public random beacon. Host b stops answering and its lease lapses; host c takes the lease and runs api."></p>
 
 - **Need.** A cell lives because it is a root or because a living cell needs it; needs are read from the sealed manifests (`needs`, and mesh peers with `out` ports). What nothing needs is stopped. A cell that is only needed gets one instance: nothing grows past a number an operator signed.
 - **Draw.** A vacant slot goes to the host with the lowest `hash(beacon signature, slot, host id)`, scaled by the host's signed weight. The drand beacon's signature for a round cannot be known before it is published and is the same for everyone, so every host computes the same winner without talking to the others, placement cannot be steered towards a chosen host, and each lease records the round so the draw can be checked afterwards. Of the two best-placed hosts, the one that has committed less takes it.
