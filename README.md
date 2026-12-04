@@ -25,6 +25,10 @@ walkthrough. Then:
 
 This README is the design reference.
 
+Everyone taking part in this project is asked to follow its
+[code of conduct](CODE_OF_CONDUCT.md). Vulnerabilities are reported as
+[SECURITY.md](SECURITY.md) says.
+
 ## Cryptography
 
 Everything is hybrid: a classical scheme and a post-quantum one together, so
