@@ -9,6 +9,11 @@
 <meta property="og:description" content="A runtime that runs nothing unless it is sealed, trusted and allowed. No daemon, no images, no registry.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://efops.github.io/capsule/">
+<meta property="og:image" content="https://efops.github.io/capsule/art/card.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="capsule: runs nothing unless it is sealed, trusted and allowed.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='14' rx='7' fill='%23c2410c'/%3E%3Crect x='15.25' y='9' width='1.5' height='14' fill='%23fff7ed'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -72,6 +77,14 @@
   .btn:hover { border-color: var(--seal); color: var(--seal); }
   .btn.primary:hover { background: var(--seal); border-color: var(--seal); color: #fff; }
   .version { font: 13px var(--mono); color: var(--faint); margin-top: 18px; }
+
+  /* Animated pictures: they keep a readable size and scroll sideways on a phone. */
+  .art { margin: 0; overflow-x: auto; }
+  .art img { display: block; width: 100%; min-width: 600px; height: auto; }
+  .art figcaption { font-size: 14.5px; color: var(--soft); margin: 12px 0 0; max-width: 52em; }
+  .art + .art { margin-top: 34px; }
+  .hero + .art { margin-bottom: 56px; }
+  .grid + .art { margin-top: 40px; }
 
   /* The signature element: a run that is checked three times before it starts. */
   .gate { background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 22px 22px 20px; font: 13.5px/1.7 var(--mono); box-shadow: 0 24px 60px -30px rgba(28, 25, 23, 0.55); overflow-x: auto; }
@@ -277,6 +290,10 @@
       </div>
     </div>
 
+    <figure class="art">
+      <img src="art/gate.svg" width="880" height="330" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check: refusing to run, rootfs was changed after sealing.">
+    </figure>
+
     <section aria-labelledby="h-not">
       <h2 id="h-not">What it leaves out</h2>
       <p class="sub">If nothing is running, nothing of capsule is running. Everything it keeps is a file you can read.</p>
@@ -298,6 +315,14 @@
         <div><h3>Orchestration without a scheduler</h3><p>One signed document says what should run. Every host works out the same placement from a public random beacon and takes over by lease.</p></div>
         <div><h3>Without root</h3><p>Capsules run in a user namespace. A small helper adds what only root can do, to members of one group, as far as the operator allows.</p></div>
       </div>
+      <figure class="art">
+        <img src="art/tissue.svg" width="880" height="420" loading="lazy" alt="Three hosts run the capsules web, api and db, joined by tunnels, and read the same public random beacon. Host b stops answering and its lease lapses; host c takes the lease and runs api. No scheduler, no control plane, no leader.">
+        <figcaption>A host that stops renewing its lease loses its capsules to the next host of the same draw. With a hot standby and detection set to 100 ms, the change was measured at 99 to 118 ms on the arm64 test machine.</figcaption>
+      </figure>
+      <figure class="art">
+        <img src="art/walls.svg" width="880" height="476" loading="lazy" alt="The key of an encrypted capsule sits behind four walls: X25519, ML-KEM-1024, a shared secret and Classic McEliece. A quantum computer breaks the first; if lattices fell too, the last two would still hold and the key would stay wrapped.">
+        <figcaption>An encrypted capsule's key is wrapped for each host that may open it. Levels 7 and 9 add walls that do not rest on the same mathematics as the standard ones. capsule's own cipher is new and has been attacked by nobody but its author, which is why it is only ever a second layer.</figcaption>
+      </figure>
     </section>
 
     <section id="try" aria-labelledby="h-try">

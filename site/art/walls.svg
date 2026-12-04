@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 476" role="img" aria-labelledby="wt wd">
+<title id="wt">The walls around an encrypted capsule's key</title>
+<desc id="wd">The key of an encrypted capsule is wrapped for a host behind up to four walls, each resting on something different: X25519 on elliptic curves, ML-KEM-1024 on lattices, a shared secret on no mathematics at all (from level 7), and Classic McEliece on error-correcting codes (level 9). An attacker has to bring down every one. A quantum computer breaks the first; if lattices fell as well, the last two would still hold and the key would stay wrapped.</desc>
+<style>
+svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #a8a29e; --rule: #e7e0d6; --seal: #c2410c; --seal-ink: #9a3412; --ok: #15803d; }
+@media (prefers-color-scheme: dark) {
+  svg { --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #7d756b; --rule: #2e2925; --seal: #fb923c; --seal-ink: #fdba74; --ok: #4ade80; }
+}
+.mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+.sans { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+.serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.wall { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
+.gone { fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 5 6; }
+.name { font-size: 17px; font-weight: 600; fill: var(--ink); }
+.lost { font-size: 17px; font-weight: 600; fill: var(--faint); }
+.rests { font-size: 14.5px; fill: var(--soft); }
+.level { font-size: 12.5px; fill: var(--faint); }
+.holds { font-size: 14px; fill: var(--ok); text-anchor: end; }
+.broken { font-size: 14px; fill: var(--seal); text-anchor: end; }
+
+/* One turn is 18 seconds: the curve falls, then lattices are supposed to fall too. */
+.scene { animation: scene 18s infinite; }
+.spear { stroke-dasharray: 152; stroke-dashoffset: 0; animation: spear 18s infinite; }
+.head { transform: translate(84px, 256px); animation: head 18s infinite, headin 18s infinite; }
+.say1 { opacity: 0; animation: say1 18s infinite; }
+.say2 { animation: say2 18s infinite; }
+.up1 { opacity: 0; animation: up1 18s infinite; } .down1 { animation: down1 18s infinite; }
+.up2 { opacity: 0; animation: up2 18s infinite; } .down2 { animation: down2 18s infinite; }
+.ring3 { animation: ring3 18s infinite; }
+.end { animation: end 18s infinite; }
+
+@keyframes scene { 0% { opacity: 0; } 3%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes spear {
+  0%, 6% { stroke-dashoffset: 152; }
+  12%, 17% { stroke-dashoffset: 136; }
+  24%, 56% { stroke-dashoffset: 68; }
+  64%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes head {
+  0%, 6% { transform: translate(84px, 104px); }
+  12%, 17% { transform: translate(84px, 120px); }
+  24%, 56% { transform: translate(84px, 188px); }
+  64%, 100% { transform: translate(84px, 256px); }
+}
+@keyframes headin { 0%, 5% { opacity: 0; } 7%, 100% { opacity: 1; } }
+@keyframes say1 { 0%, 3% { opacity: 0; } 5%, 45% { opacity: 1; } 47%, 100% { opacity: 0; } }
+@keyframes say2 { 0%, 47% { opacity: 0; } 49%, 100% { opacity: 1; } }
+@keyframes up1 { 0%, 12% { opacity: 1; } 16%, 100% { opacity: 0; } }
+@keyframes down1 { 0%, 12% { opacity: 0; } 16%, 100% { opacity: 1; } }
+@keyframes up2 { 0%, 52% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes down2 { 0%, 52% { opacity: 0; } 56%, 100% { opacity: 1; } }
+@keyframes ring3 { 0%, 63% { opacity: 0; } 66%, 100% { opacity: 1; } }
+@keyframes end { 0%, 68% { opacity: 0; } 72%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<rect x="1" y="1" width="878" height="474" rx="16" fill="var(--paper)" stroke="var(--rule)"/>
+
+<g class="scene">
+<text class="serif" x="40" y="48" font-size="25" fill="var(--ink)">The walls around a capsule's key</text>
+<text class="sans" x="40" y="72" font-size="14.5" fill="var(--soft)">Each rests on something different. An attacker has to bring down every one.</text>
+
+<text class="mono say1" x="102" y="101" font-size="13.5" fill="var(--seal-ink)">a quantum computer arrives</text>
+<text class="mono say2" x="102" y="101" font-size="13.5" fill="var(--seal-ink)">and suppose lattices fall as well</text>
+
+<!-- wall 1: X25519 -->
+<g class="up1">
+  <rect class="wall" x="40" y="120" width="800" height="56" rx="12"/>
+  <text class="mono name" x="130" y="154">X25519</text>
+  <text class="mono holds" x="820" y="154">holds</text>
+</g>
+<g class="down1">
+  <rect class="gone" x="40" y="120" width="800" height="56" rx="12"/>
+  <text class="mono lost" x="130" y="154">X25519</text>
+  <line x1="126" y1="149" x2="196" y2="149" stroke="var(--faint)" stroke-width="1.5"/>
+  <text class="mono broken" x="820" y="154">broken</text>
+</g>
+<text class="sans rests" x="350" y="154">elliptic curves</text>
+<text class="mono level" x="592" y="154">every level</text>
+
+<!-- wall 2: ML-KEM-1024 -->
+<g class="up2">
+  <rect class="wall" x="40" y="188" width="800" height="56" rx="12"/>
+  <text class="mono name" x="130" y="222">ML-KEM-1024</text>
+  <text class="mono holds" x="820" y="222">holds</text>
+</g>
+<g class="down2">
+  <rect class="gone" x="40" y="188" width="800" height="56" rx="12"/>
+  <text class="mono lost" x="130" y="222">ML-KEM-1024</text>
+  <line x1="126" y1="217" x2="247" y2="217" stroke="var(--faint)" stroke-width="1.5"/>
+  <text class="mono broken" x="820" y="222">supposed broken</text>
+</g>
+<text class="sans rests" x="350" y="222">lattices · FIPS 203</text>
+<text class="mono level" x="592" y="222">level 5 up</text>
+
+<!-- wall 3: a shared secret -->
+<rect class="wall" x="40" y="256" width="800" height="56" rx="12"/>
+<rect class="ring3" x="40" y="256" width="800" height="56" rx="12" fill="none" stroke="var(--ok)" stroke-width="2"/>
+<text class="mono name" x="130" y="290">a shared secret</text>
+<text class="sans rests" x="350" y="290">no mathematics to break</text>
+<text class="mono level" x="592" y="290">level 7 up</text>
+<text class="mono holds" x="820" y="290">holds</text>
+
+<!-- wall 4: Classic McEliece -->
+<rect class="wall" x="40" y="324" width="800" height="56" rx="12"/>
+<text class="mono name" x="130" y="358">Classic McEliece</text>
+<text class="sans rests" x="350" y="358">codes · studied since 1978</text>
+<text class="mono level" x="592" y="358">level 9</text>
+<text class="mono holds" x="820" y="358">holds</text>
+
+<!-- the attack -->
+<line class="spear" x1="84" y1="104" x2="84" y2="256" stroke="var(--seal)" stroke-width="3" stroke-linecap="round"/>
+<path class="head" d="M-7,-9 L0,0 L7,-9" fill="none" stroke="var(--seal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- what it was after -->
+<rect x="54" y="405" width="60" height="30" rx="15" fill="var(--seal)"/>
+<rect x="82.5" y="405" width="3" height="30" fill="var(--paper)"/>
+<text class="mono" x="130" y="417" font-size="14.5" fill="var(--ink)">the capsule's key</text>
+<text class="mono end" x="130" y="437" font-size="14.5" fill="var(--ok)">still wrapped</text>
+<text class="sans" x="820" y="417" font-size="13.5" fill="var(--soft)" text-anchor="end">The files themselves: AES-256-GCM, and over it</text>
+<text class="sans" x="820" y="437" font-size="13.5" fill="var(--soft)" text-anchor="end">capsule's own cipher as a second layer, never alone.</text>
+</g>
+</svg>
