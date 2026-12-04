@@ -279,6 +279,9 @@ func sealCapsule(dir, keyPath string, hostFiles []string) (Seal, error) {
 		var hostPart, timePart []byte
 		if len(p.Hosts) > 0 {
 			hostPart = make([]byte, 32)
+			if outerLayer {
+				hostPart = make([]byte, outer2Key) // all the key capsule's own cipher takes
+			}
 			rand.Read(hostPart)
 			for _, host := range p.Hosts {
 				pub, ok := hostKeys[host]
@@ -303,7 +306,7 @@ func sealCapsule(dir, keyPath string, hostFiles []string) (Seal, error) {
 		if err != nil {
 			return s, err
 		}
-		if err := encryptTreeUnder(filepath.Join(dir, "rootfs"), out, contentKey(hostPart, timePart), outerLayer); err != nil {
+		if err := encryptTreeUnder(filepath.Join(dir, "rootfs"), out, sealingKey(hostPart, timePart, outerLayer), outerLayer); err != nil {
 			out.Close()
 			return s, err
 		}

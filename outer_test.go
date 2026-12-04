@@ -133,6 +133,36 @@ func TestOuterStreamByPosition(t *testing.T) {
 	}
 }
 
+// Version 1 is no longer written by capsule; the tests still write it, to
+// show that what was sealed with it goes on opening.
+type outerWriter struct {
+	s   outerStream
+	w   io.Writer
+	buf []byte
+}
+
+func (o *outerWriter) Write(p []byte) (int, error) {
+	o.buf = append(o.buf[:0], p...) // the caller's bytes are not ours to change
+	o.s.xor(o.buf)
+	if _, err := o.w.Write(o.buf); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}
+
+func encryptTreeOuter1(root string, out io.Writer, key []byte) error {
+	aesKey, outerKey := outerKeys(key)
+	if _, err := io.WriteString(out, encMagicOuter); err != nil {
+		return err
+	}
+	var inner bytes.Buffer
+	if err := encryptTree(root, &inner, aesKey); err != nil {
+		return err
+	}
+	_, err := (&outerWriter{s: outerStream{c: newOuterCipher(outerKey)}, w: out}).Write(inner.Bytes()[len(encMagic):])
+	return err
+}
+
 type iotestOneByte struct{ r io.Reader }
 
 func (o iotestOneByte) Read(p []byte) (int, error) { return o.r.Read(p[:min(1, len(p))]) }
@@ -145,7 +175,7 @@ func TestOuterLayerTakesNothingAway(t *testing.T) {
 	key := bytes.Repeat([]byte{9}, 32)
 	var plainOnly, layered bytes.Buffer
 	must(t, encryptTree(root, &plainOnly, key))
-	must(t, encryptTreeUnder(root, &layered, key, true))
+	must(t, encryptTreeOuter1(root, &layered, key))
 	if !bytes.HasPrefix(layered.Bytes(), []byte(encMagicOuter)) || layered.Len() != plainOnly.Len() {
 		t.Fatal("the layered archive is not marked as one, or is another size")
 	}

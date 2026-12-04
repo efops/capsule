@@ -5,13 +5,17 @@ import (
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/hkdf"
+	"crypto/hmac"
 	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/sha3"
 	"crypto/sha512"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -60,7 +64,11 @@ const (
 	slhParams  = slhdsa.SHA2_256f
 	slhPubSize = 64
 	slhSigSize = 49856
-	sharedSize = 32 // a level 7 host's shared secret
+	sharedSize = 32 // a level 7 host's shared secret, on a host made before 0.15.0
+	// A host of level 7 or 9 made by 0.15.0 or later has a secret of 512
+	// bits, and everything on the way from it to a capsule's content key is
+	// as wide: the secret it shares, the key that wraps, the wrap itself.
+	wideSize = 64
 )
 
 // signLevel tells a signing key's level from its length, or 0 if it is not one.
@@ -214,7 +222,7 @@ func decodeSeed(text string) ([]byte, int, bool) {
 		text, level = rest, level9
 	}
 	seed, err := b64.DecodeString(text)
-	if err != nil || len(seed) != 32 {
+	if err != nil || (len(seed) != 32 && !(len(seed) == wideSize && level >= level7)) {
 		return nil, 0, false
 	}
 	return seed, level, true
@@ -227,7 +235,7 @@ func loadSigner(path string) (*signer, error) {
 		return nil, err
 	}
 	seed, level, ok := decodeSeed(string(raw))
-	if !ok || level == level9 { // 9 is a level hosts have; a signing key is of level 7 at most
+	if !ok || level == level9 || len(seed) != 32 { // 9 is a level hosts have; a signing key is of level 7 at most
 		return nil, fmt.Errorf("%s: not a capsule private key", path)
 	}
 	return newSignerAt(seed, level), nil
@@ -375,6 +383,13 @@ func (h *hostKEM) sharedNamed(name string) []byte {
 	label := h.tag + "shared-v1"
 	if name != "" {
 		label += "\x00" + name
+	}
+	if len(h.seed) == wideSize {
+		key, err := hkdf.Key(sha512.New, h.seed, nil, label, wideSize)
+		if err != nil {
+			panic(err) // only for an impossible output length
+		}
+		return key
 	}
 	return derive(h.seed, label, sharedSize)
 }
@@ -572,8 +587,19 @@ type recipient struct {
 func wrapSecret(level int, classical, postQuantum, codeBased, shared []byte, sharedName string, ephemeral, kemCiphertext, hostPub []byte) ([]byte, error) {
 	secret := append(append([]byte{}, postQuantum...), classical...)
 	salt := append(append(append([]byte{}, ephemeral...), kemCiphertext...), hostPub...)
-	if level >= level7 && len(shared) != sharedSize {
+	if level >= level7 && len(shared) != sharedSize && len(shared) != wideSize {
 		return nil, fmt.Errorf("a level %d key wrap needs the shared secret", level)
+	}
+	if level == level9 && len(codeBased) != mceliece6688128.SharedKeySize {
+		return nil, errors.New("a level 9 key wrap needs the Classic McEliece exchange")
+	}
+	if len(shared) == wideSize {
+		// A wide host: the wrapping key has 512 bits, as the secret has.
+		label := "capsule-wrap-v6"
+		if level == level9 {
+			secret, label = append(secret, codeBased...), "capsule-wrap-v7"
+		}
+		return hkdf.Key(sha512.New, append(secret, shared...), append(salt, sharedName...), label, wideSize)
 	}
 	switch level {
 	case level3:
@@ -582,12 +608,48 @@ func wrapSecret(level int, classical, postQuantum, codeBased, shared []byte, sha
 		// The name is part of what is bound; an unnamed secret leaves the salt as 0.9.0 had it.
 		return hkdf.Key(sha512.New, append(secret, shared...), append(salt, sharedName...), "capsule-wrap-v4", 32)
 	case level9:
-		if len(codeBased) != mceliece6688128.SharedKeySize {
-			return nil, errors.New("a level 9 key wrap needs the Classic McEliece exchange")
-		}
 		return hkdf.Key(sha512.New, append(append(secret, codeBased...), shared...), append(salt, sharedName...), "capsule-wrap-v5", 32)
 	}
 	return hkdf.Key(sha512.New, secret, salt, "capsule-wrap-v3", 32)
+}
+
+// wideWrap wraps a part under a key of 512 bits that is used this once.
+// AES has no key that long, so the part is covered with bytes drawn out of
+// the key by SHAKE-256 and the result is signed with HMAC-SHA-512: two
+// standards whose strength is not capped at 256 bits. A search for the key
+// takes 2^512 tries, and about 2^256 steps of Grover's algorithm.
+func wideWrap(key, part []byte) []byte {
+	cover, mac := wideWrapKeys(key, len(part))
+	out := make([]byte, len(part), len(part)+sha512.Size)
+	subtle.XORBytes(out, part, cover)
+	mac.Write(out)
+	return mac.Sum(out)
+}
+
+func wideUnwrap(key, wrapped []byte) ([]byte, error) {
+	if len(wrapped) < sha512.Size {
+		return nil, errors.New("capsule.seal is malformed")
+	}
+	body, tag := wrapped[:len(wrapped)-sha512.Size], wrapped[len(wrapped)-sha512.Size:]
+	cover, mac := wideWrapKeys(key, len(body))
+	mac.Write(body)
+	if !hmac.Equal(mac.Sum(nil), tag) {
+		return nil, errors.New("the key wrap does not open")
+	}
+	part := make([]byte, len(body))
+	subtle.XORBytes(part, body, cover)
+	return part, nil
+}
+
+func wideWrapKeys(key []byte, n int) (cover []byte, mac hash.Hash) {
+	xof := sha3.NewSHAKE256()
+	xof.Write([]byte("capsule-wide-wrap-v1\x00"))
+	xof.Write(key)
+	macKey := make([]byte, wideSize)
+	xof.Read(macKey)
+	cover = make([]byte, n)
+	xof.Read(cover)
+	return cover, hmac.New(sha512.New, macKey)
 }
 
 // sharedSecret is what `capsule host -secret` writes on a host of level 7 or
@@ -616,7 +678,7 @@ func readSharedSecret(path string) (string, heldSecret, error) {
 	if err := json.Unmarshal(raw, &f); err == nil {
 		secret, decodeErr = b64.DecodeString(f.Secret)
 	}
-	if decodeErr != nil || len(secret) != sharedSize || !isID(f.Host) || (f.Name != "" && !nameRE.MatchString(f.Name)) {
+	if decodeErr != nil || (len(secret) != sharedSize && len(secret) != wideSize) || !isID(f.Host) || (f.Name != "" && !nameRE.MatchString(f.Name)) {
 		return "", heldSecret{}, fmt.Errorf("%s: not a secret from `capsule host -secret`", filepath.Base(path))
 	}
 	return f.Host, heldSecret{f.Name, secret}, nil
@@ -732,12 +794,17 @@ func wrapKey(part, hostPub []byte) (recipient, error) {
 	if err != nil {
 		return r, err
 	}
-	aead, err := newGCM(key)
-	if err != nil {
-		return r, err
+	var wrapped []byte
+	if len(key) == wideSize {
+		wrapped = wideWrap(key, part)
+	} else {
+		aead, err := newGCM(key)
+		if err != nil {
+			return r, err
+		}
+		// The wrapping key is used exactly once, so a fixed nonce is safe.
+		wrapped = aead.Seal(nil, make([]byte, aead.NonceSize()), part, nil)
 	}
-	// The wrapping key is used exactly once, so a fixed nonce is safe.
-	wrapped := aead.Seal(nil, make([]byte, aead.NonceSize()), part, nil)
 	r = recipient{
 		Host:      hostKeyID(hostPub),
 		Ephemeral: b64.EncodeToString(eph.PublicKey().Bytes()),
@@ -799,6 +866,9 @@ func unwrapKey(r recipient, host *hostKEM) ([]byte, error) {
 	key, err := wrapSecret(level, classical, postQuantum, codeBased, shared, r.Shared, ephRaw, ciphertext, host.public())
 	if err != nil {
 		return nil, err
+	}
+	if len(key) == wideSize {
+		return wideUnwrap(key, wrapped)
 	}
 	aead, err := newGCM(key)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/json"
 	"fmt"
 	"legacychain/capsule/internal/mceliece/mceliece6688128"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -2051,5 +2053,103 @@ func TestLatencyDevices(t *testing.T) {
 		if _, err := parseManifest([]byte(fmt.Sprintf(base, bad))); err == nil {
 			t.Errorf("accepted device %s", bad)
 		}
+	}
+}
+
+// A host of level 7 or 9 made from 0.15.0 on has a secret of 512 bits, and
+// nothing between it and a capsule's content key is narrower.
+func TestWideHosts(t *testing.T) {
+	conf := t.TempDir()
+	t.Setenv("CAPSULE_CONFIG", conf)
+	for _, level := range []int{level7, level9} {
+		t.Setenv("CAPSULE_LEVEL", strconv.Itoa(level))
+		os.Remove(filepath.Join(conf, "host.key"))
+		host, err := hostBoxKey()
+		must(t, err)
+		raw, _ := os.ReadFile(filepath.Join(conf, "host.key"))
+		secret, got, ok := decodeSeed(string(raw))
+		if !ok || got != level || len(secret) != wideSize || len(host.seed) != wideSize || len(host.shared) != wideSize || host.level() != level {
+			t.Fatalf("a new level %d host does not have a 512-bit secret", level)
+		}
+		if again, err := hostBoxKey(); err != nil || again.id() != host.id() || !bytes.Equal(again.shared, host.shared) {
+			t.Fatal("the host is another host the second time")
+		}
+		if sign, err := hostSigner(); err != nil || sign.id() == "" {
+			t.Fatalf("a wide host has no signing key: %v", err)
+		}
+		given[host.id()] = heldSecret{secret: host.shared}
+		for _, size := range []int{32, 64} {
+			part := bytes.Repeat([]byte{byte(size)}, size)
+			r, err := wrapKey(part, host.public())
+			must(t, err)
+			wrapped, _ := b64.DecodeString(r.Key)
+			if len(wrapped) != size+sha512.Size || bytes.Contains(wrapped, part[:16]) {
+				t.Fatalf("a part of %d bytes is not wrapped the wide way", size)
+			}
+			back, err := unwrapKey(r, host)
+			if err != nil || !bytes.Equal(back, part) {
+				t.Fatalf("a wide wrap does not open: %v", err)
+			}
+			for at := 0; at < len(wrapped); at += 5 { // a bit changed, anywhere in it
+				changed := append([]byte{}, wrapped...)
+				changed[at] ^= 0x20
+				bad := r
+				bad.Key = b64.EncodeToString(changed)
+				if _, err := unwrapKey(bad, host); err == nil {
+					t.Fatalf("a wrap changed at byte %d opened", at)
+				}
+			}
+			// Wrapped twice, nothing is the same: each wrap has a key of its own.
+			second, err := wrapKey(part, host.public())
+			must(t, err)
+			if other, _ := b64.DecodeString(second.Key); bytes.Equal(other[:16], wrapped[:16]) {
+				t.Fatal("two wraps of one part begin alike")
+			}
+		}
+		// A sealer with half the secret, or another one, wraps something the host cannot open.
+		part := bytes.Repeat([]byte{1}, 64)
+		for _, wrong := range [][]byte{host.shared[:32], bytes.Repeat([]byte{2}, 64)} {
+			given[host.id()] = heldSecret{secret: wrong}
+			r, err := wrapKey(part, host.public())
+			must(t, err)
+			if _, err := unwrapKey(r, host); err == nil {
+				t.Fatal("a wrap made with another shared secret opened")
+			}
+		}
+		// A secret under a name is as wide, and its own.
+		named := host.sharedNamed("ops")
+		if len(named) != wideSize || bytes.Equal(named, host.shared) {
+			t.Fatal("a named secret of a wide host is not a 512-bit secret of its own")
+		}
+		given[host.id()] = heldSecret{name: "ops", secret: named}
+		r, err := wrapKey(part, host.public())
+		must(t, err)
+		if back, err := unwrapKey(r, host); err != nil || !bytes.Equal(back, part) {
+			t.Fatalf("a wrap under a named wide secret does not open: %v", err)
+		}
+		delete(given, host.id())
+		delete(givenMcEliece, host.id())
+	}
+	// A host made before 0.15.0 is what it was: a 256-bit secret, wrapped with AES-256-GCM.
+	old, err := newHostKEM(bytes.Repeat([]byte{5}, 32), level7)
+	must(t, err)
+	given[old.id()] = heldSecret{secret: old.shared}
+	defer delete(given, old.id())
+	r, err := wrapKey(bytes.Repeat([]byte{1}, 32), old.public())
+	must(t, err)
+	if wrapped, _ := b64.DecodeString(r.Key); len(old.shared) != sharedSize || len(wrapped) != 32+16 {
+		t.Fatal("a host with a 256-bit secret is no longer wrapped for as before")
+	}
+	if _, err := unwrapKey(r, old); err != nil {
+		t.Fatal(err)
+	}
+	// Only hosts of level 7 and 9 have wide secrets, and no signing key has.
+	if _, _, ok := decodeSeed("5:" + b64.EncodeToString(make([]byte, 64))); ok {
+		t.Fatal("a level 5 secret of 64 bytes was accepted")
+	}
+	key := filepath.Join(conf, "wide.key")
+	must(t, os.WriteFile(key, []byte("7:"+b64.EncodeToString(make([]byte, 64))), 0o600))
+	if _, err := loadSigner(key); err == nil {
+		t.Fatal("a signing key of 64 bytes was accepted")
 	}
 }

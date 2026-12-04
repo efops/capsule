@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -73,10 +74,20 @@ func hostDerive(label string) ([]byte, error) {
 	if !ok {
 		return nil, errors.New(path + " is not a host secret")
 	}
+	if len(secret) == wideSize && label == hostBoxLabel {
+		// A wide host: what its decryption key and the secrets it shares
+		// are made from keeps all 512 bits. Its other keys (signing, the
+		// mesh) are of kinds that have no use for more than 256.
+		mac := hmac.New(sha512.New, secret)
+		mac.Write([]byte(label))
+		return mac.Sum(nil), nil
+	}
 	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(label))
 	return mac.Sum(nil), nil
 }
+
+const hostBoxLabel = "capsule-host-box-v2"
 
 // hostLevel is the level of this host's keys: 5 for a host whose secret was
 // made by 0.8.0 or later, 3 for an older one. It is written with the secret,
@@ -109,6 +120,9 @@ func createHostSecret(path string) ([]byte, error) {
 		return nil, err
 	}
 	secret := make([]byte, 32)
+	if level >= level7 {
+		secret = make([]byte, wideSize)
+	}
 	if _, err := rand.Read(secret); err != nil {
 		return nil, err
 	}
@@ -159,7 +173,7 @@ func syncDir(dir string) {
 
 // hostBoxKey decrypts capsules addressed to this host. The id of its public half is the host's id.
 func hostBoxKey() (*hostKEM, error) {
-	seed, err := hostDerive("capsule-host-box-v2")
+	seed, err := hostDerive(hostBoxLabel)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +248,11 @@ func cmdHost(args []string) error {
 		fmt.Println(string(out))
 		return nil
 	}
-	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), levelName(box.level()))
+	level := levelName(box.level())
+	if len(box.seed) == wideSize {
+		level += "; its secret and what it shares have 512 bits"
+	}
+	fmt.Printf("id    %s\nsign  %s\nlevel %s\n", box.id(), sign.id(), level)
 	return nil
 }
 

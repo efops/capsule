@@ -140,12 +140,7 @@ func cmdRun(args []string) error {
 		if outer, err := hostRequires("outer"); err != nil {
 			return refuse(err)
 		} else if outer {
-			mark := make([]byte, len(encMagicOuter))
-			if f, err := os.Open(filepath.Join(dir, "rootfs.enc")); err == nil {
-				io.ReadFull(f, mark)
-				f.Close()
-			}
-			if string(mark) != encMagicOuter {
+			if !underOwnCipher(archiveMark(filepath.Join(dir, "rootfs.enc"))) {
 				return refuse(errors.New("this host requires capsule's own cipher over an encrypted capsule, and this one was sealed without -outer"))
 			}
 		}

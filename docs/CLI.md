@@ -119,7 +119,7 @@ Hashes the root filesystem and the manifest and signs them, writing
 |---|---|
 | `-key <file>` | The private key to sign with. Required |
 | `-host <file>` | A host file from `capsule host -export`. Needed once for each id in `policy.hosts`. Repeatable |
-| `-outer` | When the capsule is encrypted: lay capsule's own cipher over AES-256-GCM, under a key of its own. It can only add; see the README. Hosts older than 0.12.0 refuse such a capsule |
+| `-outer` | When the capsule is encrypted: lay capsule's own cipher over AES-256-GCM, under a key of its own. It can only add; see the README and [the specification](CIPHER.md). Since 0.15.0 this is version 2 of the cipher: the archive is 48 bytes longer (a nonce and a tag) and is marked `CAPSULE-ENC-3`. Hosts older than 0.15.0 refuse such a capsule; capsules sealed with `-outer` by 0.12.0 to 0.14.1 still open |
 | `-shared <file>` | For a host of level 7 or 9: the secret from `capsule host -secret` there. Repeatable. Not needed if the file is in `shared.d/` in your settings folder, or if you seal on that host itself |
 
 If the policy lists `hosts` or sets `timelock`, sealing also writes
@@ -458,6 +458,10 @@ A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
 three signatures, and whoever wraps a key for it, to seal a capsule, grant a
 volume or return an order's result, needs its shared secret: named with
 `-shared`, or kept as `<name>.secret` in `shared.d/` of their settings folder.
+A host of level 7 or 9 made by 0.15.0 or later has a secret of 512 bits and
+shares one of 512 bits, and a key wrapped for it is wrapped 512 bits wide;
+`capsule host` says so. Versions before 0.15.0 cannot seal for such a host.
+A host made earlier keeps the 256-bit secret it has.
 
 With `CAPSULE_LEVEL=9` the host is level 9: as level 7, and a key wrap for it
 also takes a Classic McEliece exchange. Its host file then carries that key

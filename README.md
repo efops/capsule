@@ -53,13 +53,14 @@ capsule invents no cipher for it: each part is a published standard.
 | Use | Level 7 adds | Why it is independent |
 |---|---|---|
 | Signatures | A third signature, SLH-DSA-SHA2-256f (FIPS 205). All three must verify | It needs only a hash function to hold: no lattices, no curves |
-| Wrapping a capsule's key for a host | A 256-bit secret the sealer and the host share, mixed into the wrapping key | No public-key scheme is involved at all |
+| Wrapping a capsule's key for a host | A secret the sealer and the host share, mixed into the wrapping key: 512 bits on a host made by 0.15.0 or later, 256 on an earlier one | No public-key scheme is involved at all |
 
 - `capsule keygen -level 7 dev` makes a level 7 signing key. Each of its signatures is about 50 KB (73 KB as written in a file) and takes under a tenth of a second to make.
 - A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made. It then signs its log, receipts and cards with three signatures, and refuses nothing it accepted before.
 - `capsule host -secret` on that host prints the secret it shares. Take it to whoever seals for the host by a way you trust (not beside the host file on a public channel: the host file is public, the secret is what the third wall is made of). They pass it with `capsule seal -shared <file>` or keep it in `shared.d/` in their settings folder. A host seals for itself with no file.
 - Sealing for a level 7 host without its secret is refused. A wrap made with another secret does not open, even with both of the host's private keys.
 - One secret per host, for all who seal for it. Whoever holds it has that wall and still faces the other two.
+- **A host of level 7 or 9 made by 0.15.0 or later is 512 bits wide all the way.** Its own secret has 512 bits, so has the secret it shares, so has the key that wraps a capsule's content key for it; and since AES has no key that long, the wrap itself is made with SHAKE-256 and HMAC-SHA-512. With `seal -outer` the content key has 512 bits too. On that path nothing can be searched for in fewer than 2^256 steps of Grover's algorithm: not the host's secret, not the shared secret, not the wrap, not the content key. `capsule host` says so on its `level` line. A host made earlier keeps its 256-bit secret and everything sealed for it goes on working; to have a wide one, make a new host.
 
 **Each sealer their own secret.** `capsule host -secret -for alice` prints a
 secret that is alice's alone. A seal says which name went into it, and the
@@ -113,19 +114,41 @@ exactly as before. If the cipher is weak, the capsule is as safe as it was
 without it. If it is not, an attacker who one day breaks AES still has a
 cipher of a quite different design in the way.
 
-The design is a neural network in whole numbers:
+The design is a neural network in whole numbers, and since 0.15.0 it is in
+its second version:
 
-- six fully connected layers of eight units, each unit a number modulo 2^64;
-- **the weights and biases are the key**: 432 numbers drawn out of 32 key bytes with SHAKE-256. Nothing is trained and there is no model file; another key is another network;
-- each layer multiplies by its weight matrix, adds its biases, and applies the activation `mix(v·(2v+1))`, where `v·(2v+1)` modulo 2^64 is a permutation (the quadratic of RC6) and `mix` brings the high bits down to the low ones;
-- the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data.
+- twelve fully connected layers of eight units, **alternating between two number systems**: one layer counts modulo 2^64, the next modulo the prime 2^64 - 59. A pattern that survives one kind of arithmetic is not a pattern in the other;
+- **the weights and biases are the key**: 892 numbers drawn out of a 64-byte key and a 16-byte nonce with SHAKE-256. Nothing is trained and there is no model file; another key is another network, and so is another archive under the same key;
+- each layer multiplies by its matrix (a lower and an upper triangle, which can always be undone), adds its biases, and bends every sum: with `mix(v·(2v+1))` modulo 2^64, with the cube modulo the prime. Each layer is a permutation;
+- the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data;
+- a tag of 32 bytes over the whole archive, made by the same network, says whether anything was changed. AES-GCM underneath says so too, and first.
+
+**The key has 512 bits.** Searching for it takes 2^512 tries, and about
+2^256 steps on a quantum computer running Grover's algorithm. For a host of
+level 7 or 9 made by 0.15.0 or later the same holds for the whole way the
+key travels: the host's secret, the secret it shares and the wrap are 512
+bits wide as well (see level 7 above). For a level 5 host, which has no
+shared secret, the wrap rests on ML-KEM-1024 alone, the strongest
+public-key encryption there is a standard for; nothing wider exists to put
+there.
+
+It has a [specification](docs/CIPHER.md) with test vectors, a
+[reference implementation](docs/cipher/reference.py) written from the
+specification alone, and a [challenge](docs/cipher/challenge/README.md):
+keystream under keys nobody has, of the whole cipher and of versions cut
+down to 1, 2, 3, 4 and 6 layers, for anyone who wants to try.
 
 Being whole-number arithmetic, it gives the same bytes on every machine.
-It runs at about 180 MB/s on one core. Its tests show that it behaves as a
-keystream must (balanced bits, a flipped key bit changes half the output, no
-repeats), that it is a layer and nothing more, and that it is the same on
-arm64 and amd64. They do not show that it is strong. Only people trying to
-break it could, and nobody has yet.
+Every block of its stream stands alone, so it runs on all processors at
+once: about 185 MB/s on an eight-core laptop and 110 on a four-core
+virtual server, where version 1 ran at 177 and 129 on one core. (One core
+gives 30 to 50 MB/s.) Its tests show that it behaves as a keystream must,
+that every layer loses nothing, that its statistics are already those of
+noise with 2 of its 12 layers, that it is a layer and nothing more, and that
+three implementations sharing no code agree. They do not show that it is
+strong. Only people trying to break it could, and nobody has yet.
+
+Capsules sealed with version 1 (0.12.0 to 0.14.1) go on opening.
 
 **A host can require it.** A line `outer` in the settings file `require`
 (`/etc/capsule/require`) makes a host refuse an encrypted capsule that was

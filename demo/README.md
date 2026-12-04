@@ -31,7 +31,8 @@ after sealing, and refused when sealed by a key the host does not trust.
 
 A capsule encrypted for one host, with capsule's own cipher laid over
 AES-256-GCM (`seal -outer`). The archive holds nothing readable; a copy with
-one byte changed is refused; the host it was sealed for runs it; a host with
+one byte changed is refused, and so is one changed only in the cipher's own
+tag at its end; the host it was sealed for runs it; a host with
 another secret does not.
 
 ![What demo/encrypted.sh prints](encrypted.svg)

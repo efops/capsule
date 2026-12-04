@@ -2,11 +2,13 @@
 # Key levels: keys and hosts made now are level 5 (ML-KEM-1024, ML-DSA-87);
 # those made before 0.8.0 are level 3 and go on working; level 7, when asked
 # for, adds a third signature and a shared secret. As root or without:
-#   sudo sh test/levels.sh /usr/local/bin/capsule [a capsule binary older than 0.8.0]
+#   sudo sh test/levels.sh /usr/local/bin/capsule [a capsule binary older than 0.8.0] [one of 0.11.0 to 0.14.1]
+# The third binary makes hosts of level 7 and 9 with a 256-bit secret, as all did before 0.15.0.
 # With the older binary, what it really made is carried over to the new one.
 set -eu
 CAPSULE=$(realpath "$1")
 OLD=${2:+$(realpath "$2")}
+NARROW=${3:+$(realpath "$3")}
 BUSYBOX=$(command -v busybox)
 W=$(mktemp -d)
 unset CAPSULE_LEVEL # this test says for itself which level it wants
@@ -101,6 +103,36 @@ capsule app kept seven
 on keeper "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev/null && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = kept ] && pass "a secret kept in shared.d is found without being named" || fail "a secret in shared.d was not used"
 capsule app own seven
 on seven "$CAPSULE" seal -key "$W/new.key" -host "$W/seven.host" "$W/app" >/dev/null && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = own ] && pass "a level 7 host seals for itself with no file to pass" || fail "a level 7 host could not seal for itself"
+
+# ---- 512 bits from the host's secret to the content key ----
+bytes() { sed -n 's/.*"secret": "\(.*\)".*/\1/p' "$1" | base64 -d | wc -c | tr -d ' '; }
+[ "$(sed 's/^7://' seven/conf/host.key | base64 -d | wc -c | tr -d ' ')" = 64 ] && [ "$(bytes seven.secret)" = 64 ] && on seven "$CAPSULE" host | grep -q '^level 7 .*512 bits' && pass "a level 7 host made now has a secret of 512 bits, shares one of 512 bits, and says so" || fail "a new level 7 host is not a wide one: $(on seven "$CAPSULE" host | tail -1), shares $(bytes seven.secret) bytes"
+capsule app wide seven
+"$CAPSULE" seal -key new.key -host seven.host -shared seven.secret -outer app >/dev/null
+wrap=$(sed -n 's/.*"key": "\(.*\)".*/\1/p' app/capsule.seal | head -1 | base64 -d | wc -c | tr -d ' ')
+[ "$wrap" = 128 ] && [ "$(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = wide ] && pass "sealed with -outer for it, the content key part is 64 bytes under a 512-bit wrap, and the capsule runs" || fail "a capsule sealed with -outer for a wide host: wrap of $wrap bytes, $(on seven "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)"
+if [ -n "$NARROW" ]; then
+  on narrow env CAPSULE_LEVEL=7 "$NARROW" host >/dev/null
+  id=$(hostid narrow "$NARROW")
+  [ "$(hostid narrow)" = "$id" ] && on narrow "$CAPSULE" host | grep '^level 7 ' | grep -vq '512 bits' && pass "a level 7 host made before 0.15.0 is the same host under this version, with the secret it had" || fail "a host made by the earlier version changed: $id became $(hostid narrow)"
+  on narrow "$CAPSULE" host -export > narrow.host; on narrow "$CAPSULE" host -secret > narrow.secret
+  [ "$(bytes narrow.secret)" = 32 ] || fail "an earlier host shares a secret of $(bytes narrow.secret) bytes"
+  capsule app carried narrow
+  "$CAPSULE" seal -key new.key -host narrow.host -shared narrow.secret app >/dev/null
+  [ "$(on narrow "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = carried ] || fail "a capsule sealed for an earlier level 7 host did not run: $(on narrow "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -2)"
+  earlier=$(on narrow "$NARROW" run -trust "$W/new.pub" app 2>&1 | tail -1)
+  case $earlier in
+  carried) pass "what this version seals for it, the earlier version and this one both open";;
+  *"operation not permitted"*) pass "what this version seals for it, this version opens (the earlier binary may not start capsules without root from where it lies on this system)";;
+  *) fail "the earlier version did not open what this one sealed for its host: $earlier";;
+  esac
+  capsule app back narrow
+  "$NARROW" seal -key new.key -host narrow.host -shared narrow.secret app >/dev/null
+  [ "$(on narrow "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -1)" = back ] && pass "and what the earlier version sealed for it still opens" || fail "a capsule sealed by the earlier version did not run: $(on narrow "$CAPSULE" run -trust "$W/new.pub" app 2>&1 | tail -2)"
+  capsule app ahead seven
+  out=$("$NARROW" seal -key new.key -host seven.host -shared seven.secret app 2>&1) && fail "a version that knows only 256-bit secrets sealed for a host with a 512-bit one"
+  pass "the earlier version does not seal for a host with a 512-bit secret: $(echo "$out" | tail -1 | cut -c1-70)"
+fi
 
 # ---- one sealer's own secret, and taking it back ----
 on seven "$CAPSULE" host -secret -for alice > alice.secret
