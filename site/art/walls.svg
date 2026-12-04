@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 476" role="img" aria-labelledby="wt wd">
+<svg id="still" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 476" role="img" aria-labelledby="wt wd">
 <title id="wt">The walls around an encrypted capsule's key</title>
 <desc id="wd">The key of an encrypted capsule is wrapped for a host behind up to four walls, each resting on something different: X25519 on elliptic curves, ML-KEM-1024 on lattices, a shared secret on no mathematics at all (from level 7), and Classic McEliece on error-correcting codes (level 9). An attacker has to bring down every one. A quantum computer breaks the first; if lattices fell as well, the last two would still hold and the key would stay wrapped.</desc>
 <style>
-svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #a8a29e; --rule: #e7e0d6; --seal: #c2410c; --seal-ink: #9a3412; --ok: #15803d; }
+svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #736b66; --rule: #e7e0d6; --seal: #c2410c; --seal-ink: #9a3412; --ok: #15803d; }
 @media (prefers-color-scheme: dark) {
-  svg { --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #7d756b; --rule: #2e2925; --seal: #fb923c; --seal-ink: #fdba74; --ok: #4ade80; }
+  svg { --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #968e83; --rule: #2e2925; --seal: #fb923c; --seal-ink: #fdba74; --ok: #4ade80; }
 }
 .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
 .sans { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
@@ -51,6 +51,8 @@ svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --fai
 @keyframes down2 { 0%, 52% { opacity: 0; } 56%, 100% { opacity: 1; } }
 @keyframes ring3 { 0%, 63% { opacity: 0; } 66%, 100% { opacity: 1; } }
 @keyframes end { 0%, 68% { opacity: 0; } 72%, 100% { opacity: 1; } }
+/* Asked for as walls.svg#still, it stands still. */
+svg:target * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 

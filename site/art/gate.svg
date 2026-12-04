@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" aria-labelledby="gt gd">
+<svg id="still" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" aria-labelledby="gt gd">
 <title id="gt">A capsule passes three checks before it runs</title>
 <desc id="gd">A capsule, which is a signed directory, moves through three checks: sealed, meaning nothing changed since it was signed; trusted, meaning it was signed by a key this host trusts; and allowed, meaning the conditions sealed inside it hold. Only then does it run in a kernel sandbox. A second capsule, in which one byte was changed, is stopped at the first check with the message: refusing to run, rootfs was changed after sealing.</desc>
 <style>
-svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #a8a29e; --rule: #e7e0d6; --seal: #c2410c; --seal-ink: #9a3412; --ok: #15803d; --ok-wash: #ecfdf3; }
+svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #736b66; --rule: #e7e0d6; --seal: #c2410c; --seal-ink: #9a3412; --ok: #15803d; --ok-wash: #ecfdf3; }
 @media (prefers-color-scheme: dark) {
-  svg { --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #7d756b; --rule: #2e2925; --seal: #fb923c; --seal-ink: #fdba74; --ok: #4ade80; --ok-wash: #11261a; }
+  svg { --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #968e83; --rule: #2e2925; --seal: #fb923c; --seal-ink: #fdba74; --ok: #4ade80; --ok-wash: #11261a; }
 }
 .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
 .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-style: italic; }
@@ -49,6 +49,8 @@ svg { --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --fai
 @keyframes no1 { 0%, 63% { opacity: 0; } 65%, 93% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @keyframes said { 0%, 65% { opacity: 0; } 67%, 93% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @keyframes beat { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.55); opacity: 0.5; } }
+/* Asked for as gate.svg#still, it stands still. */
+svg:target * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 
