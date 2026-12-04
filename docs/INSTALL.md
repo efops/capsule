@@ -9,6 +9,7 @@ installation, and how to upgrade or remove it. For what to do next, see
 ```sh
 # on a machine with Go 1.26
 make linux
+make cipher-linux      # optional, needs Rust: capsule's own cipher at twice the speed
 
 # on the Linux host
 sudo sh dist/install.sh bin/capsule-linux-amd64     # or bin/capsule-linux-arm64
@@ -122,6 +123,7 @@ What it does:
 | Step | Result |
 |---|---|
 | Installs the program | `/usr/local/bin/capsule` |
+| If `capsule-cipher` (or `capsule-cipher-linux-amd64`, by the name of the binary given) lies beside the binary, installs it too | `/usr/local/bin/capsule-cipher`. Optional: it is capsule's own cipher in Rust, about twice as fast as the Go code in capsule, which does the same work without it |
 | Creates the settings folders | `/etc/capsule/` with `trust.d`, `peers.d`, `grants.d`, `revoked.d`, `policy.d`, `recovery.d`, `apps` |
 | Creates the data folder | `/var/lib/capsule/` (readable by root only) |
 | Installs the service template | `/etc/systemd/system/capsule@.service` |

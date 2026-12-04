@@ -5,11 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"io"
 	"math/big"
 	"math/bits"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -764,3 +766,111 @@ func TestOuter2ManyProcessorsGiveTheSame(t *testing.T) {
 
 // From docs/cipher/reference.py: SHA-256 of the first megabyte under the test key, and the tag over it.
 var outer2Megabyte = [2]string{"973e3793c9199866e93e75fec5bb98bf766ea82bf69768c40162c8634ae2ecd6", "b46e99257f79404e2abede2dd01a3e060c5ea594ad7322c9c3332017f6cdc1fa"}
+
+// useCipherProgram makes this test run with the Rust program standing in
+// for the Go code, as it does when it lies beside the capsule binary. The
+// program is built by `make cipher`; without it the test is skipped.
+func useCipherProgram(t *testing.T) {
+	t.Helper()
+	path, err := filepath.Abs("cipher/target/release/capsule-cipher")
+	must(t, err)
+	if _, err := os.Stat(path); err != nil {
+		t.Skip("cipher/target/release/capsule-cipher is not built")
+	}
+	cipherHelperOnce.Do(func() {})
+	cipherHelperPath = path
+	t.Cleanup(func() { cipherHelperPath, cipherHelperWhy = "", errors.New("it is not beside the capsule binary") })
+}
+
+// The Rust program and the Go code are one cipher: what either seals the
+// other opens, byte for byte the same archive under the same nonce, and
+// either refuses what the other would.
+func TestOuter2TheProgramAndTheCodeAgree(t *testing.T) {
+	useCipherProgram(t)
+	root := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(root, "file"), bytes.Repeat([]byte("capsule "), 400_000), 0o644))
+	key := bytes.Repeat([]byte{9}, outer2Key)
+	seal := func(mode string) []byte {
+		t.Setenv("CAPSULE_CIPHER", mode)
+		f, err := os.Create(filepath.Join(t.TempDir(), "rootfs.enc")) // a file, as capsule writes to
+		must(t, err)
+		defer f.Close()
+		must(t, encryptTreeUnder(root, f, key, true))
+		raw, err := os.ReadFile(f.Name())
+		must(t, err)
+		return raw
+	}
+	open := func(mode string, data []byte) error {
+		t.Setenv("CAPSULE_CIPHER", mode)
+		dst := filepath.Join(t.TempDir(), "out")
+		if err := decryptTree(bytes.NewReader(data), key, dst); err != nil {
+			return err
+		}
+		if got, err := os.ReadFile(filepath.Join(dst, "file")); err != nil || len(got) != 3_200_000 {
+			t.Fatal("the file did not come back whole")
+		}
+		return nil
+	}
+	byProgram, byCode := seal("require"), seal("off")
+	if len(byProgram) != len(byCode) || !bytes.HasPrefix(byProgram, []byte(encMagicOuter2)) {
+		t.Fatalf("the program wrote %d bytes, the code %d", len(byProgram), len(byCode))
+	}
+	for _, mode := range []string{"require", "off", ""} {
+		must(t, open(mode, byProgram))
+		must(t, open(mode, byCode))
+	}
+	// Under the nonce the code drew, the program's layer is the code's, to the byte.
+	aesKey, outerKey := outer2Keys(key)
+	_ = aesKey
+	head := len(encMagicOuter2) + outer2Nonce
+	body, err := outer2Opened(byCode, outerKey, nil)
+	must(t, err)
+	t.Setenv("CAPSULE_CIPHER", "require")
+	var again bytes.Buffer
+	again.WriteString(encMagicOuter2)
+	w, err := newOuterLayerWriter(&again, outerKey, byCode[len(encMagicOuter2):head], encMagicOuter2)
+	must(t, err)
+	_, err = w.Write(body)
+	must(t, err)
+	must(t, w.Close())
+	if !bytes.Equal(again.Bytes(), byCode) {
+		t.Fatal("under one key and nonce the program and the code write different archives")
+	}
+	for _, mode := range []string{"require", "off"} {
+		for _, at := range []int{0, head - 1, head, len(byProgram) / 2, len(byProgram) - outer2Tag - 1, len(byProgram) - 1} {
+			changed := append([]byte{}, byProgram...)
+			changed[at] ^= 1
+			if open(mode, changed) == nil {
+				t.Fatalf("%q: a change at byte %d went unnoticed", mode, at)
+			}
+		}
+		if open(mode, byProgram[:len(byProgram)-1]) == nil || open(mode, append(append([]byte{}, byProgram...), 0)) == nil || open(mode, byProgram[:head+5]) == nil {
+			t.Fatalf("%q: a shorter or longer archive opened", mode)
+		}
+		// Only the tag changed, where AES never looks: each says which check failed.
+		changed := append([]byte{}, byProgram...)
+		changed[len(changed)-1] ^= 1
+		if err := open(mode, changed); err == nil || !strings.Contains(err.Error(), "tag of capsule's own cipher does not match") {
+			t.Fatalf("%q: a changed tag gave: %v", mode, err)
+		}
+	}
+	t.Setenv("CAPSULE_CIPHER", "sometimes")
+	if err := decryptTree(bytes.NewReader(byCode), key, filepath.Join(t.TempDir(), "out")); err == nil {
+		t.Fatal("a mistyped CAPSULE_CIPHER was accepted")
+	}
+}
+
+// Without the program beside it, capsule does the work itself; asked to
+// require the program, it says that there is none.
+func TestOuter2WithoutTheProgram(t *testing.T) {
+	root := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(root, "file"), []byte("capsule"), 0o644))
+	var out bytes.Buffer
+	t.Setenv("CAPSULE_CIPHER", "")
+	must(t, encryptTreeUnder(root, &out, bytes.Repeat([]byte{9}, outer2Key), true))
+	t.Setenv("CAPSULE_CIPHER", "require")
+	err := encryptTreeUnder(root, &out, bytes.Repeat([]byte{9}, outer2Key), true)
+	if err == nil || !strings.Contains(err.Error(), "CAPSULE_CIPHER=require") {
+		t.Fatalf("required and missing, the program gave: %v", err)
+	}
+}

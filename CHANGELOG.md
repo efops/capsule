@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.16.0
+
+capsule's own cipher in Rust (#49), about twice as fast, used when it is installed.
+
+### Added
+
+- **A second implementation of the cipher, in Rust**: the crate [`cipher/`](cipher/), with no dependencies at all (SHAKE-256 for the key schedule is in it too), written without branches or table lookups on secret values, and wiping what it made from a key when it is done with it. It was written from the specification and gave the specification's bytes on its first run.
+- **`capsule-cipher`**, the program built from it. When it lies beside the capsule binary, capsule hands the cipher to it for `seal -outer`, for opening such a capsule, and for a tissue's snapshots; when it does not, capsule does the same work in Go, as before. The archives are the same byte for byte, and what either sealed the other opens.
+- **It is about twice as fast.** Keystream on a four-core x86-64 server: 259 MB/s against 117 for the Go code on the same four cores (66 against 30 on one). On an eight-core arm64 laptop: 434 against 190 (71 against 40). Sealing a 600 MB capsule on that server takes 2.6 s without `-outer`, 10.7 s with it in Go, and 6.3 s with it in Rust.
+- **capsule only trusts a program it has reason to.** It looks beside its own binary and nowhere else: not in `PATH`, not where a variable points. The file must be writable by its owner only and belong to root or to the owner of the capsule binary, and before it is given a key it has to pass its own check against the specification's test vectors. The key reaches it through a pipe, never as an argument.
+- **`CAPSULE_CIPHER`**: `off` keeps to the Go code, `require` refuses to go on without the program and says why it cannot be used. Anything else is an error.
+- `make cipher` and `make cipher-linux` build it; `dist/install.sh` installs it when it lies beside the binary it is given; the release archives carry it.
+
+### Changed
+
+- The specification, the README and the demo page now name four implementations that agree on every byte: Go, Rust, Python and JavaScript.
+
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `capsule-cipher` installed beside capsule, so that everything that seals or opens under the outer cipher went through the Rust program. On Alpine 3.23, as root: the suites that do not need systemd.
+
+Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+The cipher suite ran both ways on every one of them: sealed by the program and opened by the Go code, sealed by the Go code and opened by the program, with the program missing, and with a program that others can write.
+
+Unit tests on macOS (arm64): `go test`, with the program built, and `cargo test`. The program's own check against the specification on Ubuntu 24.04 (x86-64), built as a static binary on macOS.
+
+The connection to the test host dropped twice while files were being copied. The binaries and scripts on the machines concerned were compared with those built, by SHA-256, before their results were taken.
+
+### Known issues and limits
+
+- **The cipher is still unreviewed**, in either language. It remains a layer over AES-256-GCM. A second implementation shows that the specification can be followed and that the first one follows it; it says nothing about the cipher's strength.
+- **Twice, not four times.** The cipher multiplies 64-bit numbers into 128-bit products, which no common vector instruction set does, so neither implementation is vectorised. The gain is what a better compiler makes of the same arithmetic.
+- **Sealing with `-outer` is still slower than without**: 6.3 s against 2.6 s for 600 MB on four cores.
+- **Constant time is by construction, not by proof**, in Rust as in Go: neither has been checked at the level of machine code.
+- **Building `capsule-cipher` needs Rust**; capsule itself still needs only Go, and works without it.
+- The limits of 0.15.0 stand.
+
 ## 0.15.0
 
 Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a nonce, a tag, a specification and a challenge. It is still only a layer over AES-256-GCM.

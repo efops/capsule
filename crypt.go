@@ -125,7 +125,7 @@ func encryptTree(root string, out io.Writer, key []byte) error {
 // key may be of any length; 64 bytes give the outer cipher all its key takes.
 func encryptTreeUnder(root string, out io.Writer, key []byte, outer bool) error {
 	magic := encMagic
-	var layer *outer2Writer
+	var layer outerLayerWriter
 	if outer {
 		var outerKey []byte
 		key, outerKey = outer2Keys(key)
@@ -137,9 +137,10 @@ func encryptTreeUnder(root string, out io.Writer, key []byte, outer bool) error 
 			return err
 		}
 		var err error
-		if layer, err = newOuter2Writer(out, outerKey, nonce, encMagicOuter2); err != nil {
+		if layer, err = newOuterLayerWriter(out, outerKey, nonce, encMagicOuter2); err != nil {
 			return err
 		}
+		defer layer.abort()    // does nothing once it has been closed
 		out, magic = layer, "" // the mark is already written, in the clear
 	}
 	aead, err := newGCM(key)
@@ -194,7 +195,7 @@ func decryptTree(in io.Reader, key []byte, dst string) error {
 	}
 	// The outer cipher comes off first. What is under it is the stream as
 	// it always was, under its own key, and is checked as always.
-	var layer *outer2Reader
+	var layer outerLayerReader
 	switch string(magic) {
 	case encMagic:
 	case encMagicOuter:
@@ -205,9 +206,10 @@ func decryptTree(in io.Reader, key []byte, dst string) error {
 		var outerKey []byte
 		key, outerKey = outer2Keys(key)
 		var err error
-		if layer, err = newOuter2Reader(in, outerKey, encMagicOuter2); err != nil {
+		if layer, err = newOuterLayerReader(in, outerKey, encMagicOuter2); err != nil {
 			return err
 		}
+		defer layer.abort() // does nothing once finish has been called
 		in = layer
 	default:
 		return errors.New("rootfs.enc is not an encrypted rootfs")

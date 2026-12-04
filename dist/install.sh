@@ -10,6 +10,14 @@ set -eu
 HERE=$(dirname "$(realpath "$0")")
 
 [ "$(realpath "$1")" = /usr/local/bin/capsule ] || install -D -m 755 "$1" /usr/local/bin/capsule
+# capsule-cipher, capsule's own cipher in Rust, is optional: capsule uses it
+# when it lies beside it and does the same work itself when it does not. It
+# is taken from beside the binary given: capsule-cipher next to capsule, or
+# capsule-cipher-linux-amd64 next to capsule-linux-amd64.
+CIPHER="$(dirname "$(realpath "$1")")/$(basename "$1" | sed 's/^capsule/capsule-cipher/')"
+if [ -f "$CIPHER" ] && [ "$CIPHER" != /usr/local/bin/capsule-cipher ]; then
+  install -o root -g root -m 755 "$CIPHER" /usr/local/bin/capsule-cipher
+fi
 # On the RHEL family and openSUSE, sudo does not look in /usr/local/bin, so
 # `sudo capsule` would not be found. A link where sudo does look fixes that.
 if grep -rhs '^[^#]*secure_path' /etc/sudoers /etc/sudoers.d 2>/dev/null | grep -q . &&

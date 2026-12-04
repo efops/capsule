@@ -12,7 +12,8 @@ not use it anywhere else. If you find a weakness, of any size, please open
 an issue: that is what this document is for. There is a
 [challenge](cipher/challenge/README.md) to start from.
 
-- Implementation: [`outer2.go`](../outer2.go)
+- Implementation in Go, part of capsule: [`outer2.go`](../outer2.go)
+- Implementation in Rust, a crate with no dependencies: [`cipher/`](../cipher/)
 - Reference implementation, written from this page: [`cipher/reference.py`](cipher/reference.py)
 - Tests and measurements: [`outer2_test.go`](../outer2_test.go)
 - Version 1, still opened and no longer written: [`outer.go`](../outer.go)
@@ -200,7 +201,8 @@ For each: the first 32 bytes of the keystream, the SHA-256 of its first
     sha256 9aa10661a39052443d31fde7059f3e5daae7ba334691d3954ecccaa986f7129a
     tag    8f8a7ae2e355517536b4fe548de31eb692b2f47ac195a23c63025db193749f5d
 
-`python3 docs/cipher/reference.py` checks all three. The Go implementation,
+`python3 docs/cipher/reference.py` checks all three, and so does
+`capsule-cipher selftest`. The Go implementation, the Rust implementation,
 the Python reference and the JavaScript on the
 [demo page](https://efops.github.io/capsule/demo/#cipher) share no code and
 give the same bytes.
@@ -275,12 +277,21 @@ nothing about attacks that solve for the weights.
 branches on secret values, and multiplies with the processor's own
 instruction. It has not been checked at the level of machine code.
 
-**Speed.** One core gives 30 to 50 MB/s. A block of the keystream depends
-on its number alone, and the tag's hash over a stretch can be worked out
-apart and joined on, so the implementation shares long stretches out among
-all processors: about 185 MB/s on an eight-core laptop and 110 on a
-four-core virtual server, close to what version 1 gave on one core. The bytes are the same however many processors
-there are, and a test holds the implementation to that.
+**Speed.** A block of the keystream depends on its number alone, and the
+tag's hash over a stretch can be worked out apart and joined on, so both
+implementations share long stretches out among all processors. The bytes
+are the same however many processors there are, and tests hold both to
+that.
+
+| Keystream | Go, one core | Go, all cores | Rust, one core | Rust, all cores |
+|---|---|---|---|---|
+| Eight-core laptop (arm64) | 40 MB/s | 190 MB/s | 71 MB/s | 434 MB/s |
+| Four-core virtual server (x86-64) | 30 MB/s | 117 MB/s | 66 MB/s | 259 MB/s |
+
+The arithmetic is 64-bit multiplication with 128-bit products, which no
+common vector instruction set offers, so neither implementation is
+vectorised; the Rust one is faster because its compiler makes more of the
+same scalar code.
 
 ## 10. Changes from version 1
 

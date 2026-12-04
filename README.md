@@ -140,12 +140,29 @@ down to 1, 2, 3, 4 and 6 layers, for anyone who wants to try.
 
 Being whole-number arithmetic, it gives the same bytes on every machine.
 Every block of its stream stands alone, so it runs on all processors at
-once: about 185 MB/s on an eight-core laptop and 110 on a four-core
-virtual server, where version 1 ran at 177 and 129 on one core. (One core
-gives 30 to 50 MB/s.) Its tests show that it behaves as a keystream must,
+once.
+
+**It is implemented twice, in Go and in Rust.** The Go code is part of
+capsule. The Rust code is a crate with no dependencies, [`cipher/`](cipher/),
+built as a small program, `capsule-cipher`. When that program lies beside
+the capsule binary (the installer puts it there), capsule hands the cipher
+to it; when it does not, capsule does the same work itself and gives the
+same bytes. `CAPSULE_CIPHER=off` keeps to Go, `CAPSULE_CIPHER=require`
+refuses to go on without the program.
+
+| Keystream | Go, one core | Go, all cores | Rust, one core | Rust, all cores |
+|---|---|---|---|---|
+| Eight-core laptop (arm64) | 40 MB/s | 190 MB/s | 71 MB/s | 434 MB/s |
+| Four-core virtual server (x86-64) | 30 MB/s | 117 MB/s | 66 MB/s | 259 MB/s |
+
+Sealing a 600 MB capsule on that server takes 2.6 s without `-outer`,
+10.7 s with it in Go and 6.3 s with it in Rust. Version 1 of the cipher ran
+at 177 and 129 MB/s on one core.
+
+Its tests show that it behaves as a keystream must,
 that every layer loses nothing, that its statistics are already those of
 noise with 2 of its 12 layers, that it is a layer and nothing more, and that
-three implementations sharing no code agree. They do not show that it is
+four implementations sharing no code agree (Go, Rust, Python, and the JavaScript of the demo page). They do not show that it is
 strong. Only people trying to break it could, and nobody has yet.
 
 Capsules sealed with version 1 (0.12.0 to 0.14.1) go on opening.

@@ -1,0 +1,23 @@
+[package]
+name = "capsule-cipher"
+version = "0.16.0"
+edition = "2021"
+rust-version = "1.74"
+description = "capsule's own cipher, version 2: an unreviewed keystream generator with a tag. A layer over a standard cipher, never a replacement for one."
+license-file = "../LICENSE"
+repository = "https://github.com/efops/capsule"
+readme = "README.md"
+publish = false
+
+# No dependencies, on purpose: everything the cipher needs, SHAKE-256
+# included, is in this crate, to be read in one sitting.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.test]
+opt-level = 2
