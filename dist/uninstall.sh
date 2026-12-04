@@ -15,7 +15,7 @@ rm -f /etc/init.d/capsule
 if [ "$(readlink /usr/bin/capsule 2>/dev/null)" = /usr/local/bin/capsule ]; then rm -f /usr/bin/capsule; fi
 rm -f /etc/systemd/system/user@.service.d/10-capsule.conf /etc/systemd/system/user@.service.d/90-capsule.conf
 rmdir /etc/systemd/system/user@.service.d 2>/dev/null || true
-rm -f /usr/local/bin/capsule /etc/systemd/system/capsule@.service /etc/systemd/system/capsule-orders.service \
+rm -f /usr/local/bin/capsule /usr/local/bin/capsule-cipher /etc/systemd/system/capsule@.service /etc/systemd/system/capsule-orders.service \
   /etc/systemd/system/capsule-orders.timer /etc/systemd/system/capsule-helper.socket /etc/systemd/system/capsule-helper@.service \
   /etc/systemd/user/capsule-orders.service /etc/systemd/user/capsule-orders.timer
 systemctl daemon-reload 2>/dev/null || true

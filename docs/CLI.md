@@ -716,6 +716,7 @@ no ledger or no tissue.
 | `CAPSULE_DATA` | Use this folder for data instead of `/var/lib/capsule` (or `~/.local/share/capsule`) |
 | `CAPSULE_RUN` | Use this folder for run state instead of `/run/capsule` |
 | `CAPSULE_DRAND` | Comma-separated drand endpoints for `timelock` and ticks, instead of the public ones |
+| `CAPSULE_CIPHER` | Who works capsule's own cipher (`seal -outer`). Not set: the Rust program `capsule-cipher` if it lies beside the capsule binary, is writable by its owner only and passes its own check; otherwise capsule's Go code. `off`: always the Go code. `require`: the program, or an error saying why it cannot be used. Both give the same bytes |
 | `CAPSULE_LEVEL` | `5` (default), `7` or `9`: the level of a host whose secret is made while it is set, and of keys `keygen` makes (at `9`, level 7 keys). It changes nothing that exists |
 | `CAPSULE_PSK_TICKS` | How many ticks a tunnel's post-quantum secret lasts before it is replaced. Default 1200 (an hour) |
 | `CAPSULE_HELPER` | The helper's socket, instead of `/run/capsule-helper.sock`; `off` runs without it |

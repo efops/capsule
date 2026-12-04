@@ -104,6 +104,31 @@ echo outr > "$CAPSULE_CONFIG/require"
 "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q "not something a host can require" && pass "a requirement the host mistyped is an error, not ignored" || fail "a mistyped requirement was accepted: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
 rm "$CAPSULE_CONFIG/require"
 
+# ---- the cipher in Rust, when it lies beside capsule ----
+PROGRAM="$(dirname "$CAPSULE")/capsule-cipher"
+if [ -x "$PROGRAM" ]; then
+  "$PROGRAM" selftest >/dev/null || fail "capsule-cipher does not pass its own check: $("$PROGRAM" selftest 2>&1)"
+  capsule by-program; CAPSULE_CIPHER=require "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null || fail "sealing with the program required failed"
+  [ "$(CAPSULE_CIPHER=off "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -1)" = by-program ] && pass "what the Rust program sealed, the Go code opens" || fail "the Go code did not open what the program sealed: $(CAPSULE_CIPHER=off "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+  capsule by-code; CAPSULE_CIPHER=off "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+  [ "$(CAPSULE_CIPHER=require "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -1)" = by-code ] && pass "what the Go code sealed, the Rust program opens" || fail "the program did not open what the Go code sealed: $(CAPSULE_CIPHER=require "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+  capsule mistyped
+  CAPSULE_CIPHER=sometimes "$CAPSULE" seal -key dev.key -host self.host -outer app 2>&1 | grep -q "off, require, or not set" && pass "a mistyped CAPSULE_CIPHER is an error, not ignored" || fail "a mistyped CAPSULE_CIPHER was accepted"
+  # capsule looks for the program beside itself only, and only trusts one nobody else can write.
+  mkdir alone beside; cp "$CAPSULE" alone/capsule; cp "$CAPSULE" beside/capsule; cp "$PROGRAM" beside/capsule-cipher
+  capsule nowhere
+  out=$(CAPSULE_CIPHER=require alone/capsule seal -key dev.key -host self.host -outer app 2>&1) && fail "the program was required, is not beside capsule, and the seal went ahead"
+  echo "$out" | grep -q "not beside the capsule binary" || fail "the refusal does not say that the program is missing: $out"
+  alone/capsule seal -key dev.key -host self.host -outer app >/dev/null && [ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-3 ] && pass "without the program beside it capsule does the work itself; required, it says there is none" || fail "capsule without the program beside it did not seal"
+  CAPSULE_CIPHER=require beside/capsule seal -key dev.key -host self.host -outer app >/dev/null || fail "a program beside a copy of capsule was not used: $(CAPSULE_CIPHER=require beside/capsule seal -key dev.key -host self.host -outer app 2>&1)"
+  chmod o+w beside/capsule-cipher
+  out=$(CAPSULE_CIPHER=require beside/capsule seal -key dev.key -host self.host -outer app 2>&1) && fail "a program that anyone can write was given the key"
+  echo "$out" | grep -q "only its owner can write" && pass "a program that others can write is not trusted with a key" || fail "the refusal does not say why: $out"
+  beside/capsule seal -key dev.key -host self.host -outer app >/dev/null || fail "with an untrusted program beside it, capsule did not fall back to its own code"
+else
+  echo "note capsule-cipher is not installed beside $CAPSULE: the Go code did all of the above"
+fi
+
 if [ -n "$OLD" ]; then
   capsule foreign; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
   "$OLD" run -trust "$W/dev.pub" app 2>&1 | grep -q '^foreign$' && fail "a version that does not know the outer cipher ran a capsule sealed with it"

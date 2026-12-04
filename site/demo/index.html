@@ -244,7 +244,8 @@
         <div><b>Why is adding it safe?</b><span>Its input is ciphertext and its key is separate. Take the layer away entirely and what is left is the archive AES made, checked as before. A weak outer cipher costs nothing.</span></div>
         <div><b>What does the tag do?</b><span>Four polynomials over the prime field, each in a secret point, are taken over the archive and put through the network. A changed, shortened or lengthened archive gives another tag. AES-GCM underneath notices too, and first.</span></div>
         <div><b>What changed from version 1?</b><span>One number system became two, 6 layers became 12, the key went from 256 to 512 bits, and a nonce and a tag were added. Version 1's matrices also lost 7 bits a layer; these lose none. What version 1 sealed still opens.</span></div>
-        <div><b>What is not claimed?</b><span>That it is strong. Its statistics are those of noise from 2 of its 12 layers on, and three implementations agree on every byte. Only people trying to break it could show more, and nobody has yet.</span></div>
+        <div><b>Why is it written twice?</b><span>In Go inside capsule, and in Rust as a program beside it, with no dependencies. The Rust one is about twice as fast (259 against 117 MB/s on a four-core server) and capsule uses it when it is installed. Two implementations that must agree on every byte also check each other.</span></div>
+        <div><b>What is not claimed?</b><span>That it is strong. Its statistics are those of noise from 2 of its 12 layers on, and four implementations (Go, Rust, Python and this page) agree on every byte. Only people trying to break it could show more, and nobody has yet.</span></div>
       </div>
       <h3>Try it</h3>
       <p class="check" id="check">Checking this page's arithmetic against the Go code's known answers…</p>
@@ -503,7 +504,7 @@ const KNOWN = [ // key, nonce, the first 32 bytes, SHA-256 of the first 4096, th
       for (let n = 0; n < 64; n++) stream.set(block(c, n).out, 64 * n);
       if (hex(stream.subarray(0, 32)) === first && hex(new Uint8Array(await crypto.subtle.digest("SHA-256", stream))) === sum && hex(tagOf(c, stream.subarray(0, 1000))) === tag) ok++;
     }
-    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code and the Python reference, for all three test vectors of the specification: keystream and tag." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 test vectors). Do not trust what it shows.";
+    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code, its Rust code and the Python reference, for all three test vectors of the specification: keystream and tag." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 test vectors). Do not trust what it shows.";
     check.className = "check " + (ok === 3 ? "yes" : "no");
   } catch (e) { check.textContent = "The check against the specification's test vectors could not run in this browser."; check.className = "check no"; }
 })();

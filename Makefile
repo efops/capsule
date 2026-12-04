@@ -1,7 +1,7 @@
 PREFIX ?= /usr/local
 BIN    := bin/capsule
 
-.PHONY: build linux install test clean
+.PHONY: build linux cipher cipher-linux install test clean
 
 build: ## build for this machine
 	CGO_ENABLED=0 go build -o $(BIN) .
@@ -9,6 +9,15 @@ build: ## build for this machine
 linux: ## build static Linux binaries for arm64 and amd64
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o bin/capsule-linux-arm64 .
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o bin/capsule-linux-amd64 .
+
+cipher: ## build capsule-cipher, the cipher in Rust, for this machine (needs cargo); go test then checks it against the Go code
+	cargo build --release --manifest-path cipher/Cargo.toml
+
+cipher-linux: ## build static capsule-cipher binaries for Linux; needs rustup targets {x86_64,aarch64}-unknown-linux-musl
+	RUSTFLAGS="-C linker=rust-lld" cargo build --release --manifest-path cipher/Cargo.toml --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
+	mkdir -p bin
+	cp cipher/target/x86_64-unknown-linux-musl/release/capsule-cipher bin/capsule-cipher-linux-amd64
+	cp cipher/target/aarch64-unknown-linux-musl/release/capsule-cipher bin/capsule-cipher-linux-arm64
 
 install: ## install $(BIN) on this Linux host; run as root. For a cross-built binary: make install BIN=bin/capsule-linux-amd64
 	sh dist/install.sh $(BIN)
