@@ -28,7 +28,15 @@ Version 2 of capsule's own cipher (#47): two number systems, a 512-bit key, a no
 
 ### Tested on
 
-@@TESTED@@
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64). On Alpine 3.23, as root: the suites that do not need systemd.
+
+Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04. Hosts made in those passes have 512-bit secrets, so the mesh, cells, tissues, the helper and the scale suite all ran on wide hosts.
+
+The cipher suite and the level suite ran against two earlier binaries as well: 0.7.0, which knows no outer cipher, and 0.14.1, which wrote version 1 and made 256-bit hosts. What 0.14.1 sealed opens; a host it made is the same host under this version; each refuses what it cannot know.
+
+Unit tests on macOS (arm64) and on Ubuntu 24.04 (x86-64): the cipher's known answers, the Python reference and the demo page's JavaScript agree on both.
+
+On Ubuntu 24.04 the level suite failed without root at first, at a step of the test and not of capsule: AppArmor there does not let a binary start capsules without root from a home folder, and the 0.14.1 binary used for comparison lies in one. The suite now says so and goes on. On Debian 12 and Ubuntu 26.04 the first run was not valid (the connection to the test host dropped while the build was being copied) and was done again in full.
 
 ### Known issues and limits
 
