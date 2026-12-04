@@ -21,7 +21,7 @@
     --panel: #ffffff;
     --ink: #1c1917;
     --soft: #57534e;
-    --faint: #a8a29e;
+    --faint: #736b66;
     --rule: #e7e0d6;
     --seal: #c2410c;
     --seal-ink: #9a3412;
@@ -40,7 +40,7 @@
       --panel: #1c1917;
       --ink: #f5f0e8;
       --soft: #c4bcb1;
-      --faint: #7d756b;
+      --faint: #968e83;
       --rule: #2e2925;
       --seal: #fb923c;
       --seal-ink: #fdba74;
@@ -56,7 +56,10 @@
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
   a { color: var(--seal-ink); text-underline-offset: 3px; }
   a:hover { color: var(--seal); }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 8px; z-index: 10; text-decoration: none; }
+  .skip:focus { top: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
   .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
 
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
@@ -80,10 +83,15 @@
 
   /* Animated pictures: they keep a readable size and scroll sideways on a phone. */
   .art { margin: 0; overflow-x: auto; }
-  .art img { display: block; width: 100%; min-width: 600px; height: auto; }
+  .art img { display: block; width: 100%; min-width: 720px; height: auto; }
+  .motion { display: flex; justify-content: flex-end; margin: 10px 0 0; }
+  .motion button { border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+  .motion button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .still .gate .cursor::after { animation: none; }
   .art figcaption { font-size: 14.5px; color: var(--soft); margin: 12px 0 0; max-width: 52em; }
   .art + .art { margin-top: 34px; }
-  .hero + .art { margin-bottom: 56px; }
+  .hero + .art { margin-bottom: 0; }
+  .motion { margin-bottom: 44px; }
   .grid + .art { margin-top: 40px; }
 
   /* The signature element: a run that is checked three times before it starts. */
@@ -108,7 +116,7 @@
   .term { min-width: 0; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .tabs button, .seg button, .chips button, .copy, .replay { font: inherit; cursor: pointer; }
-  .tabs button { border: 1px solid var(--rule); background: var(--panel); color: var(--soft); border-radius: 999px; padding: 6px 13px; font-size: 14px; }
+  .tabs button { border: 1px solid var(--faint); background: var(--panel); color: var(--soft); border-radius: 999px; padding: 6px 13px; font-size: 14px; }
   .tabs button:hover { color: var(--ink); border-color: var(--faint); }
   .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .gate .dots { align-items: center; }
@@ -120,7 +128,7 @@
   .term-note { font-size: 14px; color: var(--soft); margin: 12px 2px 0; min-height: 3.2em; }
   .js .gate .line { animation: none; opacity: 1; }
 
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .seg { display: inline-flex; border: 1px solid var(--faint); border-radius: 999px; padding: 3px; background: var(--panel); }
   .seg button { border: 0; background: none; color: var(--soft); border-radius: 999px; padding: 6px 15px; font-size: 14.5px; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   .bench { margin-top: 26px; }
@@ -132,14 +140,14 @@
   .bar.ours .fill { background: var(--seal); }
   .bar .v { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-  .chips button { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 15px; font-size: 15px; }
+  .chips button { border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 7px 15px; font-size: 15px; }
   .chips button small { color: var(--faint); font: 12.5px var(--mono); margin-left: 6px; }
   .chips button:hover { border-color: var(--faint); }
   .chips button[aria-pressed="true"] { border-color: var(--seal); background: var(--seal-wash); }
   .distro { margin-top: 16px; }
   .cmd { display: flex; gap: 12px; align-items: flex-start; background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 16px; }
   .cmd code { flex: 1; min-width: 0; font: 13.5px/1.6 var(--mono); overflow-wrap: anywhere; background: none; color: inherit; padding: 0; }
-  .copy { flex: none; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; }
+  .copy { flex: none; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; }
   .cmd .copy { background: none; border-color: #44403c; color: var(--code-dim); }
   .copy:hover { border-color: var(--seal); color: var(--seal); }
   .startbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -186,10 +194,10 @@
   .play h3 { font: 600 16px var(--sans); margin: 0 0 4px; }
   .play .hint { color: var(--soft); font-size: 14.5px; margin: 0 0 12px; }
   .play label.f { display: block; font: 500 12.5px var(--mono); color: var(--soft); letter-spacing: 0.05em; text-transform: uppercase; margin: 12px 0 6px; }
-  .play textarea { width: 100%; font: 13px/1.55 var(--mono); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; }
+  .play textarea { width: 100%; font: 13px/1.55 var(--mono); padding: 10px 12px; border: 1px solid var(--faint); border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; }
   .play textarea:focus-visible, .play select:focus-visible, .play input:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
   .play .rowb { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-  .play button.act, .play select { font: inherit; font-size: 14.5px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .play button.act, .play select { font: inherit; font-size: 14.5px; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   .play button.act:hover { border-color: var(--seal); color: var(--seal); }
   .play button.act.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .play button.act[aria-pressed="true"] { border-color: var(--ok); color: var(--ok); }
@@ -201,7 +209,7 @@
   .checks li span.why { color: var(--soft); font-size: 14px; }
   .checks li.yes { border-color: var(--ok); } .checks li.yes .mk { color: var(--ok); }
   .checks li.no { border-color: var(--seal); border-style: dashed; } .checks li.no .mk { color: var(--seal-ink); }
-  .checks li.skip { opacity: 0.55; }
+  .checks li.skip { border-style: dashed; color: var(--soft); }
   .play .gate { box-shadow: none; padding: 16px 18px; }
   .play .gate p { font-size: 13px; }
   @media (max-width: 860px) { .play { grid-template-columns: 1fr; } }
@@ -233,6 +241,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#top">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="mark" href="#top" aria-label="capsule">
@@ -250,7 +259,7 @@
     </nav>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <div class="hero">
       <div>
         <p class="eyebrow">A Linux runtime, without the daemon</p>
@@ -265,13 +274,13 @@
       </div>
       <div class="term">
         <div class="tabs" role="tablist" aria-label="Try a situation">
-          <button role="tab" aria-selected="true" data-s="approvals">Needs approvals</button>
-          <button role="tab" aria-selected="false" data-s="changed">A file changed</button>
-          <button role="tab" aria-selected="false" data-s="signer">Unknown signer</button>
-          <button role="tab" aria-selected="false" data-s="early">Too early</button>
-          <button role="tab" aria-selected="false" data-s="metrics">What is it doing?</button>
+          <button role="tab" id="tab-approvals" aria-controls="gate" aria-selected="true" data-s="approvals">Needs approvals</button>
+          <button role="tab" id="tab-changed" aria-controls="gate" aria-selected="false" data-s="changed">A file changed</button>
+          <button role="tab" id="tab-signer" aria-controls="gate" aria-selected="false" data-s="signer">Unknown signer</button>
+          <button role="tab" id="tab-early" aria-controls="gate" aria-selected="false" data-s="early">Too early</button>
+          <button role="tab" id="tab-metrics" aria-controls="gate" aria-selected="false" data-s="metrics">What is it doing?</button>
         </div>
-        <div class="gate" role="tabpanel" aria-live="polite" id="gate">
+        <div class="gate" role="tabpanel" aria-labelledby="tab-approvals" tabindex="0" id="gate">
           <div class="dots"><i></i><i></i><i></i><button class="replay" type="button" id="replay" hidden>Replay</button></div>
           <div id="gate-lines">
             <p class="line"><span class="dim">$</span> capsule run vault</p>
@@ -286,13 +295,14 @@
             <p class="line"><span class="no">capsule: refusing to run: rootfs was changed after sealing</span></p>
           </div>
         </div>
-        <p class="term-note" id="gate-note">The messages are capsule's own. Pick a situation above.</p>
+        <p class="term-note" id="gate-note" aria-live="polite">The messages are capsule's own. Pick a situation above.</p>
       </div>
     </div>
 
     <figure class="art">
       <img src="art/gate.svg" width="880" height="330" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check: refusing to run, rootfs was changed after sealing.">
     </figure>
+    <p class="motion"><button type="button" id="motion" aria-pressed="false" hidden>Pause the animations</button></p>
 
     <section aria-labelledby="h-not">
       <h2 id="h-not">What it leaves out</h2>
@@ -373,7 +383,7 @@
       <p class="sub">With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:</p>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Where the program ran</th><th class="num">Busy polling</th><th class="num">Wake-up</th></tr></thead>
+          <thead><tr><th scope="col">Where the program ran</th><th scope="col" class="num">Busy polling</th><th scope="col" class="num">Wake-up</th></tr></thead>
           <tbody>
             <tr><td>Directly on the host, isolated core</td><td class="num">23 µs</td><td class="num">20 µs</td></tr>
             <tr class="ours"><td>In a capsule, latency profile</td><td class="num">20 µs</td><td class="num">14 µs</td></tr>
@@ -452,7 +462,7 @@ sudo capsule run hello</pre>
 
   <footer>
     <span>capsule is source-available under the <a href="https://github.com/efops/capsule/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
-    <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="https://github.com/efops/capsule/security/policy">Security policy</a> · <a href="https://www.buymeacoffee.com/efkanisazade">Buy me a coffee</a></span>
+    <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="https://github.com/efops/capsule/blob/main/ACCESSIBILITY.md">Accessibility</a> · <a href="https://github.com/efops/capsule/security/policy">Security policy</a> · <a href="https://www.buymeacoffee.com/efkanisazade">Buy me a coffee</a></span>
   </footer>
 </div>
 <script>
@@ -499,6 +509,8 @@ sudo capsule run hello</pre>
   function play(name) {
     current = name; clearTimeout(timer); box.textContent = ""; note.textContent = S[name].note;
     var lines = S[name].lines, i = 0;
+    // What is announced is the note under the panel, once, not each letter as it is typed.
+    $("gate").setAttribute("aria-labelledby", "tab-" + name);
     if (still) { lines.forEach(function (l) { var p = row(l[0], l[1]); if (l[0] === "c") p.lastChild.textContent = l[1]; box.appendChild(p); }); return; }
     (function next() {
       if (i >= lines.length) return;
@@ -520,10 +532,29 @@ sudo capsule run hello</pre>
     });
     b.addEventListener("keydown", function (e) {
       var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (d) { var o = tabs[(k + d + tabs.length) % tabs.length]; o.focus(); o.click(); }
+      var o = d ? tabs[(k + d + tabs.length) % tabs.length] : e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : null;
+      if (o) { e.preventDefault(); o.focus(); o.click(); }
     });
   });
   replay.hidden = false; replay.addEventListener("click", function () { play(current); });
+
+  // ---- the pictures: a switch that stops them, and a way to scroll them from the keyboard ----
+  var art = [].slice.call(document.querySelectorAll(".art img")), motion = $("motion");
+  function setMotion(stop) {
+    still = stop; document.documentElement.classList.toggle("still", stop);
+    motion.setAttribute("aria-pressed", String(stop)); motion.textContent = stop ? "Animations paused" : "Pause the animations";
+    art.forEach(function (im) { var base = im.getAttribute("src").split("#")[0]; im.setAttribute("src", stop ? base + "#still" : base); });
+  }
+  if (!still) {
+    motion.hidden = false;
+    motion.addEventListener("click", function () { var stop = !still; setMotion(stop); try { localStorage.setItem("capsule-still", stop ? "1" : ""); } catch (e) {} if (stop) play(current); });
+    try { if (localStorage.getItem("capsule-still")) { setMotion(true); play(current); } } catch (e) {}
+  }
+  function scrollers() { [].forEach.call(document.querySelectorAll(".art"), function (f) {
+    if (f.scrollWidth > f.clientWidth) { f.tabIndex = 0; f.setAttribute("role", "group"); f.setAttribute("aria-label", "A picture wider than the screen: scroll it sideways"); }
+    else { f.removeAttribute("tabindex"); f.removeAttribute("role"); f.removeAttribute("aria-label"); }
+  }); }
+  scrollers(); window.addEventListener("resize", scrollers);
   note.textContent = S.approvals.note;
 
   // ---- the benchmark as bars ----

@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='14' rx='7' fill='%23c2410c'/%3E%3Crect x='15.25' y='9' width='1.5' height='14' fill='%23faf7f2'/%3E%3C/svg%3E">
 <style>
   :root {
-    --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #a8a29e; --rule: #e7e0d6;
+    --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #736b66; --rule: #e7e0d6;
     --seal: #c2410c; --seal-ink: #9a3412; --seal-wash: #fff1e6; --ok: #15803d; --ok-wash: #ecfdf3;
     --code-bg: #1c1917; --code-ink: #f5f0e8; --code-dim: #a8a29e;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -17,7 +17,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #7d756b; --rule: #2e2925;
+      --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #968e83; --rule: #2e2925;
       --seal: #fb923c; --seal-ink: #fdba74; --seal-wash: #2a1a10; --ok: #4ade80; --ok-wash: #0f2417;
       --code-bg: #0c0a09; --code-ink: #f5f0e8; --code-dim: #8a8279;
     }
@@ -27,6 +27,9 @@
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
   a { color: var(--seal-ink); text-underline-offset: 3px; }
   a:hover { color: var(--seal); }
+  .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 8px; z-index: 10; text-decoration: none; }
+  .skip:focus { top: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
   .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
@@ -46,10 +49,11 @@
   .note { font-size: 14.5px; color: var(--soft); margin: 14px 0 0; max-width: 54em; }
   code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
   button { font: inherit; cursor: pointer; }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--faint); border-radius: 999px; padding: 3px; background: var(--panel); }
   .seg button { border: 0; background: none; color: var(--soft); border-radius: 999px; padding: 6px 15px; font-size: 14.5px; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .btn { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 13px; font-size: 14.5px; }
+  .btn { border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 6px 13px; font-size: 14.5px; }
+  .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .btn:hover { border-color: var(--seal); color: var(--seal); }
   .panel { border: 1px solid var(--rule); background: var(--panel); border-radius: 14px; padding: 20px; }
 
@@ -86,7 +90,7 @@
   .lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
   .field { margin-bottom: 14px; }
   .field label { display: block; font: 500 12.5px var(--mono); color: var(--soft); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
-  .field input[type=text], .field textarea { width: 100%; font: 12px/1.5 var(--mono); padding: 9px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+  .field input[type=text], .field textarea { width: 100%; font: 12px/1.5 var(--mono); padding: 9px 11px; border: 1px solid var(--faint); border-radius: 8px; background: var(--paper); color: var(--ink); }
   .field textarea { resize: vertical; min-height: 4.5em; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .hex { font: 13px/1.6 var(--mono); background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; margin: 0; min-height: 3.2em; }
@@ -147,6 +151,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../" aria-label="capsule, the project page">
@@ -162,7 +167,7 @@
     </nav>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <div class="intro">
       <p class="eyebrow">Demos</p>
       <h1>Try three parts of capsule in this page.</h1>
@@ -274,12 +279,12 @@
             <textarea id="text" spellcheck="false">a capsule is a plain directory</textarea>
           </div>
           <div class="field">
-            <label>Covered, in hex</label>
-            <p class="hex" id="covered"></p>
+            <label id="l-covered">Covered, in hex</label>
+            <p class="hex" id="covered" role="group" aria-labelledby="l-covered"></p>
           </div>
           <div class="field" style="margin-bottom:0">
-            <label>Tag over nonce and covered bytes</label>
-            <p class="hex" id="tag"></p>
+            <label id="l-tag">Tag over nonce and covered bytes</label>
+            <p class="hex" id="tag" role="group" aria-labelledby="l-tag"></p>
           </div>
         </div>
         <div class="panel">
@@ -307,6 +312,7 @@
           <button type="button" data-cast="dashboard" aria-pressed="false">dashboard.sh</button>
         </div>
         <button class="btn" type="button" id="cast-again">Play again</button>
+        <button class="btn" type="button" id="cast-still" aria-pressed="false">Show it whole, without motion</button>
       </div>
       <img id="cast" src="first.svg" alt="A recording of what demo/first.sh prints, step by step" style="display:block;max-width:100%;height:auto;border-radius:12px;margin-bottom:22px">
       <div class="cards">
@@ -548,15 +554,17 @@ function drawCipher(compare) {
   const tagged = new Uint8Array(nonce.length + covered.length); tagged.set(nonce); tagged.set(covered, nonce.length);
   $("tag").textContent = hex(tagOf(cipher, tagged));
 }
-let castN = 0;
+let castN = 0, castStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function showCast(name) {
   for (const b of $("casts").children) b.setAttribute("aria-pressed", String(b.dataset.cast === name));
-  $("cast").src = name + ".svg?" + (++castN); // asked for anew, so it starts from its beginning
+  $("cast").src = name + ".svg?" + (++castN) + (castStill ? "#still" : ""); // asked for anew, so it starts from its beginning
   $("cast").alt = "A recording of what demo/" + name + ".sh prints, step by step";
   $("cast").dataset.name = name;
 }
 for (const b of $("casts").children) b.onclick = () => showCast(b.dataset.cast);
-$("cast-again").onclick = () => showCast($("cast").dataset.name || "first");
+$("cast-still").setAttribute("aria-pressed", String(castStill));
+$("cast-again").onclick = () => { castStill = false; $("cast-still").setAttribute("aria-pressed", "false"); showCast($("cast").dataset.name || "first"); };
+$("cast-still").onclick = () => { castStill = !castStill; $("cast-still").setAttribute("aria-pressed", String(castStill)); showCast($("cast").dataset.name || "first"); };
 
 $("key").value = ascii("capsule's own cipher, version two, with a key of sixty-four byte");
 $("nonce").value = ascii("a nonce, 16 long");
