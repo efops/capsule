@@ -19,7 +19,15 @@ capsule's own cipher in Rust (#49), about twice as fast, used when it is install
 
 ### Tested on
 
-@@TESTED@@
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), with `capsule-cipher` installed beside capsule, so that everything that seals or opens under the outer cipher went through the Rust program. On Alpine 3.23, as root: the suites that do not need systemd.
+
+Every suite was run a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+The cipher suite ran both ways on every one of them: sealed by the program and opened by the Go code, sealed by the Go code and opened by the program, with the program missing, and with a program that others can write.
+
+Unit tests on macOS (arm64): `go test`, with the program built, and `cargo test`. The program's own check against the specification on Ubuntu 24.04 (x86-64), built as a static binary on macOS.
+
+The connection to the test host dropped twice while files were being copied. The binaries and scripts on the machines concerned were compared with those built, by SHA-256, before their results were taken.
 
 ### Known issues and limits
 
