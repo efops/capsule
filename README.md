@@ -6,6 +6,10 @@ A runtime that runs nothing unless it is sealed, trusted and allowed.
 
 <a href="https://www.buymeacoffee.com/efkanisazade"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
 
+```sh
+curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh
+```
+
 A capsule is a plain directory: a manifest, a root filesystem and a signature
 over both. `capsule run` checks the signature against keys the host trusts,
 checks the conditions sealed into the manifest, and only then starts the
@@ -24,6 +28,29 @@ walkthrough. Then:
 | [examples/](examples/README.md) | Python and Java applications to build and run |
 
 This README is the design reference.
+
+## Why capsule
+
+Most ways to run software on Linux have one of two shapes: an engine that
+pulls and runs images, or a cluster with a control plane. capsule is neither.
+
+| | An engine that runs images | A cluster with a control plane | capsule |
+|---|---|---|---|
+| What is running when nothing is running? | Often a daemon, as root. Where there is none, there are still images and a registry | An API server, a store, a scheduler, and an agent on every machine | Nothing. `capsule run` is the parent of the program and ends with it |
+| What decides that a program may start? | Whoever can reach the engine. Signatures are optional and checked by separate tools | Access rules in the control plane, and admission add-ons you install and keep working | The host itself: a valid seal, a signer it trusts, and the conditions sealed inside. The check is the only way in |
+| Where do the rules for a release live? | Outside it: in pipelines and in habits | Outside it: in policies that someone can change later | Inside what is signed: approvals by named people, time windows, host lists, run counts |
+| What is a release? | Layers in an image format, pulled by name from a registry | The same images, with documents that describe how to run them | A directory you can open, diff and copy, kept wherever you keep files |
+| Who places work across machines? | Nobody; you add an orchestrator | A scheduler and a leader, which must stay up and be defended | Every host, by itself, from one signed file and a public random beacon |
+| What do you have to operate? | The engine, a registry, and signing tools if you want them | A cluster: its upgrades, its certificates and its store | One static binary and plain files |
+| What stands against a quantum computer? | Classical signatures, where releases are signed at all | Classical certificates between its parts | Hybrid everywhere: Ed25519 with ML-DSA-87, X25519 with ML-KEM-1024, and more at higher key levels |
+
+**When something else fits better.** If you need a large catalogue of
+ready-made images, hosts that are not Linux, a managed service from a cloud,
+or software that many companies have audited, use what you have. capsule is
+young, written by one author, and has not had an independent security audit.
+It fits where you would rather prove what runs than trust that it is right:
+regulated workloads, releases that need two signatures, and hosts that must
+keep working when nothing central can be reached.
 
 Everyone taking part in this project is asked to follow its
 [code of conduct](CODE_OF_CONDUCT.md). Vulnerabilities are reported as
