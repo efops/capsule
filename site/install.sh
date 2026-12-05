@@ -200,7 +200,7 @@ next_steps() {
   say ""
   say "Next:"
   say "  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts"
-  say "  $SITE/docs/guide/    the guide, from the first run on"
+  say "  https://runcapsule.io/docs/guide/    the guide, from the first run on"
   who=${SUDO_USER:-}
   if [ -n "$who" ] && [ "$who" != root ] && grep -q '^capsule:' /etc/group 2>/dev/null; then
     say "  sudo usermod -aG capsule $who    to use fast tunnels, sized volumes and low ports without root"
@@ -279,7 +279,7 @@ main() {
         if [ -d /run/systemd/system ]; then systemctl enable --now capsule-helper.socket 2>/dev/null || true; fi
       fi
       hash -r 2>/dev/null || true
-      say "installed $(capsule version)"
+      say "installed $(/usr/bin/capsule version)"
       next_steps
       exit 0
     fi

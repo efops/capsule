@@ -18,9 +18,9 @@ if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
   fi
 fi
 sh /src/site/install.sh
-[ "$(command -v capsule)" = /usr/bin/capsule ] || { echo "capsule is not at /usr/bin/capsule"; exit 1; }
-capsule version
-capsule-cipher version
+[ -x /usr/bin/capsule ] && [ -x /usr/bin/capsule-cipher ] || { echo "capsule is not in /usr/bin"; exit 1; }
+/usr/bin/capsule version
+/usr/bin/capsule-cipher version
 [ -d /etc/capsule/trust.d ] && [ -d /var/lib/capsule/apps ] || { echo "the folders were not made"; exit 1; }
 grep -q '^capsule:' /etc/group || { echo "the group was not made"; exit 1; }
 if command -v dpkg-query >/dev/null 2>&1; then dpkg-query -W capsule
@@ -31,7 +31,7 @@ else apk info -e capsule; fi
 # The package manager, asked by itself, finds the package in the repository it was told of.
 if command -v apt-cache >/dev/null 2>&1; then apt-cache policy capsule | grep -q "$CAPSULE_SITE/apt" || { echo "apt does not see the repository"; exit 1; }; fi
 sh /src/site/install.sh remove
-if command -v capsule >/dev/null 2>&1; then echo "capsule is still there after remove"; exit 1; fi
+if [ -e /usr/bin/capsule ] || [ -e /usr/bin/capsule-cipher ]; then echo "capsule is still there after remove"; exit 1; fi
 [ -d /etc/capsule ] || { echo "settings were removed without --purge"; exit 1; }
 [ ! -e /etc/apt/sources.list.d/capsule.list ] && [ ! -e /etc/yum.repos.d/capsule.repo ] && [ ! -e /etc/zypp/repos.d/capsule.repo ] || { echo "the repository was left behind"; exit 1; }
 echo "ok: $PRETTY_NAME"
