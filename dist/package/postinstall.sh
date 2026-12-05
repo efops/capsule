@@ -30,7 +30,7 @@ fi
 
 # An earlier install by dist/install.sh would be found first and its units
 # would be used in place of the package's.
-if [ -e /usr/local/bin/capsule ]; then
+if [ -e /usr/local/bin/capsule ] && [ -z "${CAPSULE_INSTALLER:-}" ]; then   # the one-line installer removes it itself
   echo "capsule: an earlier copy is in /usr/local/bin and will be used in place of this package."
   echo "         Remove it with:  curl -fsSL https://runcapsule.io/install.sh | sudo sh -s -- remove-archive"
 fi

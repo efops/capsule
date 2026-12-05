@@ -12,26 +12,98 @@ On the Linux host, one line installs the latest release:
 curl -fsSL https://runcapsule.io/install.sh | sudo sh
 ```
 
-It picks the build for the machine (x86-64 or arm64), downloads it from the
-project's releases, checks it against the release's SHA-256 list, installs
-the packages of section 1 for the distribution, and runs the installer that
-is in the archive, which section 3 describes. Run it again to upgrade.
+On Debian, Ubuntu, Fedora, the RHEL family, openSUSE and Alpine it adds
+capsule's signed package repository and installs the package with the
+distribution's own package manager, so capsule is upgraded with the rest of
+the system (`apt upgrade`, `dnf upgrade`, `zypper update`, `apk upgrade`).
+On any other distribution it downloads the release's archive for the machine
+(x86-64 or arm64), checks it against the release's SHA-256 list, and runs the
+installer that is in the archive, which section 3 describes. Run it again to
+upgrade.
 
 | To | Run |
 |---|---|
-| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.16.0 sh` |
-| Leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_DEPS=no sh` |
+| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.17.0 sh` |
+| Use the archive even where there is a package | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive sh` |
+| With the archive, leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive CAPSULE_DEPS=no sh` |
 | Remove capsule, keeping settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove` |
 | Remove it with settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove --purge` |
 
 On a host without `curl` (Alpine), `wget -qO- https://runcapsule.io/install.sh | sh` as root does the same.
 
-The check shows that the archive is the one the release lists and that it
-arrived whole. Both come from GitHub over HTTPS, so it is no protection if
-GitHub or the project's account were taken over. To look before running,
-[read the script](../site/install.sh): it is short. Or download the archive
-from the [latest release](https://github.com/efops/capsule/releases/latest),
-check it against `SHA256SUMS`, unpack it and run `sudo sh dist/install.sh capsule`.
+A host that had capsule from an archive is moved to the package: the copy in
+`/usr/local/bin` and its units are taken away once the package is in, and
+settings and data are the same folders either way.
+
+### With your package manager, by hand
+
+The one line does no more than this, which you can do yourself.
+
+Debian and Ubuntu:
+
+```sh
+sudo curl -fsSL -o /usr/share/keyrings/capsule.gpg https://runcapsule.io/apt/capsule.gpg
+echo "deb [signed-by=/usr/share/keyrings/capsule.gpg] https://runcapsule.io/apt stable main" | sudo tee /etc/apt/sources.list.d/capsule.list
+sudo apt update && sudo apt install capsule
+```
+
+Fedora, Rocky Linux, AlmaLinux and RHEL (`yum` where there is no `dnf`):
+
+```sh
+sudo curl -fsSL -o /etc/yum.repos.d/capsule.repo https://runcapsule.io/rpm/capsule.repo
+sudo dnf install capsule
+```
+
+openSUSE:
+
+```sh
+sudo zypper addrepo https://runcapsule.io/rpm/capsule.repo
+sudo zypper --gpg-auto-import-keys refresh capsule && sudo zypper install capsule
+```
+
+Alpine, as root:
+
+```sh
+wget -qO /etc/apk/keys/capsule.rsa.pub https://runcapsule.io/apk/capsule.rsa.pub
+echo https://runcapsule.io/apk >> /etc/apk/repositories
+apk add capsule
+```
+
+What a package differs in from section 3's installer:
+
+| | Package | Archive |
+|---|---|---|
+| The program | `/usr/bin/capsule`, `/usr/bin/capsule-cipher` | `/usr/local/bin` |
+| The units | `/usr/lib/systemd`, except `capsule@.service` | `/etc/systemd/system` |
+| What features need (`newuidmap`, WireGuard tools, cryptsetup, nftables) | Recommended by the package, so installed with it unless you say otherwise; required on Alpine | Installed by the one line, not by `dist/install.sh` |
+| Upgrades | With the system's | Run the installer again |
+
+`capsule@.service` is in `/etc/systemd/system` in both. systemd 256 and
+later ships a unit of that name for a feature of its own, and capsule's takes
+its place on a host where capsule is installed: see Known issues in the
+[changelog](../CHANGELOG.md).
+
+Each release also has the `.deb`, `.rpm` and `.apk` files attached, for a
+host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.17.0-1_amd64.deb`,
+`sudo dnf install ./capsule-0.17.0-1.x86_64.rpm`.
+
+### What the checks are worth
+
+A package is checked by the package manager against capsule's repository
+key: apt and apk check the signed index, which lists each package's hash;
+dnf, yum and zypper check the index and the signature in each `.rpm`. The key
+itself is fetched from runcapsule.io over HTTPS the first time, so the first
+install trusts that connection; every later upgrade is checked against the
+key the host already has. An archive is checked against the SHA-256 list
+published with the release, which shows it is the one listed and arrived
+whole.
+
+The packages are signed in the project's release workflow on GitHub, with
+keys kept as that repository's secrets. So neither check protects against
+the project's GitHub account being taken over. To look before running,
+[read the script](../site/install.sh). Or download the archive from the
+[latest release](https://github.com/efops/capsule/releases/latest), check it
+against `SHA256SUMS`, unpack it and run `sudo sh dist/install.sh capsule`.
 
 To build it yourself instead:
 
@@ -290,8 +362,11 @@ the mesh, a delegation for the capsule names it may run (section 7).
 
 ## 6. Upgrade
 
-Run the one line of "At a glance" again, or build the new version and run
-the installer again:
+Installed as a package, capsule is upgraded with the system (`sudo apt
+upgrade`, `sudo dnf upgrade`, `sudo zypper update`, `apk upgrade`), or by
+itself: `sudo apt install capsule`, `sudo dnf upgrade capsule`. Installed
+from an archive, run the one line of "At a glance" again, or build the new
+version and run the installer again:
 
 ```sh
 sudo sh dist/install.sh bin/capsule-linux-amd64
@@ -312,14 +387,22 @@ sudo sh dist/uninstall.sh
 ```
 
 This removes the program, the systemd units and the AppArmor profile, and
-keeps your settings and data. It refuses while capsules are running.
+keeps your settings and data. It refuses while capsules are running. For a
+package it asks the package manager and takes capsule's repository off the
+host too; `sudo apt remove capsule`, `sudo dnf remove capsule`, `sudo zypper
+remove capsule` or `apk del capsule` do the same and leave the repository.
 
 To delete everything, including the host's secret, trusted keys, all volume
 data, snapshots and the log:
 
 ```sh
+curl -fsSL https://runcapsule.io/install.sh | sudo sh -s -- remove --purge
+# or, from an unpacked release or the source tree:
 sudo sh dist/uninstall.sh --purge
 ```
+
+No package manager deletes them, `apt purge` included: settings and data are
+made after installation and belong to the host.
 
 That cannot be undone. Copy `/etc/capsule/host.key` and anything you need
 from `/var/lib/capsule/volumes` and `/var/lib/capsule/snapshots` first.

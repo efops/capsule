@@ -119,6 +119,7 @@ drop_repository() {
 
 install_package() { # install_package MANAGER [VERSION]
   v=${2:-}
+  export CAPSULE_INSTALLER=1   # tells the package that an earlier copy in /usr/local is being seen to
   case "$1" in
     apt)
       export DEBIAN_FRONTEND=noninteractive
