@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Nothing in the program changed; these are around it.
+
+### Added
+
+- **Installing in one line** (#58): `curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh` picks the latest release for the machine, checks it against the release's SHA-256 list, installs the packages capsule's features use on the distribution, and runs `dist/install.sh`. Run again, it upgrades; with `remove` or `remove --purge` it takes capsule off. Tried on all eight distributions the suites run on.
+- **Why capsule**, on the project page and in the README: the same seven questions asked of an engine that runs images, of a cluster with a control plane, and of capsule, and when something else fits better.
+- **A page that search engines and assistants can read**: questions and answers on the page and as structured data, a sitemap, and `llms.txt` with the facts to rely on and links to the documentation as plain text.
+- **Animated pictures** of the three checks, the walls around a key and a fleet without a scheduler (#51), a code of conduct (#53), and an accessibility statement with the fixes its audit found (#55).
+
 ## 0.16.0
 
 capsule's own cipher in Rust (#49), about twice as fast, used when it is installed.

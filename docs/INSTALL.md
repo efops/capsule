@@ -6,6 +6,35 @@ installation, and how to upgrade or remove it. For what to do next, see
 
 ## At a glance
 
+On the Linux host, one line installs the latest release:
+
+```sh
+curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh
+```
+
+It picks the build for the machine (x86-64 or arm64), downloads it from the
+project's releases, checks it against the release's SHA-256 list, installs
+the packages of section 1 for the distribution, and runs the installer that
+is in the archive, which section 3 describes. Run it again to upgrade.
+
+| To | Run |
+|---|---|
+| Install a release other than the latest | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo CAPSULE_VERSION=0.16.0 sh` |
+| Leave the distribution's packages alone | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo CAPSULE_DEPS=no sh` |
+| Remove capsule, keeping settings and data | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo sh -s -- remove` |
+| Remove it with settings and data | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo sh -s -- remove --purge` |
+
+On a host without `curl` (Alpine), `wget -qO- https://efops.github.io/capsule/install.sh | sh` as root does the same.
+
+The check shows that the archive is the one the release lists and that it
+arrived whole. Both come from GitHub over HTTPS, so it is no protection if
+GitHub or the project's account were taken over. To look before running,
+[read the script](../site/install.sh): it is short. Or download the archive
+from the [latest release](https://github.com/efops/capsule/releases/latest),
+check it against `SHA256SUMS`, unpack it and run `sudo sh dist/install.sh capsule`.
+
+To build it yourself instead:
+
 ```sh
 # on a machine with Go 1.26
 make linux
@@ -261,7 +290,8 @@ the mesh, a delegation for the capsule names it may run (section 7).
 
 ## 6. Upgrade
 
-Build the new version and run the installer again:
+Run the one line of "At a glance" again, or build the new version and run
+the installer again:
 
 ```sh
 sudo sh dist/install.sh bin/capsule-linux-amd64
@@ -276,6 +306,8 @@ Settings, keys, volumes and the log are untouched by an upgrade.
 ## 7. Remove
 
 ```sh
+curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh -s -- remove
+# or, from an unpacked release or the source tree:
 sudo sh dist/uninstall.sh
 ```
 
