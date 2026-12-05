@@ -86,7 +86,7 @@ jobs:
       - name: Build repositories from them and install from those on each distribution
         if: github.event_name == 'pull_request'
         run: |
-          sudo apt-get install -y -qq createrepo-c > /dev/null
+          sudo apt-get install -y -qq createrepo-c apt-utils dpkg-dev gnupg > /dev/null
           mkdir try
           GPG_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.asc") APK_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.rsa") \
             PACKAGES_DIR=packages REPO_URL=http://127.0.0.1:8099 sh tools/packages/repos.sh try
