@@ -17,6 +17,7 @@
 #   CAPSULE_METHOD=archive   use the archive even where there is a package
 #   CAPSULE_VERSION=0.17.0   a release other than the latest
 #   CAPSULE_DEPS=no          with the archive: leave the distribution's packages alone
+#   CAPSULE_SITE=https://... a copy of capsule's repositories kept elsewhere (a mirror)
 #
 # What the checks are worth. A package is checked by the package manager
 # against capsule's repository key, which this script fetches from
@@ -25,7 +26,7 @@
 # GitHub account being taken over.
 set -eu
 
-SITE=https://runcapsule.io
+SITE=${CAPSULE_SITE:-https://runcapsule.io}
 REPO=https://github.com/efops/capsule
 
 say() { printf '%s\n' "$*"; }

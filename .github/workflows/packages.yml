@@ -1,7 +1,9 @@
 # Builds the .deb, .rpm and .apk of a release from its archives and attaches
 # them to it; the Project page workflow then puts them in the repositories on
 # runcapsule.io. On a pull request that touches the packaging it builds the
-# same packages from the latest release, unsigned, as an artifact to try.
+# same packages from the latest release, signs them with keys made for that
+# run and thrown away with it, builds the repositories from them and installs
+# from those in a container of each distribution.
 name: Packages
 on:
   release:
@@ -12,7 +14,7 @@ on:
         description: The release to package, for example v0.17.0
         required: true
   pull_request:
-    paths: ["dist/**", ".github/workflows/packages.yml"]
+    paths: ["dist/**", "tools/packages/**", "site/install.sh", ".github/workflows/packages.yml"]
 permissions:
   contents: write
   actions: write
@@ -50,6 +52,15 @@ jobs:
             export GPG_KEY_FILE="$RUNNER_TEMP/capsule.asc" APK_KEY_FILE="$RUNNER_TEMP/capsule.rsa"
           elif [ "${{ github.event_name }}" != pull_request ]; then
             echo "::error::the signing keys (PACKAGES_GPG_KEY, PACKAGES_APK_KEY) are not set"; exit 1
+          else
+            # Keys for this run only: they prove the signing and the checking work, and vouch for nothing.
+            export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 "$GNUPGHOME"
+            gpg --batch --quiet --passphrase '' --quick-generate-key 'capsule test packages <test@invalid>' rsa4096 sign never
+            mkdir -p "$RUNNER_TEMP/trykeys"
+            gpg --batch --armor --export-secret-keys > "$RUNNER_TEMP/trykeys/capsule.asc"
+            openssl genrsa -out "$RUNNER_TEMP/trykeys/capsule.rsa" 4096 2>/dev/null
+            export GPG_KEY_FILE="$RUNNER_TEMP/trykeys/capsule.asc" APK_KEY_FILE="$RUNNER_TEMP/trykeys/capsule.rsa"
+            unset GNUPGHOME
           fi
           umask 022
           for arch in amd64 arm64; do
@@ -57,6 +68,7 @@ jobs:
             sh dist/package/build.sh "archives/capsule-$VERSION-linux-$arch" "$VERSION" "$arch" packages
           done
           rm -f "$RUNNER_TEMP/capsule.asc" "$RUNNER_TEMP/capsule.rsa"
+          umask 022
           (cd packages && sha256sum * > ../PACKAGES-SHA256SUMS && cat ../PACKAGES-SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
@@ -71,3 +83,25 @@ jobs:
         run: |
           gh release upload "$TAG" packages/* PACKAGES-SHA256SUMS --clobber
           gh workflow run "Project page" --ref main
+      - name: Build repositories from them and install from those on each distribution
+        if: github.event_name == 'pull_request'
+        run: |
+          sudo apt-get install -y -qq createrepo-c > /dev/null
+          mkdir try
+          GPG_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.asc") APK_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.rsa") \
+            PACKAGES_DIR=packages REPO_URL=http://127.0.0.1:8099 sh tools/packages/repos.sh try
+          rm -rf "$RUNNER_TEMP/trykeys"
+          (cd try && python3 -m http.server 8099 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 2
+          failed=""
+          for image in debian:12 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 rockylinux:9 fedora:43 opensuse/leap:15.6 alpine:3.23; do
+            echo "::group::$image"
+            docker run --rm --network host -e CAPSULE_SITE=http://127.0.0.1:8099 -v "$PWD:/src:ro" "$image" sh /src/tools/packages/try.sh || failed="$failed $image"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error::installing from the repositories failed on:$failed"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: repositories
+          path: try/

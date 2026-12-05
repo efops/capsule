@@ -15,20 +15,31 @@
 #   GPG_PRIVATE_KEY   the OpenPGP private key, armoured, without a passphrase
 #   APK_PRIVATE_KEY   the RSA private key the .apk files were signed with
 #
+# Two more, for trying it out (the Packages workflow does, on pull requests):
+#
+#   PACKAGES_DIR   a folder of packages to use in place of the releases'
+#   REPO_URL       where the repositories will be served, if not https://runcapsule.io
+#
 # Without packages or without keys it builds nothing and says so: the rest of
 # the page is published all the same. The Project page workflow runs this.
 set -eu
-SITE=$(realpath "$1"); KEEP=${KEEP:-2}
+SITE=$(realpath "$1"); KEEP=${KEEP:-2}; URL=${REPO_URL:-https://runcapsule.io}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 n=0
+if [ -n "${PACKAGES_DIR:-}" ]; then
+  mkdir -p "$work/dl/local"
+  cp "$PACKAGES_DIR"/*.deb "$PACKAGES_DIR"/*.rpm "$PACKAGES_DIR"/*.apk "$work/dl/local/"
+  n=1
+else
 for tag in $(gh release list --limit 30 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
   mkdir -p "$work/dl/$tag"
   gh release download "$tag" -D "$work/dl/$tag" -p '*.deb' -p '*.rpm' -p '*.apk' 2>/dev/null || true
   if ls "$work/dl/$tag"/*.deb >/dev/null 2>&1; then n=$((n + 1)); echo "packages of $tag"; else rm -rf "$work/dl/$tag"; [ "$n" = 0 ] || break; fi
   [ "$n" -lt "$KEEP" ] || break
 done
+fi
 if [ "$n" = 0 ]; then echo "no release has packages yet: no repositories are built"; exit 0; fi
 if [ -z "${GPG_PRIVATE_KEY:-}" ] || [ -z "${APK_PRIVATE_KEY:-}" ]; then echo "the signing keys are not set: no repositories are built"; exit 0; fi
 
@@ -72,15 +83,15 @@ for a in x86_64 aarch64; do
   sign --armor --detach-sign -o "$rpm/$a/repodata/repomd.xml.asc" "$rpm/$a/repodata/repomd.xml"
 done
 cp "$apt/capsule.asc" "$rpm/capsule.asc"
-cat > "$rpm/capsule.repo" <<'REPO'
+cat > "$rpm/capsule.repo" <<REPO
 [capsule]
 name=capsule
-baseurl=https://runcapsule.io/rpm/$basearch
+baseurl=$URL/rpm/\$basearch
 enabled=1
 type=rpm-md
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=https://runcapsule.io/rpm/capsule.asc
+gpgkey=$URL/rpm/capsule.asc
 REPO
 
 # ---- apk ----
@@ -91,7 +102,11 @@ openssl rsa -in "$work/apkkey/capsule.rsa" -pubout -out "$work/apkkey/capsule.rs
 chmod 644 "$work/apkkey/capsule.rsa"   # read inside the container below, which is thrown away with it
 for a in x86_64 aarch64; do
   mkdir -p "$apk/$a"
-  cp "$work"/dl/*/*_"$a".apk "$apk/$a/"
+  # apk asks a repository for <name>-<version>.apk, so capsule_0.17.0-r1_x86_64.apk becomes capsule-0.17.0-r1.apk.
+  for f in "$work"/dl/*/*_"$a".apk; do
+    b=$(basename "$f" "_$a.apk")
+    cp "$f" "$apk/$a/capsule-${b#capsule_}.apk"
+  done
 done
 docker run --rm -v "$apk:/repo" -v "$work/apkkey:/keys:ro" alpine:3.23 sh -ec '
   apk add --no-cache --quiet abuild >/dev/null 2>&1
