@@ -58,7 +58,10 @@ install -D -m 644 e2e.pub /etc/capsule/trust.d/e2e.pub
 mkdir -p /var/lib/capsule/apps /etc/capsule/apps
 cp -a e2e /var/lib/capsule/apps/e2e
 echo 'CAPSULE_ARGS=-publish 127.0.0.1:18300:8080' > /etc/capsule/apps/e2e.env
-if command -v systemctl >/dev/null 2>&1; then
+# The tree's own unit, unless the capsule under test came from a package, which brings its own.
+if [ "$CAPSULE" != /usr/local/bin/capsule ]; then
+  :
+elif command -v systemctl >/dev/null 2>&1; then
   install -D -m 644 "$REPO/dist/systemd/capsule@.service" /etc/systemd/system/capsule@.service
   systemctl daemon-reload
 else

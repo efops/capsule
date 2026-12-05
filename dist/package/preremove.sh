@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run by the package manager before capsule's files are taken away. On an
+# upgrade it does nothing: running capsules go on under the program that
+# started them. Settings in /etc/capsule and data in /var/lib/capsule are
+# never touched, by removal or by purge.
+set -e
+case "${1:-remove}" in
+  remove|purge|0) ;;   # deb says remove, rpm says 0, apk says nothing
+  *) exit 0 ;;         # an upgrade
+esac
+
+if [ -n "$(capsule ps 2>/dev/null | tail -n +2)" ]; then
+  echo "capsule: capsules are still running; stop them first (capsule ps, capsule kill, systemctl stop 'capsule@*')" >&2
+  exit 1
+fi
+if [ -d /run/systemd/system ]; then
+  systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
+fi
+if [ -f /etc/apparmor.d/capsule ]; then
+  apparmor_parser -R /etc/apparmor.d/capsule 2>/dev/null || true
+  rm -f /etc/apparmor.d/capsule
+fi
+exit 0

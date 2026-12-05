@@ -10,6 +10,10 @@ A runtime that runs nothing unless it is sealed, trusted and allowed.
 curl -fsSL https://runcapsule.io/install.sh | sudo sh
 ```
 
+That adds capsule's signed repository and installs the package with `apt`,
+`dnf`, `yum`, `zypper` or `apk`, whichever the host has; [docs/INSTALL.md](docs/INSTALL.md)
+has the same steps by hand.
+
 A capsule is a plain directory: a manifest, a root filesystem and a signature
 over both. `capsule run` checks the signature against keys the host trusts,
 checks the conditions sealed into the manifest, and only then starts the

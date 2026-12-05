@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
 
-Nothing in the program changed; these are around it.
+Packages for apt, dnf, yum, zypper and apk, from signed repositories on runcapsule.io (#66), and the project page's new home. Nothing in the program itself changed.
 
 ### Added
+
+- **Packages**: every release now has a `.deb`, an `.rpm` and an `.apk` for x86-64 and arm64, built from the release's own archives by `dist/package/build.sh` in the Packages workflow. They put `capsule` and `capsule-cipher` in `/usr/bin` and the units in `/usr/lib/systemd`, create the folders and the `capsule` group, turn on the helper's socket and, on AppArmor 4, load the profile: what `dist/install.sh` does, done by the package manager. What capsule's features use (`newuidmap`, WireGuard tools, cryptsetup, nftables) is recommended by the package and so installed with it. Removing the package keeps settings and data, and refuses while capsules run.
+- **Signed repositories** at `runcapsule.io/apt`, `runcapsule.io/rpm` and `runcapsule.io/apk`, built into the page from the two latest releases (`tools/packages/repos.sh`). apt and apk check a signed index; dnf, yum and zypper check the index and each package's own signature. With one in place, capsule is upgraded with the rest of the system.
+- **The one line uses them**: `curl -fsSL https://runcapsule.io/install.sh | sudo sh` now adds the repository and installs the package on Debian, Ubuntu, Fedora, the RHEL family, openSUSE and Alpine, and moves a host that had capsule from an archive over to it. Elsewhere, when the repository cannot be reached, or with `CAPSULE_METHOD=archive`, it installs from the archive as before. `remove` asks the package manager and takes the repository off as well. [docs/INSTALL.md](docs/INSTALL.md) has the same steps by hand.
+- **Every pull request that touches packaging is tried**: the workflow signs its packages with keys made for that run, builds the repositories and installs from them in a container of each of the eight distributions.
+
+Also since 0.16.0, around the program:
 
 - **Installing in one line** (#58): `curl -fsSL https://runcapsule.io/install.sh | sudo sh` picks the latest release for the machine, checks it against the release's SHA-256 list, installs the packages capsule's features use on the distribution, and runs `dist/install.sh`. Run again, it upgrades; with `remove` or `remove --purge` it takes capsule off. Tried on all eight distributions the suites run on.
 - **Why capsule**, on the project page and in the README: the same seven questions asked of an engine that runs images, of a cluster with a control plane, and of capsule, and when something else fits better.
@@ -12,6 +19,22 @@ Nothing in the program changed; these are around it.
 - **The project page is at [runcapsule.io](https://runcapsule.io)**, with `robots.txt` and `llms.txt` at its root. The old address forwards to it, and so does runcapsule.dev.
 - **The documentation is on runcapsule.io** (#64): the guide, installing, the commands, the design reference, the cipher's specification and this changelog are built into pages from the same Markdown whenever the page is published (`tools/site/build.py`), with three pages on what sets capsule apart, a sitemap made from them, an error page, icons, and a notice to search engines when pages change.
 - **Animated pictures** of the three checks, the walls around a key and a fleet without a scheduler (#51), a code of conduct (#53), and an accessibility statement with the fixes its audit found (#55).
+
+### Changed
+
+- The AppArmor profile attaches to `/usr/bin/capsule` as well as `/usr/local/bin/capsule`.
+
+### Known issues and limits
+
+- **There is no snap and no Flatpak.** Both run a program inside a confinement of their own, and capsule makes user namespaces, cgroups and mounts itself, installs systemd units and loads an AppArmor profile. A snap could only be published with "classic" confinement, which the store grants by hand to few projects, and would then be the same files with less of the system's checking. Nothing was published there.
+- **Not in any distribution's own archive.** The repositories are capsule's. Being in Debian or Fedora itself means their review and their build of the source, which has not been asked for.
+- **The first install trusts HTTPS.** The repository key is fetched from runcapsule.io the first time; later upgrades are checked against the key the host has. The packages are signed in the release workflow on GitHub with keys kept as the repository's secrets, so a takeover of the project's GitHub account is not something the signatures protect against.
+- **capsule's `capsule@.service` takes the place of systemd's.** systemd 256 and later (Fedora 43, Ubuntu 26.04) ships a unit template of that name for a feature of its own, also called capsules. capsule's unit is in `/etc/systemd/system`, from a package as from an archive, and systemd uses that one; on a host with capsule installed, systemd's feature of the same name does not start. Renaming capsule's unit would break every `systemctl start capsule@<name>` in use, so it stays.
+- **The two latest releases** are in the repositories; older packages remain attached to their releases.
+- **A package cannot be installed beside an archive install** without the one line: installed by hand over a copy in `/usr/local/bin`, the package says so and the old copy keeps being used until `... | sudo sh -s -- remove-archive` takes it away.
+- **arm64 packages are built and their contents are the tested arm64 binaries, but installing them was not tried on an arm64 host.**
+- `runcapsule.dev` forwards to the page over HTTP only as far as could be tested.
+- The limits of 0.16.0 stand.
 
 ## 0.16.0
 
