@@ -47,6 +47,12 @@ export GNUPGHOME="$work/gnupg"
 mkdir -m 700 "$GNUPGHOME"
 printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --quiet --import
 KEY=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+# The keys must be the ones whose public halves are in the source tree, where anyone can compare them.
+HERE=$(dirname "$(realpath "$0")"); PUB="$HERE/../../dist/package/keys"
+if [ -z "${PACKAGES_DIR:-}" ]; then
+  want=$(gpg --batch --show-keys --with-colons "$PUB/capsule-packages.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+  [ "$KEY" = "$want" ] || { echo "the OpenPGP key is not the one in dist/package/keys ($want)"; exit 1; }
+fi
 sign() { gpg --batch --yes --quiet --pinentry-mode loopback --digest-algo SHA512 -u "$KEY" "$@"; }
 
 # ---- apt ----
@@ -99,6 +105,9 @@ apk="$SITE/apk"
 mkdir -p "$work/apkkey"
 ( umask 077; printf '%s\n' "$APK_PRIVATE_KEY" > "$work/apkkey/capsule.rsa" )
 openssl rsa -in "$work/apkkey/capsule.rsa" -pubout -out "$work/apkkey/capsule.rsa.pub" 2>/dev/null
+if [ -z "${PACKAGES_DIR:-}" ] && ! cmp -s "$work/apkkey/capsule.rsa.pub" "$PUB/capsule.rsa.pub"; then
+  echo "the apk key is not the one in dist/package/keys"; exit 1
+fi
 chmod 644 "$work/apkkey/capsule.rsa"   # read inside the container below, which is thrown away with it
 for a in x86_64 aarch64; do
   mkdir -p "$apk/$a"

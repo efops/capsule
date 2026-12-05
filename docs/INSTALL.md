@@ -98,6 +98,19 @@ key the host already has. An archive is checked against the SHA-256 list
 published with the release, which shows it is the one listed and arrived
 whole.
 
+The OpenPGP key that signs the apt and rpm repositories is RSA-4096, named
+"capsule packages", with the fingerprint
+
+```
+3A80 DB57 513D FD65 CC9B  0B9D 0BFD EB3C B2E7 42C6
+```
+
+Its public half and the apk key's are in the source tree too, in
+[`dist/package/keys`](../dist/package/keys), so what runcapsule.io serves can
+be compared with what the repository holds: `gpg --show-keys
+/usr/share/keyrings/capsule.gpg` prints the fingerprint of the one a host
+fetched.
+
 The packages are signed in the project's release workflow on GitHub, with
 keys kept as that repository's secrets. So neither check protects against
 the project's GitHub account being taken over. To look before running,
