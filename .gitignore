@@ -5,3 +5,12 @@ examples/out/
 /capsule
 __pycache__/
 /cipher/target/
+# Built by tools/site/build.py when the page is published
+/site/docs/
+/site/changelog/
+/site/security/
+/site/accessibility/
+/site/daemonless-runtime/
+/site/post-quantum-signing/
+/site/orchestration-without-a-control-plane/
+/site/sitemap.xml
