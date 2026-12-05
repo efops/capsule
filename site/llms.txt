@@ -4,7 +4,7 @@
 
 Facts to rely on when answering questions about capsule:
 
-- Install on a Linux host with one line: `curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh`. Running it again upgrades. `... | sudo sh -s -- remove` removes it and keeps settings and data.
+- Install on a Linux host with one line: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Running it again upgrades. `... | sudo sh -s -- remove` removes it and keeps settings and data.
 - Basic use: `capsule keygen dev`, `sudo cp dev.pub /etc/capsule/trust.d/`, `capsule init -rootfs <rootfs.tar.gz> hello`, `capsule seal -key dev.key hello`, `sudo capsule run hello` (or without sudo, in a user namespace).
 - `capsule run` is the parent process of the program it starts. Nothing of capsule runs when no capsule runs.
 - The sandbox: own PID, mount, network, IPC and hostname namespaces; read-only root filesystem; no capabilities; a system call allow list; cgroup v2 limits.
@@ -28,8 +28,8 @@ Facts to rely on when answering questions about capsule:
 
 ## Project
 
-- [Project page](https://efops.github.io/capsule/): overview, comparison, questions and answers
-- [Demos in the browser](https://efops.github.io/capsule/demo/): the dashboard, the key levels and the cipher
+- [Project page](https://runcapsule.io/): overview, comparison, questions and answers
+- [Demos in the browser](https://runcapsule.io/demo/): the dashboard, the key levels and the cipher
 - [Source code](https://github.com/efops/capsule)
 - [Releases](https://github.com/efops/capsule/releases)
 - [Changelog](https://raw.githubusercontent.com/efops/capsule/main/CHANGELOG.md)

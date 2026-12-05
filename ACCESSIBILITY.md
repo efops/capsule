@@ -1,7 +1,7 @@
 # Accessibility
 
-This is about the [project page](https://efops.github.io/capsule/) and its
-[demo page](https://efops.github.io/capsule/demo/). The aim for both is
+This is about the [project page](https://runcapsule.io/) and its
+[demo page](https://runcapsule.io/demo/). The aim for both is
 level AA of the Web Content Accessibility Guidelines (WCAG) 2.2.
 
 capsule itself is a command-line program: it prints plain text, uses no

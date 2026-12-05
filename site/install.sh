@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install capsule on a Linux host, in one line:
 #
-#   curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh
+#   curl -fsSL https://runcapsule.io/install.sh | sudo sh
 #
 # It works out the machine, downloads the latest release from GitHub, checks
 # the archive against the release's SHA-256 list, installs the packages
@@ -79,7 +79,7 @@ main() {
   done
 
   [ "$(uname -s)" = Linux ] || die "capsule runs on Linux; this is $(uname -s)"
-  [ "$(id -u)" = 0 ] || die "run it as root:  curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh"
+  [ "$(id -u)" = 0 ] || die "run it as root:  curl -fsSL https://runcapsule.io/install.sh | sudo sh"
   case "$(uname -m)" in
     x86_64|amd64) arch=amd64 ;;
     aarch64|arm64) arch=arm64 ;;

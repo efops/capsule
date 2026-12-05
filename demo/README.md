@@ -18,7 +18,7 @@ The pictures below are recordings of the scripts' own output, made on Ubuntu
 
 Three more demos need no host at all: the dashboard on recorded telemetry,
 the key levels, and capsule's own cipher run
-[in the browser](https://efops.github.io/capsule/demo/).
+[in the browser](https://runcapsule.io/demo/).
 
 ## first.sh
 
