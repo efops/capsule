@@ -1,0 +1,73 @@
+# Builds the .deb, .rpm and .apk of a release from its archives and attaches
+# them to it; the Project page workflow then puts them in the repositories on
+# runcapsule.io. On a pull request that touches the packaging it builds the
+# same packages from the latest release, unsigned, as an artifact to try.
+name: Packages
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to package, for example v0.17.0
+        required: true
+  pull_request:
+    paths: ["dist/**", ".github/workflows/packages.yml"]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+      - name: Fetch the release's archives and check them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          TAG=$WANT
+          if [ -z "$TAG" ]; then TAG=$(gh release view --json tagName --jq .tagName); fi
+          gh release download "$TAG" -p 'capsule-*-linux-*.tar.gz' -p SHA256SUMS -D archives
+          (cd archives && sha256sum -c SHA256SUMS)
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - name: Build the packages
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+          APK_PRIVATE_KEY: ${{ secrets.PACKAGES_APK_KEY }}
+        run: |
+          umask 077
+          if [ "${{ github.event_name }}" != pull_request ] && [ -n "$GPG_PRIVATE_KEY" ] && [ -n "$APK_PRIVATE_KEY" ]; then
+            printf '%s\n' "$GPG_PRIVATE_KEY" > "$RUNNER_TEMP/capsule.asc"
+            printf '%s\n' "$APK_PRIVATE_KEY" > "$RUNNER_TEMP/capsule.rsa"
+            export GPG_KEY_FILE="$RUNNER_TEMP/capsule.asc" APK_KEY_FILE="$RUNNER_TEMP/capsule.rsa"
+          elif [ "${{ github.event_name }}" != pull_request ]; then
+            echo "::error::the signing keys (PACKAGES_GPG_KEY, PACKAGES_APK_KEY) are not set"; exit 1
+          fi
+          umask 022
+          for arch in amd64 arm64; do
+            tar -xzf "archives/capsule-$VERSION-linux-$arch.tar.gz" -C archives 2>/dev/null
+            sh dist/package/build.sh "archives/capsule-$VERSION-linux-$arch" "$VERSION" "$arch" packages
+          done
+          rm -f "$RUNNER_TEMP/capsule.asc" "$RUNNER_TEMP/capsule.rsa"
+          (cd packages && sha256sum * > ../PACKAGES-SHA256SUMS && cat ../PACKAGES-SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            packages/
+            PACKAGES-SHA256SUMS
+      - name: Attach them to the release, and publish the repositories
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" packages/* PACKAGES-SHA256SUMS --clobber
+          gh workflow run "Project page" --ref main
