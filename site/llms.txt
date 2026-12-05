@@ -26,6 +26,13 @@ Facts to rely on when answering questions about capsule:
 - [Design reference](https://raw.githubusercontent.com/efops/capsule/main/README.md): how each part works and why
 - [The cipher's specification](https://raw.githubusercontent.com/efops/capsule/main/docs/CIPHER.md): capsule's own cipher, its test vectors and its limits
 
+## The same documentation as pages
+
+- [Documentation](https://runcapsule.io/docs/)
+- [A Linux runtime without a daemon](https://runcapsule.io/daemonless-runtime/)
+- [Post-quantum signing for what you deploy](https://runcapsule.io/post-quantum-signing/)
+- [Orchestration without a control plane](https://runcapsule.io/orchestration-without-a-control-plane/)
+
 ## Project
 
 - [Project page](https://runcapsule.io/): overview, comparison, questions and answers

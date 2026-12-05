@@ -1,9 +1,9 @@
-# Publishes site/ to GitHub Pages whenever it changes on main.
+# Publishes site/ to GitHub Pages whenever it, or the documentation it is built from, changes on main.
 name: Project page
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/site/**", "docs/**", "README.md", "CHANGELOG.md", "SECURITY.md", "ACCESSIBILITY.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the day each page last changed comes from the history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the documentation pages
+        run: |
+          pip install --quiet markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
+          python3 tools/site/build.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Tell search engines what changed (IndexNow)
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request
+          urls = re.findall(r"<loc>(.*?)</loc>", open("site/sitemap.xml").read())
+          body = {"host": "runcapsule.io", "key": "3894ce27ca9f69713cff433445ea6427", "keyLocation": "https://runcapsule.io/3894ce27ca9f69713cff433445ea6427.txt", "urlList": urls}
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", json.dumps(body).encode(), {"Content-Type": "application/json; charset=utf-8"})
+          print(urllib.request.urlopen(req, timeout=30).status, "for", len(urls), "addresses")
+          PY
