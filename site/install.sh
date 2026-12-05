@@ -41,8 +41,9 @@ packages() {
     *" debian "*|*" ubuntu "*)
       say "installing packages: uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session"
       export DEBIAN_FRONTEND=noninteractive
-      apt-get update -qq || true
-      apt-get install -y -qq uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session ;;
+      # Just after a boot the unattended upgrade often holds apt's lock: wait for it, up to three minutes.
+      apt-get -o DPkg::Lock::Timeout=180 update -qq || true
+      apt-get -o DPkg::Lock::Timeout=180 install -y -qq uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session ;;
     *" fedora "*)
       case " $id $like " in
         *" rhel "*|*" centos "*)
