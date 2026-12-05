@@ -7,7 +7,7 @@ A runtime that runs nothing unless it is sealed, trusted and allowed.
 <a href="https://www.buymeacoffee.com/efkanisazade"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
 
 ```sh
-curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh
+curl -fsSL https://runcapsule.io/install.sh | sudo sh
 ```
 
 A capsule is a plain directory: a manifest, a root filesystem and a signature
@@ -272,7 +272,7 @@ not, why.
 
 ## Demos
 
-Without installing anything: [three demos in the browser](https://efops.github.io/capsule/demo/).
+Without installing anything: [three demos in the browser](https://runcapsule.io/demo/).
 The dashboard on telemetry recorded from ten capsules, what each key level
 still holds when a kind of mathematics falls, and capsule's own cipher,
 computed in the page and checked against this code's answers.

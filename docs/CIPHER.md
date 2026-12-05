@@ -204,7 +204,7 @@ For each: the first 32 bytes of the keystream, the SHA-256 of its first
 `python3 docs/cipher/reference.py` checks all three, and so does
 `capsule-cipher selftest`. The Go implementation, the Rust implementation,
 the Python reference and the JavaScript on the
-[demo page](https://efops.github.io/capsule/demo/#cipher) share no code and
+[demo page](https://runcapsule.io/demo/#cipher) share no code and
 give the same bytes.
 
 ## 9. What is aimed at, and what is known

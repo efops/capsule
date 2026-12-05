@@ -9,7 +9,7 @@ installation, and how to upgrade or remove it. For what to do next, see
 On the Linux host, one line installs the latest release:
 
 ```sh
-curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh
+curl -fsSL https://runcapsule.io/install.sh | sudo sh
 ```
 
 It picks the build for the machine (x86-64 or arm64), downloads it from the
@@ -19,12 +19,12 @@ is in the archive, which section 3 describes. Run it again to upgrade.
 
 | To | Run |
 |---|---|
-| Install a release other than the latest | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo CAPSULE_VERSION=0.16.0 sh` |
-| Leave the distribution's packages alone | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo CAPSULE_DEPS=no sh` |
-| Remove capsule, keeping settings and data | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo sh -s -- remove` |
-| Remove it with settings and data | `curl -fsSL https://efops.github.io/capsule/install.sh \| sudo sh -s -- remove --purge` |
+| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.16.0 sh` |
+| Leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_DEPS=no sh` |
+| Remove capsule, keeping settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove` |
+| Remove it with settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove --purge` |
 
-On a host without `curl` (Alpine), `wget -qO- https://efops.github.io/capsule/install.sh | sh` as root does the same.
+On a host without `curl` (Alpine), `wget -qO- https://runcapsule.io/install.sh | sh` as root does the same.
 
 The check shows that the archive is the one the release lists and that it
 arrived whole. Both come from GitHub over HTTPS, so it is no protection if
@@ -306,7 +306,7 @@ Settings, keys, volumes and the log are untouched by an upgrade.
 ## 7. Remove
 
 ```sh
-curl -fsSL https://efops.github.io/capsule/install.sh | sudo sh -s -- remove
+curl -fsSL https://runcapsule.io/install.sh | sudo sh -s -- remove
 # or, from an unpacked release or the source tree:
 sudo sh dist/uninstall.sh
 ```

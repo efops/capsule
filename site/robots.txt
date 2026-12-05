@@ -1,0 +1,6 @@
+# capsule's project page. Everything here is meant to be read, by people,
+# search engines and assistants alike.
+User-agent: *
+Allow: /
+
+Sitemap: https://runcapsule.io/sitemap.xml
