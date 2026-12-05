@@ -3,7 +3,7 @@ name: Project page
 on:
   push:
     branches: [main]
-    paths: ["site/**", "tools/site/**", "docs/**", "README.md", "CHANGELOG.md", "SECURITY.md", "ACCESSIBILITY.md", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/site/**", "tools/packages/**", "docs/**", "README.md", "CHANGELOG.md", "SECURITY.md", "ACCESSIBILITY.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,14 @@ jobs:
         run: |
           pip install --quiet markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
           python3 tools/site/build.py
+      - name: Build the package repositories (apt, rpm, apk) from the latest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GPG_PRIVATE_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+          APK_PRIVATE_KEY: ${{ secrets.PACKAGES_APK_KEY }}
+        run: |
+          sudo apt-get install -y -qq createrepo-c > /dev/null
+          sh tools/packages/repos.sh site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
