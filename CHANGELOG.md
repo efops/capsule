@@ -24,6 +24,16 @@ Also since 0.16.0, around the program:
 
 - The AppArmor profile attaches to `/usr/bin/capsule` as well as `/usr/local/bin/capsule`.
 
+### Tested on
+
+The packages, installed from the files on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): the smoke, helper, order, outer and latency suites against `/usr/bin/capsule`, as root and without root, then removal, with settings and data left in place. On Alpine 3.23, as root: smoke, outer and the end-to-end suite, which starts a capsule from the package's own OpenRC script.
+
+The repositories, signed with keys made for the run: installing with the one line and removing again in a container of each of those eight distributions, on every pull request that touches packaging. With the same repositories served on the machine: an archive install moved to the package, the smoke and helper suites after it, a second run, a pinned version and removal, on openSUSE Leap 15.6, Ubuntu 22.04 and 26.04 and Alpine 3.23.
+
+Every suite of the program, as root and without root, on the seven systemd distributions, and on Alpine as root the suites that do not need systemd; a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+Two faults were found this way and fixed before release: the `.rpm` could not be installed on Fedora 43, where systemd owns a unit of the same name, and the AppArmor profile did not attach to `/usr/bin/capsule`. On four machines the program's suites failed at first because the package trials before them had removed capsule's units; they passed in full once capsule was installed again.
+
 ### Known issues and limits
 
 - **There is no snap and no Flatpak.** Both run a program inside a confinement of their own, and capsule makes user namespaces, cgroups and mounts itself, installs systemd units and loads an AppArmor profile. A snap could only be published with "classic" confinement, which the store grants by hand to few projects, and would then be the same files with less of the system's checking. Nothing was published there.
