@@ -279,6 +279,11 @@ main() {
         remove_archive_copy
         if [ -d /run/systemd/system ]; then systemctl enable --now capsule-helper.socket 2>/dev/null || true; fi
       fi
+      # apk keeps the service script an archive install left in /etc and puts the package's
+      # beside it. The one it kept starts the copy in /usr/local, so the package's takes its place.
+      if [ -f /etc/init.d/capsule.apk-new ] && grep -q /usr/local/bin/capsule /etc/init.d/capsule 2>/dev/null; then
+        mv -f /etc/init.d/capsule.apk-new /etc/init.d/capsule
+      fi
       hash -r 2>/dev/null || true
       say "installed $(/usr/bin/capsule version)"
       next_steps
