@@ -122,12 +122,29 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		// The stored copy is what actually executes, so it is checked on
 		// every run: by fingerprint, and by contents when that has changed
 		// or the last full check is a day old.
-		print, err := fingerprint(dst, false)
-		sound := err == nil && remembered(dst+".ok", want, print)
-		if !sound && err == nil {
-			if stored, err := hashRootfs(dst); err == nil && stored == want {
-				remember(dst+".ok", want, print)
+		//
+		// Where the kernel holds the files under fs-verity, it is asked what
+		// it holds, and that is all there is to do: no file can have changed
+		// without its digest changing. Elsewhere the copy is known by its
+		// fingerprint, and read again in full when that has changed or the
+		// last full reading is a day old. A copy that could be under
+		// fs-verity and is not is put under it now.
+		sound := guarded(dst, want)
+		if !sound {
+			can := verityWorks(store)
+			print, err := fingerprint(dst, false)
+			if err == nil && !can && remembered(dst+".ok", want, print) {
 				sound = true
+			} else if err == nil {
+				if held, same, err := guardAndCheck(dst, want); err == nil && same {
+					sound = true
+					remember(dst+".ok", want, print)
+					if held {
+						if print, err := guardPrint(dst); err == nil {
+							rememberGuard(dst, want, print)
+						}
+					}
+				}
 			}
 		}
 		if sound {
@@ -157,6 +174,7 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		removeTree(dst)
 		os.Remove(dst + ".ok")
 		os.Remove(dst + ".enc")
+		os.Remove(guardRecord(dst))
 	}
 	if err := os.MkdirAll(store, 0o700); err != nil {
 		return "", err
@@ -183,6 +201,9 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		// Under fs-verity first, where there is any, and read against the seal
+		// after: what is read is then what the kernel holds from here on.
+		held := tryGuard(root)
 		got, err := hashRootfs(root)
 		if err != nil {
 			return "", err
@@ -211,6 +232,11 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		}
 		if print, err := fingerprint(dst, false); err == nil {
 			remember(dst+".ok", want, print)
+		}
+		if held {
+			if print, err := guardPrint(dst); err == nil {
+				rememberGuard(dst, want, print)
+			}
 		}
 		if sc.Seal.Encrypted {
 			rememberArchive(filepath.Join(dir, "rootfs.enc"), dst+".enc")
@@ -456,12 +482,17 @@ func cmdPrune(args []string) error {
 	removed := 0
 	for _, e := range entries {
 		path := filepath.Join(store, e.Name())
+		if strings.HasPrefix(e.Name(), ".verity-") {
+			os.Remove(path) // left by a check of what the filesystem can do that was cut short
+			continue
+		}
 		if !e.IsDir() || e.Name() == "blobs" || inUse[path] {
 			continue
 		}
 		removeTree(path) // unused rootfs, or what an interrupted import left behind
 		os.Remove(path + ".ok")
 		os.Remove(path + ".enc")
+		os.Remove(guardRecord(path))
 		removed++
 	}
 	// Pooled files that no remaining rootfs links to.

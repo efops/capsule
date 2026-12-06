@@ -168,13 +168,16 @@ func cmdInspect(args []string) error {
 	}
 	row("seal", "%s", seal.id())
 	row("signer", "%s", seal.PublicKey)
+	var changed error
 	if !seal.Encrypted {
 		got, err := hashRootfs(filepath.Join(dir, "rootfs"))
 		switch {
 		case err != nil:
 			row("rootfs", "%v", err)
+			changed = err
 		case got != seal.Rootfs:
 			row("rootfs", "changed since sealing")
+			changed = errors.New("rootfs was changed after sealing")
 		default:
 			row("rootfs", "matches the seal")
 		}
@@ -192,7 +195,10 @@ func cmdInspect(args []string) error {
 		if err != nil {
 			return err
 		}
-		return checkPolicy(dir, sc, keys, time.Now())
+		if err := checkPolicy(dir, sc, keys, time.Now()); err != nil {
+			return err
+		}
+		return changed // a run reads the rootfs against the seal as well
 	}()
 	if verdict != nil {
 		row("this host", "would refuse: %v", verdict)

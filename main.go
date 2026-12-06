@@ -92,6 +92,7 @@ const usage = `usage:
                                              or restore one capsule's, or let another host open
                                              its encrypted volumes
     capsule prune                            delete stored rootfs copies nothing is using
+    capsule guard [on | off]                 whether the kernel guards stored files (fs-verity); turn it on
 
 Signatures are Ed25519 plus ML-DSA-87 and key wraps are X25519 plus
 ML-KEM-1024; both halves must hold. Keys and hosts from before 0.8.0 keep
@@ -151,6 +152,8 @@ func main() {
 		err = cmdVolumes(args)
 	case "prune":
 		err = cmdPrune(args)
+	case "guard":
+		err = cmdGuard(args)
 	case "identity":
 		err = cmdIdentity(args)
 	case "host":

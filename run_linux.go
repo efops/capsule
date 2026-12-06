@@ -188,9 +188,43 @@ func cmdRun(args []string) error {
 			keepOutOfSwap(rootless)
 		}
 	}
+	needVerity, err := hostRequires("verity")
+	if err != nil {
+		return refuse(err)
+	}
+	if !sc.Seal.Encrypted && (needVerity || guardMode() == "image") && !verityWorks(store) {
+		// The store's filesystem cannot put a file under fs-verity. The
+		// capsule's files go into a filesystem of their own that can.
+		bytes, files := treeNeeds(filepath.Join(dir, "rootfs"))
+		open := openGuardedStore
+		if rootless {
+			open = helperGuardedStore
+		}
+		if path, release, err := open(sc.Seal.Rootfs, bytes, files); err == nil {
+			store = path
+			defer release()
+		} else if !needVerity {
+			if errors.Is(err, errNoHelper) {
+				err = errors.New("that takes root, or membership of the capsule group")
+			}
+			fmt.Fprintln(os.Stderr, "capsule: running from files the kernel does not guard, as a filesystem with fs-verity could not be made for them:", err)
+		}
+	}
 	rootfs, err := importRootfs(dir, sc, store)
 	if err != nil {
 		return refuse(err)
+	}
+	if needVerity && !guarded(rootfs, sc.Seal.Rootfs) {
+		_, how := guardState(store)
+		switch {
+		case sc.Seal.Encrypted && strings.HasPrefix(store, runDir):
+			how = "an encrypted capsule opened into memory cannot be put under fs-verity. With root, or as a member of the capsule group, it is kept in an encrypted filesystem of its own that can"
+		case sc.Seal.Encrypted:
+			how = "its encrypted store was made by a capsule older than 0.18.0, without fs-verity. `capsule prune` removes it once nothing runs from it, and the next run makes it again"
+		case rootless:
+			how += " (for a user that takes membership of the capsule group)"
+		}
+		return refuse(errors.New("this host runs a capsule only from files the kernel guards (require: verity), and these are not: " + how))
 	}
 	if err := countRun(dir, sc, now); err != nil {
 		return refuse(err)
