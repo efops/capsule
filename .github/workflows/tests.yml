@@ -1,0 +1,36 @@
+# The unit tests, on every pull request and on main. The suites in test/
+# need root, real kernels and several distributions; they are run on test
+# machines before each release, and the changelog says where.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: capsule-cipher, built and tested
+        run: |
+          cargo test --release --manifest-path cipher/Cargo.toml
+          make cipher
+      - name: Unit tests, with the Rust program checked against the Go code
+        run: go test ./...
+      - name: Linux binaries for both architectures
+        run: make linux
+      - name: Builds on macOS too
+        run: GOOS=darwin GOARCH=arm64 go build -o /dev/null .
