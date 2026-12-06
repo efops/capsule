@@ -16,6 +16,7 @@ The kernel holds a capsule to its seal (#73), and a recording of a real applicat
 
 ### Changed
 
+- **The unit tests run on every pull request** (#77): a `Tests` workflow runs `gofmt`, `go vet`, the Go tests with `capsule-cipher` built beside them so the two are checked against each other, the Rust tests, and the builds for Linux on both architectures and for macOS. The README shows its state, and that of the Packages and Project page workflows, as badges.
 - **The one line says less on Debian and Ubuntu** (#70): dpkg's progress lines and the report `needrestart` prints about the whole system after any install are no longer shown; what apt printed is shown in full if the install fails.
 
 ### Fixed
