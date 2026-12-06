@@ -126,7 +126,9 @@ install_package() { # install_package MANAGER [VERSION]
       # Just after a boot the unattended upgrade often holds apt's lock: wait for it, up to three minutes.
       apt-get -o DPkg::Lock::Timeout=180 update -qq -o Dir::Etc::sourcelist=sources.list.d/capsule.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
       apt-get -o DPkg::Lock::Timeout=180 update -qq || true
-      apt-get -o DPkg::Lock::Timeout=180 install -y -qq "capsule${v:+=$v-1}"
+      # Without dpkg's progress lines, and without needrestart's report on the whole system after it.
+      NEEDRESTART_SUSPEND=1 apt-get -o DPkg::Lock::Timeout=180 -o Dpkg::Use-Pty=0 install -y -qq "capsule${v:+=$v-1}" > "$tmp/apt.out" 2>&1 || { cat "$tmp/apt.out" >&2; return 1; }
+      grep -e '^Setting up' -e '^capsule:' "$tmp/apt.out" || true
       ;;
     dnf|yum)
       # wireguard-tools, which the package recommends, is in EPEL on the RHEL family.
