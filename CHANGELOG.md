@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Alpine, moving from an archive to the package** (#68): apk kept the service script of the archive install, which starts `/usr/local/bin/capsule`, and put the package's beside it as `capsule.apk-new`; once the one line had removed the old copy, `rc-service capsule.<name> start` failed. The one line now puts the package's script in place. A host already moved is put right by running the one line again or by `mv /etc/init.d/capsule.apk-new /etc/init.d/capsule`. A fresh install was never affected. Found by the end-to-end suite after installing from the live repository.
+
 ## 0.17.0
 
 Packages for apt, dnf, yum, zypper and apk, from signed repositories on runcapsule.io (#66), and the project page's new home. Nothing in the program itself changed.
