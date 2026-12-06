@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **The one line says less on Debian and Ubuntu** (#70): dpkg's progress lines and the report `needrestart` prints about the whole system after any install are no longer shown; what apt printed is shown in full if the install fails.
+
 ### Fixed
 
 - **Alpine, moving from an archive to the package** (#68): apk kept the service script of the archive install, which starts `/usr/local/bin/capsule`, and put the package's beside it as `capsule.apk-new`; once the one line had removed the old copy, `rc-service capsule.<name> start` failed. The one line now puts the package's script in place. A host already moved is put right by running the one line again or by `mv /etc/init.d/capsule.apk-new /etc/init.d/capsule`. A fresh install was never affected. Found by the end-to-end suite after installing from the live repository.
