@@ -14,6 +14,12 @@ That adds capsule's signed repository and installs the package with `apt`,
 `dnf`, `yum`, `zypper` or `apk`, whichever the host has; [docs/INSTALL.md](docs/INSTALL.md)
 has the same steps by hand.
 
+<p align="center"><a href="https://runcapsule.io/demo/#real"><img src="site/demo/real.gif" width="880" alt="A terminal recording, 87 seconds: capsule is installed with one line on a clean Ubuntu host; Prometheus is built into a capsule from its release archive, sealed, run as a systemd service and queried; one line of it is changed and the host refuses to run it; the signed log shows the run and the refusal."></a></p>
+
+That is a real session, not a drawing: [`demo/prometheus/demo.sh`](demo/prometheus/demo.sh)
+typed and ran each command on Ubuntu 24.04. With controls and as text:
+[runcapsule.io/demo](https://runcapsule.io/demo/#real).
+
 A capsule is a plain directory: a manifest, a root filesystem and a signature
 over both. `capsule run` checks the signature against keys the host trusts,
 checks the conditions sealed into the manifest, and only then starts the

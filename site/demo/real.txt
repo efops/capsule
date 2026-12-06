@@ -1,0 +1,74 @@
+# capsule: a real application, sealed and running. Ubuntu 24.04, nothing installed yet.
+
+# 1. Install. One line: it adds capsule's signed apt repository and installs the package.
+$ curl -fsSL https://runcapsule.io/install.sh | sudo sh
+installing capsule's package with apt, from https://runcapsule.io
+Setting up capsule (0.17.0-1) ...
+installed capsule 0.17.0
+
+Next:
+  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts
+  https://runcapsule.io/docs/guide/    the guide, from the first run on
+  sudo usermod -aG capsule t    to use fast tunnels, sized volumes and low ports without root
+
+# 2. A signing key. This host will run only what a key it trusts has sealed.
+$ capsule keygen dev
+$ sudo cp dev.pub /etc/capsule/trust.d/
+
+# 3. The application: Prometheus, from its own release archive, on a 3 MB Alpine base.
+$ curl -fsSLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/\
+  alpine-minirootfs-3.20.3-x86_64.tar.gz
+$ curl -fsSLO https://github.com/prometheus/prometheus/releases/download/v3.16.0/\
+  prometheus-3.16.0.linux-amd64.tar.gz
+$ cat prometheus.cue
+// Prometheus, the monitoring system, as a capsule.
+capsule: {
+    name: "prometheus"
+    command: ["/opt/prometheus-3.16.0.linux-amd64/prometheus",
+        "--config.file=/etc/prometheus.yml", "--storage.tsdb.path=/data"]
+    publish: [9090]                           // the only port that may be opened
+    volumes: [{name: "data", path: "/data"}]  // everything else is read-only
+    limits: {memory: "512M", cpus: 1, pids: 128}
+}
+rootfs: {
+    from: "alpine-minirootfs-3.20.3-x86_64.tar.gz"
+    add: [{from: "prometheus-3.16.0.linux-amd64.tar.gz", to: "/opt"}]
+    files: "/etc/prometheus.yml": contents: """
+        scrape_configs:
+          - job_name: prometheus
+            scrape_interval: 2s
+            static_configs: [{targets: ["localhost:9090"]}]
+
+        """
+}
+$ capsule build -key dev.key prometheus.cue
+built and sealed prometheus sha256:f9e6019dd5e67db63a6bd156bb440aa18e0005ba90761c517ae775bc17974e28
+
+# 4. Run it as a service. No daemon, no image, no registry: a signed folder, and systemd.
+$ sudo cp -a prometheus /var/lib/capsule/apps/
+$ echo 'CAPSULE_ARGS=-publish 127.0.0.1:9090:9090' | sudo tee /etc/capsule/apps/prometheus.env
+CAPSULE_ARGS=-publish 127.0.0.1:9090:9090
+$ sudo systemctl start capsule@prometheus
+$ sudo capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+prometheus-e5002540                   9        29.8M       512.0M        1
+$ curl -s localhost:9090/api/v1/status/buildinfo | jq '.data | {version, goVersion}'
+{
+  "version": "3.16.0",
+  "goVersion": "go1.27.3"
+}
+$ curl -s 'localhost:9090/api/v1/query?query=up' | jq -c '.data.result[0].value'
+[1796555939.415,"1"]
+
+# 5. Change one line of it after sealing, and the host refuses to run it.
+$ echo '# one more line' >> prometheus/rootfs/etc/prometheus.yml
+$ sudo capsule run prometheus
+capsule: refusing to run: rootfs was changed after sealing
+
+# 6. Every run and every refusal is in the host's signed, chained log.
+$ sudo capsule log | tail -3
+ 659  2026-12-06T11:18:47Z  run      prometheus       prometheus-e5002540
+ 660  2026-12-06T11:19:09Z  refused  prometheus       rootfs was changed after sealing
+661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4
+
+# That is all of it.  https://runcapsule.io

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **A recording of a real application** (#70): 87 seconds of a terminal on a clean Ubuntu 24.04 host, on [the demo page](https://runcapsule.io/demo/#real) and in the README. capsule is installed with the one line; Prometheus 3.16.0 is built into a capsule from its release archive, sealed, run as a systemd service and queried; one line is changed and the host refuses it; the signed log shows both. `demo/prometheus/demo.sh` is what typed and ran it, and `demo/prometheus/prometheus.cue` is the capsule. The page has it as a video that does not start by itself, as an asciinema file and as text.
+
 ### Changed
 
 - **The one line says less on Debian and Ubuntu** (#70): dpkg's progress lines and the report `needrestart` prints about the whole system after any install are no longer shown; what apt printed is shown in full if the install fails.
