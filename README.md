@@ -407,6 +407,60 @@ fields are rejected.
 - No capabilities, no new privileges, and a syscall allow list. Calls not on it fail as if the kernel lacked them, including calls newer than this build.
 - cgroup limits on memory, CPU and process count.
 - The rootfs that runs is a verified private copy, not the directory you pointed at. A killed supervisor is cleaned up after, tunnel included, by the next capsule command on the host.
+- The kernel holds that copy's files under fs-verity where the filesystem does it, which is the next section.
+
+## The kernel guards what was sealed
+
+A seal says what a capsule's files are. Until 0.18.0 it was capsule alone
+that held a host to it: the stored copy was read against the seal, and
+between one reading and the next its files were ordinary files. Now the
+kernel holds them.
+
+Every file of a stored root filesystem is put under
+[fs-verity](https://docs.kernel.org/filesystems/fsverity.html), a part of
+Linux since 5.4. The filesystem keeps a Merkle tree over the file's
+contents, and from then on the kernel:
+
+- refuses to open the file for writing, to truncate it or to map it
+  writable, **whoever asks, root included**;
+- checks every block it reads from the disk against the tree, so a block
+  changed underneath the filesystem is an I/O error to the program that
+  reads it, never data;
+- names the file's digest, the root of its tree, to whoever asks.
+
+capsule puts the files under it first and reads them against the seal
+after, so what was read is what the kernel holds. A later start asks the
+kernel for the digests and compares them with the ones it recorded: no
+contents are read again, and no modification time is trusted.
+
+```sh
+capsule guard            # whether this host's store is under it, and how
+sudo capsule guard on    # turn it on where it is not
+```
+
+| The store is on | What happens |
+|---|---|
+| btrfs, or ext4 with the `verity` feature | Nothing to do. Every stored file is under fs-verity from the first run |
+| ext4 without the feature, which is how most distributions make it | `sudo capsule guard on` turns the feature on for the mounted filesystem (`tune2fs -O verity`) and puts what is already stored under it. The feature stays: kernels before 5.4 then mount that filesystem read-only |
+| XFS, or anything else without fs-verity | `capsule guard on` has each capsule's files kept in an ext4 filesystem of their own, in one file, mounted while the capsule runs. With root, and without it through the helper. The files of different capsules are then not shared on disk |
+
+**A host can require it.** A line `verity` in `/etc/capsule/require` makes
+the host refuse to run a capsule from files the kernel does not hold, and
+say what is missing. On a filesystem without fs-verity that line alone gets
+each capsule its own filesystem. An encrypted capsule is guarded in its
+encrypted store; one that can only be opened into memory (no root, no
+helper) is refused on such a host.
+
+What it does not do: fs-verity guards a file's contents, not the folder the
+file is in. Whoever may write to the store, which is root or the user whose
+store it is, can still take a file away and put another in its place. The
+digests then differ, so the next start sees it, reads everything against
+the seal and imports the capsule again; a capsule already running has the
+other file until then. Root on a host can do as it likes with what the host
+runs, with or without this. What fs-verity ends is the quieter kind of
+change: a write into a stored file, by a bug, a tool or an intruder who
+does not replace whole files, and a disk returning other bytes than were
+written.
 
 ## Policy
 
@@ -782,6 +836,7 @@ capsule metrics                     # how each capsule has done, and what is out
 capsule dashboard                   # the same as a page with charts, while this command runs
 capsule log                         # every run, exit and refusal; verifies the chain
 capsule prune                       # delete stored rootfs copies nothing uses
+capsule guard                       # whether the kernel guards what is stored (fs-verity)
 ```
 
 **As a service.** Put the capsule in `/var/lib/capsule/apps/<name>` and:
@@ -830,7 +885,7 @@ program. The helper accepts four requests and no paths or commands:
 |---|---|---|
 | tunnel | Mesh and cells on the kernel's WireGuard | The network namespace passed belongs to a user namespace that user created. It sets only the port (1024 and up); the tunnel's key never reaches it |
 | volume | Volumes with a `size`, and `encrypt` | Names are plain names; the image is one it made, kept where the user cannot write; one capsule at a time |
-| store | An encrypted capsule decrypted once to an encrypted store on disk, instead of into memory at every start | The same |
+| store | An encrypted capsule decrypted once to an encrypted store on disk, instead of into memory at every start; and, where the user's filesystem has no fs-verity, a filesystem that has for a capsule's files | The same |
 | listen | Publishing on ports below 1024 | The port is below 1024; it hands back the listening socket and nothing else |
 
 Group members can therefore take low ports and disk space under
@@ -887,7 +942,8 @@ for it.
 | `/etc/capsule/grants.d/` | Signed grants this host presents when its cells call others. |
 | `/etc/capsule/policy.d/*.cue` | Rules every capsule run on this host must satisfy. |
 | `/etc/capsule/delegation`, `log-forward` | Optional, described above. |
-| `/etc/capsule/require`, `mesh.secret`, `telemetry` | What this host requires of what it runs (`outer`), its mesh's secret, and how often capsules are measured. |
+| `/etc/capsule/require`, `mesh.secret`, `telemetry` | What this host requires of what it runs (`outer`, `verity`), its mesh's secret, and how often capsules are measured. |
+| `/etc/capsule/guard` | Written by `capsule guard on` where the filesystem has no fs-verity: `image`, each capsule in a filesystem of its own. |
 | `/etc/capsule/operators.d/*.pub`, `orders` | Keys whose orders this host obeys, and how many must sign each action. |
 | `/etc/capsule/ledger`, `ledger.env` | The fleet ledger's URL and its credentials. |
 | `/var/lib/capsule/` | Verified rootfs copies, run counters, the log, and `apps/`. |
@@ -914,7 +970,7 @@ will differ, the proportions should not.
 
 How it stays small:
 
-- **A check that passed is remembered.** Verifying a root filesystem means reading all of it. Afterwards capsule keeps a fingerprint of the tree taken from file metadata alone (paths, sizes, times, inodes) and re-reads the contents only if that changes, and once a day regardless.
+- **A check that passed is remembered.** Verifying a root filesystem means reading all of it. Under fs-verity that is done once: afterwards the kernel is asked for each file's digest, and nothing is read. Without it capsule keeps a fingerprint of the tree taken from file metadata alone (paths, sizes, times, inodes) and re-reads the contents only if that changes, and once a day regardless.
 - **Each distinct file is stored once.** The store keeps files in a pool named by content and hard-links them into each root filesystem, so capsules sharing a runtime, successive versions of one capsule, and every replica share the same bytes on disk and in the page cache.
 - **Supervisors sleep.** A capsule's supervisor waits on its child and nothing else, and returns the memory it used for start-up. The autoscaler is woken by the kernel when a replica nears its memory limit, not by a timer.
 - **Nothing sits in the data path** on the mesh: packets go through the kernel's WireGuard and firewall. Published ports and egress are copied by the kernel between sockets.
@@ -935,7 +991,8 @@ which costs disk but not memory.
 
 - **Root on the host.** Root can read a running capsule's memory and alter the host's own state. Closing that needs confidential-computing hardware.
 - **A wrong clock, for `expires`.** `not_before` can be made cryptographic with `timelock`. `expires` still uses the host's clock: a clock set back behind the host's own log is refused, but a host cannot prove what time it is.
-- **A stored copy altered without changing any file's size, time or inode.** The stored copy is re-read in full once a day, not on every run. The store is writable only by its owner, so this is the same boundary as root on the host.
+- **A stored copy altered without changing any file's size, time or inode, on a host without fs-verity.** There the stored copy is re-read in full once a day, not on every run. The store is writable only by its owner, so this is the same boundary as root on the host. Under fs-verity the kernel refuses the write (see [above](#the-kernel-guards-what-was-sealed)).
+- **A stored file replaced by root while a capsule runs.** fs-verity holds a file's contents, not its place in a folder. The next start notices; the running capsule does not.
 - **A rewritten log, unless it is published or forwarded.** Whoever holds the host secret can rewrite the local log. With a ledger, other hosts co-sign it and a rewrite is caught; without one, forward it or keep the head hash `capsule log` prints somewhere else.
 - **A fleet-wide count without a ledger.** Permits divide runs between hosts in advance. A single shared count needs `fleet` and a reachable ledger.
 - **A ledger whose operator deletes everything.** Witnesses notice entries they saw being removed, but a store wiped before anyone witnessed it leaves nothing to compare against. Use object versioning or a retention lock on the store.
@@ -1019,6 +1076,13 @@ results, and orders that are replayed, lapsed, altered, misaddressed or
 signed by an outsider. `test/helper.sh` covers the helper as a user in the
 `capsule` group: sized and encrypted volumes, the encrypted store, a low
 port, a kernel tunnel, and the requests the helper refuses.
+
+`test/guard.sh` covers the kernel's guard, as root and without: stored
+files under fs-verity, a write and a truncation refused to their owner and
+to root, a start that reads nothing again, a file put in another's place,
+a filesystem per capsule where the store's has no fs-verity, the feature
+turned on for a mounted ext4 (with `GUARD_TUNE=1`), and a host that
+requires it.
 
 `test/smoke.sh` covers sealing, the sandbox, limits, policy, encryption,
 volumes, publish, egress and the log, as root and as an ordinary user.

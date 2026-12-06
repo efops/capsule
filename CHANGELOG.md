@@ -1,9 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
+
+The kernel holds a capsule to its seal (#73), and a recording of a real application.
 
 ### Added
 
+- **The kernel guards what was sealed** (#73): every file of the copy a host runs is put under [fs-verity](https://docs.kernel.org/filesystems/fsverity.html). The kernel then refuses to open the file for writing, to truncate it or to map it writable, whoever asks, root included, and checks every block it reads from the disk against the file's Merkle tree: a block changed underneath the filesystem is an I/O error, never data. capsule puts the files under it first and reads them against the seal after, so what was read is what is held. It happens unasked wherever the store's filesystem does fs-verity.
+- **A start asks the kernel**: for a guarded copy a start compares the digests the kernel names for each file with the ones recorded when the copy was checked. No contents are read, no modification time is trusted, and the full reading once a day is no longer needed there. A copy stored by an earlier version is put under fs-verity the first time it is run.
+- **`capsule guard`** says whether this host's store is under fs-verity, why not if not, and how many stored capsules are. **`capsule guard on`** turns it on: on ext4 without the `verity` feature, which is how most distributions make it, root turns the feature on for the mounted filesystem (`tune2fs -O verity`) and what is already stored is put under it; on a filesystem without fs-verity (XFS), each capsule's files are from then on kept in an ext4 filesystem of their own, mounted while the capsule runs. That works without root as well, through the helper.
+- **A host can require it**: the line `verity` in `/etc/capsule/require`. Such a host refuses to run a capsule from files the kernel does not hold and says what is missing; where the filesystem has no fs-verity, the line alone gets each capsule its own filesystem.
+- **Encrypted capsules too**: the encrypted store a host keeps an opened capsule in is now made with fs-verity as well as encryption, and the opened files are under both.
+- `test/guard.sh`, as root and as a user in the `capsule` group, on every distribution.
 - **A recording of a real application** (#70): 87 seconds of a terminal on a clean Ubuntu 24.04 host, on [the demo page](https://runcapsule.io/demo/#real) and in the README. capsule is installed with the one line; Prometheus 3.16.0 is built into a capsule from its release archive, sealed, run as a systemd service and queried; one line is changed and the host refuses it; the signed log shows both. `demo/prometheus/demo.sh` is what typed and ran it, and `demo/prometheus/prometheus.cue` is the capsule. The page has it as a video that does not start by itself, as an asciinema file and as text.
 
 ### Changed
@@ -12,7 +20,23 @@
 
 ### Fixed
 
+- **`capsule inspect` said a capsule whose files had changed would run**: it printed `rootfs: changed since sealing` and, below it, `this host: would run it`. It now says `would refuse: rootfs was changed after sealing`, as a run does.
 - **Alpine, moving from an archive to the package** (#68): apk kept the service script of the archive install, which starts `/usr/local/bin/capsule`, and put the package's beside it as `capsule.apk-new`; once the one line had removed the old copy, `rc-service capsule.<name> start` failed. The one line now puts the package's script in place. A host already moved is put right by running the one line again or by `mv /etc/init.d/capsule.apk-new /etc/init.d/capsule`. A fresh install was never affected. Found by the end-to-end suite after installing from the live repository.
+
+### Tested on
+
+TESTED_PLACEHOLDER
+
+### Known issues
+
+- **fs-verity holds a file's contents, not the folder it is in.** Whoever may write to the store (root, or the user whose store it is) can still remove a stored file and put another in its place. The next start sees that the digests differ, reads everything against the seal and imports the capsule again; a capsule already running has the other file until then. Root on a host can do as it likes with what the host runs, with or without fs-verity.
+- **On ext4 the feature is for good.** `capsule guard on` as root runs `tune2fs -O verity` on the filesystem the store is on, often the root filesystem. It cannot be taken off again, and a kernel older than 5.4 then mounts that filesystem read-only. Nothing else about the filesystem changes.
+- **A filesystem per capsule gives up sharing.** Where the store's filesystem has no fs-verity, each capsule's files are in an image of their own, so files that several capsules have in common are stored once per capsule, and an image is made a quarter larger than the capsule (it is sparse: it takes disk space only as it fills). The first start of a capsule also takes the second or so that making a filesystem takes.
+- **An encrypted store made before 0.18.0 has no fs-verity.** It goes on working. On a host that requires `verity` the capsule is refused with the remedy: `capsule prune`, after which the next run makes the store again.
+- **An encrypted capsule without root and without the helper is opened into memory**, where there is no fs-verity. A host that requires `verity` refuses it.
+- **Other filesystems with fs-verity are not tried.** f2fs has it; capsule will use it if the kernel accepts the same request, and no suite has run there. XFS, NFS and tmpfs have none.
+- **Alpine without root** is as before: no user session, so capsules run as root only, and so does the guard.
+- The known issues of 0.17.0 stand.
 
 ## 0.17.0
 

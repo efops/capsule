@@ -883,6 +883,22 @@ outright the next `capsule` command clears it:
 capsule seal -key dev.key -host host-a.host -host host-b.host <dir>
 ```
 
+**Let the kernel hold what was sealed.** The copy of a capsule that a host
+runs is kept in the host's store. Under fs-verity the kernel refuses every
+write to those files, root's included, and checks each block it reads from
+the disk:
+
+```sh
+capsule guard            # says whether the store is under it
+sudo capsule guard on    # turns it on where it is not
+```
+
+On btrfs there is nothing to turn on. On ext4, `guard on` turns on a feature
+of the filesystem, which stays on. On XFS, which has no fs-verity, it has
+each capsule kept in a small ext4 filesystem of its own instead. To make a
+host refuse anything the kernel does not hold, add the line `verity` to
+`/etc/capsule/require`.
+
 **Back up `/etc/capsule/host.key`.** It is the host's one secret. Its
 identity, its log signatures and its ability to open what was encrypted for
 it all come from that file.
@@ -1039,6 +1055,7 @@ are often one group.
 | `capsule revoke [-key <key> [-publish]] <dir>` | Stop a seal here, or everywhere |
 | `capsule delegate -key <key> -host <id> <name>...` | Let a host issue its own cards |
 | `capsule card ...` | Sign one card by hand |
+| `capsule guard`, `capsule guard on` | Whether the kernel guards stored files (fs-verity); turn it on |
 | `capsule identity <name>` | An instance's mesh key and address on this host |
 | `capsule ledger check` | Test the shared store |
 | `capsule publish -key <key> <dir>` | Upload a release |
@@ -1073,6 +1090,10 @@ are often one group.
 | `/var/lib/capsule/snapshots/` | Snapshots |
 | `/var/lib/capsule/log.jsonl` | The host's record |
 | `/var/lib/capsule/users/<uid>/` | Sized volumes and encrypted stores the helper keeps for users without root |
+| `/etc/capsule/require` | What this host asks of what it runs: `outer`, `verity` |
+| `/etc/capsule/guard` | Set by `capsule guard on` where the filesystem has no fs-verity |
+| `/var/lib/capsule/store/` | The checked copies capsules run from, under fs-verity where the filesystem does it |
+| `/var/lib/capsule/guarded/`, `sealed/` | Capsules kept in a filesystem of their own: for fs-verity, and encrypted ones |
 | `/etc/capsule/telemetry` | How often telemetry is written and how long it is kept, or `off` |
 | `/var/lib/capsule/telemetry/<name>/` | What each capsule did over time, a file a day; read with `capsule metrics` |
 
@@ -1098,6 +1119,7 @@ Every refusal starts `capsule: refusing to run:` and says why. Run
 | `rootfs /etc cannot be used as a directory` | The root filesystem has a symlink where capsule must place a folder |
 | `this capsule needs the fleet ledger` | It is marked `fleet`; configure `/etc/capsule/ledger` |
 | `creating a tunnel interface (is /dev/net/tun available?)` | Without root the mesh needs the `tun` device: `sudo modprobe tun` |
+| `this host runs a capsule only from files the kernel guards` | `/etc/capsule/require` says `verity` and the files could not be put under fs-verity; the message says what is missing. `capsule guard` shows the host's state |
 | `no cgroup this user may manage` | Without root you need a normal login session |
 
 If a capsule starts and then dies: `capsule log` shows its exit status.
