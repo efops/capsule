@@ -20,6 +20,7 @@ The kernel holds a capsule to its seal (#73), and a recording of a real applicat
 
 ### Fixed
 
+- **`capsule prune` left what the helper keeps**: the encrypted stores the helper makes for users without root were never removed by anything. A user's `capsule prune` now has the helper remove those of theirs that nothing is using, and root's removes them for every user.
 - **`capsule inspect` said a capsule whose files had changed would run**: it printed `rootfs: changed since sealing` and, below it, `this host: would run it`. It now says `would refuse: rootfs was changed after sealing`, as a run does.
 - **Alpine, moving from an archive to the package** (#68): apk kept the service script of the archive install, which starts `/usr/local/bin/capsule`, and put the package's beside it as `capsule.apk-new`; once the one line had removed the old copy, `rc-service capsule.<name> start` failed. The one line now puts the package's script in place. A host already moved is put right by running the one line again or by `mv /etc/init.d/capsule.apk-new /etc/init.d/capsule`. A fresh install was never affected. Found by the end-to-end suite after installing from the live repository.
 

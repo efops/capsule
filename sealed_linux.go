@@ -148,10 +148,30 @@ func isMountpoint(dir string) bool {
 // the encrypted ones and the ones kept for fs-verity. They are made again
 // from the capsule when it is next run.
 func pruneSealed() int {
-	return pruneImages(filepath.Join(dataDir(), "sealed")) + pruneImages(filepath.Join(dataDir(), "guarded"))
+	removed := 0
+	for _, kind := range []string{"sealed", "guarded"} {
+		home := filepath.Join(dataDir(), kind)
+		removed += pruneImages(home, home)
+	}
+	// And what the helper keeps for users without root.
+	users, _ := os.ReadDir(helperHome)
+	for _, u := range users {
+		removed += pruneUserImages(u.Name())
+	}
+	return removed
 }
 
-func pruneImages(home string) int {
+// pruneUserImages removes the stores the helper keeps for one user that no run of theirs is using.
+func pruneUserImages(uid string) int {
+	removed := 0
+	for _, kind := range []string{"sealed", "guarded"} {
+		removed += pruneImages(filepath.Join(helperHome, uid, kind), filepath.Join(helperMounts, uid, kind))
+	}
+	return removed
+}
+
+// pruneImages removes the stores in home, mounted under mounts, that nothing holds.
+func pruneImages(home, mounts string) int {
 	locks, _ := filepath.Glob(filepath.Join(home, "*.lock"))
 	removed := 0
 	for _, path := range locks {
@@ -161,9 +181,10 @@ func pruneImages(home string) int {
 		}
 		if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
 			base := strings.TrimSuffix(path, ".lock")
-			unix.Unmount(base, unix.MNT_DETACH)
+			mount := filepath.Join(mounts, filepath.Base(base))
+			unix.Unmount(mount, unix.MNT_DETACH)
 			closeWhole(base + ".img")
-			os.Remove(base)
+			os.Remove(mount)
 			os.Remove(base + ".img")
 			os.Remove(path)
 			removed++

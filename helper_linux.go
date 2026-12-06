@@ -52,7 +52,7 @@ func helperSocket() string {
 }
 
 type helperRequest struct {
-	Op      string `json:"op"` // ping, tunnel, listen, volume, store, cores, limit, hugepages, nic
+	Op      string `json:"op"` // ping, prune, tunnel, listen, volume, store, cores, limit, hugepages, nic
 	Unit    string `json:"unit,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Size    string `json:"size,omitempty"`
@@ -183,6 +183,18 @@ func helperGuardedStore(rootfsHash string, bytes, files int64) (string, func(), 
 		return "", nil, err
 	}
 	return reply.Path, func() { conn.Close() }, nil
+}
+
+// helperPrune has the helper remove the stores it keeps for this user that
+// nothing of theirs is using, and says how many there were.
+func helperPrune() int {
+	reply, _, conn, err := askHelper(helperRequest{Op: "prune"}, nil)
+	if err != nil {
+		return 0
+	}
+	conn.Close()
+	n, _ := strconv.Atoi(reply.Name)
+	return n
 }
 
 // helperAnswers reports whether this user may ask the helper for anything.
@@ -330,6 +342,9 @@ func helperServe(req helperRequest, cred *unix.Ucred, passed *os.File) (path, na
 	}
 	switch req.Op {
 	case "ping":
+	case "prune":
+		// Only stores no run of this user holds, and all of them can be made again.
+		name = strconv.Itoa(pruneUserImages(strconv.Itoa(int(cred.Uid))))
 	case "tunnel":
 		name, err = helperMakeTunnel(cred, passed, req.Port)
 	case "listen":

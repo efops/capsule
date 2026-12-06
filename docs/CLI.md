@@ -422,6 +422,8 @@ Deletes stored copies of root filesystems that no running capsule is using,
 pooled files nothing links to any more, and the filesystems kept for single
 capsules that are not running: the encrypted stores of encrypted capsules,
 and the ones made for fs-verity. All are recreated when next needed.
+Without root it also has the helper remove the ones it keeps for you; with
+root, the ones it keeps for every user.
 
 ### guard
 

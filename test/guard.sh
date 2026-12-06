@@ -190,4 +190,8 @@ run | grep -q 'rootfs was changed after sealing' || fail "a changed folder was r
 "$CAPSULE" prune >/dev/null
 left=$(ls "$CAPSULE_DATA/store" 2>/dev/null | grep -v '^\.lock$' || true)
 [ -z "$left" ] && pass "prune removes guarded copies: fs-verity stops a write, not a removal" || fail "prune left: $left"
+if [ "$ME" != 0 ] && [ -w /run/capsule-helper.sock ]; then
+  left=$(sudo sh -c "ls /var/lib/capsule/users/$ME/guarded/*.img /var/lib/capsule/users/$ME/sealed/*.img 2>/dev/null" || true)
+  [ -z "$left" ] && pass "and the filesystems the helper kept for this user" || fail "prune left with the helper: $left"
+fi
 echo "all guard checks passed ($MODE, $KIND, $( [ "$ME" = 0 ] && echo root || echo "uid $ME"))"

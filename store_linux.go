@@ -515,6 +515,8 @@ func cmdPrune(args []string) error {
 	}
 	if os.Geteuid() == 0 && realRoot() {
 		removed += pruneSealed()
+	} else {
+		removed += helperPrune()
 	}
 	fmt.Printf("removed %d, kept %d in use\n", removed, len(inUse))
 	return nil

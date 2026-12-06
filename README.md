@@ -879,7 +879,7 @@ capsules. What the kernel reserves for root is done for members of the
 same binary as root for one request, and it exits when the request is over
 (a volume or store stays mounted exactly as long as the capsule holds its
 connection, and is unmounted however the capsule ended). There is no setuid
-program. The helper accepts four requests and no paths or commands:
+program. The helper accepts these requests, those of the latency profile, and no paths or commands:
 
 | Request | What the user gains | What the helper checks |
 |---|---|---|
@@ -887,6 +887,7 @@ program. The helper accepts four requests and no paths or commands:
 | volume | Volumes with a `size`, and `encrypt` | Names are plain names; the image is one it made, kept where the user cannot write; one capsule at a time |
 | store | An encrypted capsule decrypted once to an encrypted store on disk, instead of into memory at every start; and, where the user's filesystem has no fs-verity, a filesystem that has for a capsule's files | The same |
 | listen | Publishing on ports below 1024 | The port is below 1024; it hands back the listening socket and nothing else |
+| prune | `capsule prune` also removes the stores the helper keeps for the user | Only that user's, and only those no run holds; each is made again when next needed |
 
 Group members can therefore take low ports and disk space under
 `/var/lib/capsule/users/`. Snapshots and removal of a user's sized volumes
