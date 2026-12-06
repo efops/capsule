@@ -93,7 +93,7 @@ for i in $(seq 1 40); do grep -q sealed-words out.log 2>/dev/null && break; slee
 grep -q sealed-words out.log || fail "the capsule did not start: $(cat out.log)"
 f=$(stored etc/words); [ -n "$f" ] || fail "no stored copy found ($MODE)"
 case $MODE in
-  image) echo "$f" | grep -q "/guarded/" || fail "the capsule was not run from a filesystem of its own: $f"
+  image) echo "$f" | grep -q "/guarded/" || fail "the capsule was not run from a filesystem of its own: $f: $(cat out.log)"
          pass "the capsule runs from its own filesystem" ;;
 esac
 if ( echo more >> "$f" ) 2>/dev/null; then fail "a stored file could be written to"; fi
