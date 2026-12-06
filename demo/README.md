@@ -1,6 +1,7 @@
 # Demos
 
-Three scripts that show capsule doing what it says. Each makes its own
+Three scripts that show capsule doing what it says, and a fourth that runs a
+real application. Each of the three makes its own
 capsules in a temporary folder, with settings and data of its own, prints
 every command before running it, and removes all of it when it ends. Nothing
 of the host's own capsule settings is read or changed.
@@ -19,6 +20,28 @@ The pictures below are recordings of the scripts' own output, made on Ubuntu
 Three more demos need no host at all: the dashboard on recorded telemetry,
 the key levels, and capsule's own cipher run
 [in the browser](https://runcapsule.io/demo/).
+
+## prometheus/demo.sh
+
+A real application from start to finish, on a machine you can throw away
+(Debian or Ubuntu, x86-64, `sudo` without a password, `curl`, `jq`). Unlike
+the three above it does change the host: it installs capsule with the one
+line, trusts a new key, and starts Prometheus as the service
+`capsule@prometheus` on `127.0.0.1:9090`, built from
+[`prometheus/prometheus.cue`](prometheus/prometheus.cue) and Prometheus's own
+release archive. Then it changes one line of the capsule and shows the
+refusal and the signed log. The top of the script says how to undo it.
+
+```sh
+bash demo/prometheus/demo.sh
+```
+
+![A recording of demo/prometheus/demo.sh on Ubuntu 24.04](../site/demo/real.gif)
+
+The recording is that script under [asciinema](https://asciinema.org) on a
+clean Ubuntu 24.04, with pauses longer than 2.5 seconds shortened; nothing
+in it is canned. It is on [the demo page](https://runcapsule.io/demo/#real)
+with controls and as text.
 
 ## first.sh
 
