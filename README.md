@@ -2,6 +2,11 @@
 
 A runtime that runs nothing unless it is sealed, trusted and allowed.
 
+[![Tests](https://github.com/efops/capsule/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/efops/capsule/actions/workflows/tests.yml)
+[![Packages](https://github.com/efops/capsule/actions/workflows/packages.yml/badge.svg)](https://github.com/efops/capsule/actions/workflows/packages.yml)
+[![Project page](https://github.com/efops/capsule/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/efops/capsule/actions/workflows/pages.yml)
+[![Latest release](https://img.shields.io/github/v/release/efops/capsule?label=release)](https://github.com/efops/capsule/releases/latest)
+
 <p align="center"><img src="site/art/gate.svg" width="880" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check."></p>
 
 <a href="https://www.buymeacoffee.com/efkanisazade"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
