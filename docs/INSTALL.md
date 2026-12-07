@@ -164,6 +164,7 @@ Capsule runs programs on Linux. Every test suite is run on each of these:
 | Rocky Linux 9 (and so the RHEL 9 family) | 5.14 | SELinux enforcing. Encryption uses dm-crypt and needs the `cryptsetup` package |
 | Fedora 43 | 6.17 | SELinux enforcing |
 | openSUSE Leap 15.6 | 6.4 | |
+| Arch Linux (rolling) | 7.3 | Installed from the recipe above. `sg` is not part of Arch: log in again after joining the `capsule` group |
 | Alpine 3.23 | 6.18 | No systemd, so as root only and with fewer features: see below |
 
 Other distributions with the same kernel features should work but have not

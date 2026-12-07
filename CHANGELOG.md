@@ -4,7 +4,7 @@
 
 ### Added
 
-- **A package for Arch Linux** (#74): `dist/aur/make.sh` writes the recipe of `capsule-bin`, which installs a release's own binaries after checking them against the release's SHA-256 list and puts everything where the `.deb` and the `.rpm` do. Each release now has it attached as `capsule-bin-aur.tar.gz` (`PKGBUILD`, `capsule.install`, `.SRCINFO`), after the Packages workflow has built, installed and removed it in an Arch container; the same runs on every pull request that touches packaging. `makepkg -si` in the unpacked folder installs it. [docs/INSTALL.md](docs/INSTALL.md) has the steps.
+- **A package for Arch Linux** (#74): `dist/aur/make.sh` writes the recipe of `capsule-bin`, which installs a release's own binaries after checking them against the release's SHA-256 list and puts everything where the `.deb` and the `.rpm` do. Each release now has it attached as `capsule-bin-aur.tar.gz` (`PKGBUILD`, `capsule.install`, `.SRCINFO`), after the Packages workflow has built, installed and removed it in an Arch container; the same runs on every pull request that touches packaging. `makepkg -si` in the unpacked folder installs it. [docs/INSTALL.md](docs/INSTALL.md) has the steps. Tried on an Arch machine (kernel 7.3, btrfs, so with every stored file under fs-verity): installed with `makepkg -si` from the recipe made for 0.18.0, then every suite but the one that needs older releases at hand, as root and without root, 29 of 29.
 
 ## 0.18.0
 
