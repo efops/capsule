@@ -27,7 +27,19 @@ The kernel holds a capsule to its seal (#73), and a recording of a real applicat
 
 ### Tested on
 
-TESTED_PLACEHOLDER
+Every suite, `test/guard.sh` among them, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64), and on Alpine 3.23 as root the suites that do not need systemd; a second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+The guard in each of the three ways a host can have it:
+
+| How | Where |
+|---|---|
+| fs-verity on the store's own filesystem, unasked | Fedora 43 (btrfs, kernel 7.3) |
+| The `verity` feature turned on for the mounted root filesystem by `capsule guard on` | Debian 12 (ext4 with 4096-byte blocks, kernel 6.1) and Alpine 3.23 (ext4 with 1024-byte blocks, kernel 6.18). Every other suite then ran on those hosts with all stored files under fs-verity |
+| A filesystem per capsule, with root and through the helper | Rocky Linux 9 and openSUSE Leap 15.6 (XFS), Ubuntu 22.04, 24.04 and 26.04 (ext4 without the feature) |
+
+Two faults were found this way and fixed before release: on ext4 with 1024-byte blocks the kernel refused a tree of 4096-byte blocks, so the feature was on and nothing could be guarded; and the test of an encrypted capsule had sealed one that was not encrypted.
+
+One run in more than fifty of the guard suite failed and has not been explained: on Ubuntu 24.04, without root, a capsule was started from the ordinary store although `capsule guard on` had been given, which is what capsule does, with a warning, when the filesystem of its own cannot be made. The run's output was not kept. It did not happen again in thirty runs on that machine or in any on the others; the suite now prints the reason when it does. A host that requires `verity` would have refused the capsule instead of running it.
 
 ### Known issues
 
