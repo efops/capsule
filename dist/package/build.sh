@@ -34,7 +34,9 @@ mkdir -p "$stage/systemd" "$stage/openrc"
 for unit in capsule@.service capsule-orders.service capsule-orders.timer capsule-helper.socket capsule-helper@.service; do
   sed 's#/usr/local/bin/capsule#/usr/bin/capsule#g' "$DIST/systemd/$unit" > "$stage/systemd/$unit"
 done
-sed 's#/usr/local/bin/capsule#/usr/bin/capsule#g' "$DIST/openrc/capsule" > "$stage/openrc/capsule"
+for script in capsule capsule-helper capsule-orders; do
+  sed 's#/usr/local/bin/capsule#/usr/bin/capsule#g' "$DIST/openrc/$script" > "$stage/openrc/$script"
+done
 if grep -rq '/usr/local/bin' "$stage"; then echo "a unit still names /usr/local/bin"; exit 1; fi
 # Hands users the cpu and cpuset controllers, so a capsule run without root can pin itself to cores.
 printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > "$stage/90-capsule.conf"
@@ -156,6 +158,14 @@ contents:
     packager: rpm
   - src: $stage/openrc/capsule
     dst: /etc/init.d/capsule
+    file_info: {mode: 0755}
+    packager: apk
+  - src: $stage/openrc/capsule-helper
+    dst: /etc/init.d/capsule-helper
+    file_info: {mode: 0755}
+    packager: apk
+  - src: $stage/openrc/capsule-orders
+    dst: /etc/init.d/capsule-orders
     file_info: {mode: 0755}
     packager: apk
 scripts:

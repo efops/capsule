@@ -149,6 +149,7 @@ ask '{"op":"listen","addr":"127.0.0.1:8080"}' | grep -q 'only opens ports below 
 ask '{"op":"sh","name":"id"}' | grep -q 'not something the helper does' && pass "has no request that runs a command" || fail "unknown request"
 ask '{"op":"store","hash":"../x"}' | grep -q 'not a sealed rootfs' && pass "refuses a store name that is a path" || fail "path as store name"
 CAPSULE_HELPER=off; export CAPSULE_HELPER
+[ -d /run/systemd/system ] || CAPSULE_HELPER=cgroup # no session to give a cgroup: the helper does, and nothing else
 manifest 'echo hi' "$SIZED"; seal
 run | grep -q 'needs root or the capsule helper' && pass "without the helper, a sized volume is refused as before" || fail "helper off: $(run)"
 echo "all helper checks passed"

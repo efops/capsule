@@ -672,7 +672,7 @@ Works on any machine that has the `ledger` setting, macOS included.
 | Action | Does on each host |
 |---|---|
 | `fetch <name>` | Installs the current release |
-| `run <name>` | Fetches if it can, then starts the capsule as a systemd service |
+| `run <name>` | Fetches if it can, then starts the capsule as a systemd service (without systemd, under a keeper process of capsule's) |
 | `stop <name>` | Stops it |
 | `resize <name> [memory=512M] [cpus=2] [pids=256]` | Changes a running capsule's limits |
 | `revoke <seal id>` | Never runs that seal again |
@@ -700,7 +700,8 @@ capsule orders
 
 On a host: looks once in the ledger for orders addressed to it, carries out
 those signed by enough of the keys in `operators.d`, publishes a signed
-answer to each, and exits. `capsule-orders.timer` runs it every 5 seconds.
+answer to each, and exits. `capsule-orders.timer` runs it every 5 seconds;
+on a host with OpenRC the service `capsule-orders` does.
 `/etc/capsule/orders` sets how many operators must sign each action, one
 `<action> <number>` or `<action> off` per line, `*` for the rest; `exec` is
 off unless listed.
@@ -754,7 +755,7 @@ no ledger or no tissue.
 | `CAPSULE_CIPHER` | Who works capsule's own cipher (`seal -outer`). Not set: the Rust program `capsule-cipher` if it lies beside the capsule binary, is writable by its owner only and passes its own check; otherwise capsule's Go code. `off`: always the Go code. `require`: the program, or an error saying why it cannot be used. Both give the same bytes |
 | `CAPSULE_LEVEL` | `5` (default), `7` or `9`: the level of a host whose secret is made while it is set, and of keys `keygen` makes (at `9`, level 7 keys). It changes nothing that exists |
 | `CAPSULE_PSK_TICKS` | How many ticks a tunnel's post-quantum secret lasts before it is replaced. Default 1200 (an hour) |
-| `CAPSULE_HELPER` | The helper's socket, instead of `/run/capsule-helper.sock`; `off` runs without it |
+| `CAPSULE_HELPER` | The helper's socket, instead of `/run/capsule-helper.sock`; `off` runs without it; `cgroup` takes a cgroup from it on a host without systemd and nothing else |
 | `CAPSULE_LOG_MAX` | Size in bytes at which the log is set aside and a new file started. Default 64 MB |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | Credentials for an `s3://` ledger |
 | `VAULT_TOKEN` | Credentials for a `vault://` ledger |

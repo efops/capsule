@@ -3,7 +3,8 @@
 #   sudo sh test/order.sh /usr/local/bin/capsule
 #   sh test/order.sh /usr/local/bin/capsule
 # One machine plays the host and, with separate settings, the operator's
-# workstation. Needs busybox-static, systemd and nsenter.
+# workstation. Needs busybox-static and nsenter; without
+# systemd and without root, also the helper (the capsule-helper service).
 set -eu
 CAPSULE=$(realpath "$1")
 BUSYBOX=$(command -v busybox)
@@ -16,7 +17,7 @@ USERFLAG=--user
 host() { env $HOST "$CAPSULE" "$@"; }
 oper() { env $OPER "$CAPSULE" "$@"; }
 obey() { # the host looks for orders, the way its timer would
-  if [ -n "$USERFLAG" ]; then
+  if [ -n "$USERFLAG" ] && [ -d /run/systemd/system ]; then
     systemd-run --user --wait --pipe --quiet --collect -E "CAPSULE_CONFIG=$W/host/conf" -E "CAPSULE_DATA=$W/host/data" -E "CAPSULE_RUN=$W/host/run" "$CAPSULE" orders
   else
     host orders
@@ -24,7 +25,7 @@ obey() { # the host looks for orders, the way its timer would
 }
 cleanup() {
   set +e
-  systemctl $USERFLAG stop capsule-run-web.service 2>/dev/null
+  if [ -d /run/systemd/system ]; then systemctl $USERFLAG stop capsule-run-web.service 2>/dev/null; else host __units stop >/dev/null 2>&1; fi
   for id in $(host ps | grep -E '^web-' | cut -d' ' -f1); do host kill "$id"; done
   sleep 1
   rm -rf "$W"

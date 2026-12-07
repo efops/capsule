@@ -65,7 +65,7 @@ Some words used below:
 
 ### What you need
 
-- A Linux host, kernel 5.11 or newer, with cgroup v2 and systemd. Ubuntu 24.04 and 25.04 are tested, on x86-64 and arm64.
+- A Linux host, kernel 5.11 or newer, with cgroup v2 and systemd (a host without systemd works too: [INSTALL.md](INSTALL.md) says what differs). Ubuntu 24.04 and 25.04 are tested, on x86-64 and arm64.
 - Go 1.26 to build. You can build on a different machine, including a Mac.
 - For the walkthrough: `curl`, and `busybox` for a small network client (`sudo apt-get install -y busybox-static`).
 
@@ -591,7 +591,7 @@ command on the host.
 | Action | Does on the host |
 |---|---|
 | `fetch <name>` | Installs the current release |
-| `run <name>` | Fetches it if it can, then starts it as a systemd service |
+| `run <name>` | Fetches it if it can, then starts it as a systemd service (without systemd, under a keeper process of capsule's) |
 | `stop <name>` | Stops it |
 | `resize <name> memory=512M cpus=2 pids=256` | Changes a running capsule's limits |
 | `revoke <seal id>` | Never runs that seal there again |
@@ -606,7 +606,7 @@ capsules. On each host:
 ```sh
 capsule keygen ops                                    # on your workstation, once
 sudo install -m 644 ops.pub /etc/capsule/operators.d/ # on the host
-sudo systemctl enable --now capsule-orders.timer      # look for orders every 5 seconds
+sudo systemctl enable --now capsule-orders.timer      # look for orders every 5 seconds (OpenRC: rc-update add capsule-orders default)
 sudo capsule host -export > web-1.host                # give this file to the operators
 ```
 
@@ -830,11 +830,15 @@ commands. It only mounts disk images it made itself, in folders the user
 cannot write to, and only puts a tunnel into a network that user's own
 capsule owns. Being in the group does let a user listen on ports below 1024
 and use disk space under `/var/lib/capsule/users/`, so add people you would
-trust with that. Set `CAPSULE_HELPER=off` to run without it.
+trust with that. Set `CAPSULE_HELPER=off` to run without it. On a host
+without systemd the helper is also what gives a user's capsule its cgroup, so
+there `off` leaves no way to run without root; `CAPSULE_HELPER=cgroup` takes
+the cgroup and nothing else.
 
 Your files then live in `~/.config/capsule` and `~/.local/share/capsule`
 instead of `/etc/capsule` and `/var/lib/capsule`. You need a normal login
-session (so systemd can give you a resource group), and on Ubuntu 24.04 or
+session (so systemd can give you a resource group; on a host without
+systemd the helper gives it, so be in the `capsule` group), and on Ubuntu 24.04 or
 newer the AppArmor profile that `install.sh` installs. Keys in
 `~/.config/capsule/trust.d/` are trusted for what you run, like `-trust`.
 

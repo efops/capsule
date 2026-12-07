@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 const cgroupFS = "/sys/fs/cgroup"
@@ -29,9 +31,39 @@ func hostPaths() (store, runDir string) {
 	}
 	runDir = os.Getenv("XDG_RUNTIME_DIR")
 	if runDir == "" {
-		runDir = fmt.Sprintf("/tmp/capsule-run-%d", os.Getuid())
+		// No login session gave this user a folder of their own (a host
+		// without systemd or elogind). One in /tmp does, but only if it is
+		// this user's and no one else can write there: anyone can make a
+		// folder in /tmp under this name first.
+		// The supervisor is user 0 in its own user namespace, so the name is
+		// worked out once, outside it, and handed down.
+		if runDir = os.Getenv("CAPSULE_RUN_BASE"); runDir == "" || os.Getenv("CAPSULE_USERNS") == "" {
+			runDir = fmt.Sprintf("/tmp/capsule-run-%d", os.Getuid())
+			os.Setenv("CAPSULE_RUN_BASE", runDir)
+		}
+		if err := privateDir(runDir); err != nil {
+			fmt.Fprintf(os.Stderr, "capsule: %v\n", err)
+			os.Exit(1)
+		}
 	}
 	return store, filepath.Join(runDir, "capsule")
+}
+
+// privateDir makes dir if it is not there and reports an error unless it is
+// a real folder owned by this user that no one else can write to.
+func privateDir(dir string) error {
+	if err := os.Mkdir(dir, 0o700); err != nil && !os.IsExist(err) {
+		return err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return err
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !info.IsDir() || !ok || int(st.Uid) != os.Getuid() || info.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("%s is where run state would be kept, but it is not a folder of this user's alone; remove it, or set XDG_RUNTIME_DIR or CAPSULE_RUN to one that is", dir)
+	}
+	return nil
 }
 
 // reexecInScope restarts `capsule run` inside a systemd user scope, the
@@ -43,9 +75,17 @@ func reexecInScope(args []string) error {
 	}
 	env := append(os.Environ(), "CAPSULE_SCOPED=1")
 	systemdRun, err := exec.LookPath("systemd-run")
-	if err != nil {
-		// No systemd: carry on in the current cgroup, which works if it has
-		// been delegated to this user some other way.
+	if err != nil || !hasSystemd() {
+		// No systemd. The helper, where this user may ask it, moves this
+		// process into a cgroup of the user's own. Otherwise carry on in the
+		// current one, which works if it was delegated some other way.
+		// It is a new one for each run, as a scope is, so that nothing else
+		// is in it.
+		if helperCgroup() != nil {
+			if own, err := ownCgroup(); err == nil && unix.Access(own, unix.W_OK) != nil {
+				fmt.Fprintln(os.Stderr, "capsule: the capsule helper is not available to this user, and this host has no systemd to give them a cgroup")
+			}
+		}
 		return syscall.Exec(self, append([]string{self, "run"}, args...), env)
 	}
 	argv := append([]string{"systemd-run", "--user", "--scope", "--quiet", "--collect", "-p", "Delegate=yes", "--", self, "run"}, args...)
@@ -65,11 +105,12 @@ func runInUserns(args []string) error {
 	}
 	leaf := filepath.Join(scope, "supervisor")
 	if err := os.Mkdir(leaf, 0o755); err != nil {
-		return fmt.Errorf("no cgroup this user may manage (needs a systemd user session or a delegated cgroup): %w", err)
+		return fmt.Errorf("no cgroup this user may manage (needs a systemd user session, a delegated cgroup or, on a host without systemd, the helper and membership of the capsule group): %w", err)
 	}
 	if err := os.WriteFile(filepath.Join(leaf, "cgroup.procs"), []byte("0"), 0); err != nil {
 		return err
 	}
+	hostPaths()            // settles where run state is kept before the user namespace hides who this is
 	runtime.LockOSThread() // the child is killed if the thread that started it exits
 	cmd := exec.Command("/proc/self/exe", append([]string{"run"}, args...)...)
 	cmd.Env = append(os.Environ(), "CAPSULE_USERNS=1")

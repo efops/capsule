@@ -124,6 +124,7 @@ if [ -n "$NARROW" ]; then
   case $earlier in
   carried) pass "what this version seals for it, the earlier version and this one both open";;
   *"operation not permitted"*) pass "what this version seals for it, this version opens (the earlier binary may not start capsules without root from where it lies on this system)";;
+  *"no cgroup this user may manage"*) pass "what this version seals for it, this version opens (the earlier binary cannot run without root on a host without systemd)";;
   *) fail "the earlier version did not open what this one sealed for its host: $earlier";;
   esac
   capsule app back narrow

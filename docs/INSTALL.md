@@ -216,7 +216,7 @@ Capsule runs programs on Linux. Every test suite is run on each of these:
 | Fedora 43 | 6.17 | SELinux enforcing |
 | openSUSE Leap 15.6 | 6.4 | |
 | Arch Linux (rolling) | 7.3 | Installed from the recipe above. `sg` is not part of Arch: log in again after joining the `capsule` group |
-| Alpine 3.23 | 6.18 | No systemd, so as root only and with fewer features: see below |
+| Alpine 3.23 | 6.18 | No systemd: OpenRC and capsule's own stand-ins do its part, see below |
 
 Other distributions with the same kernel features should work but have not
 been tested.
@@ -227,7 +227,7 @@ been tested.
 |---|---|---|
 | Linux kernel 5.11 or newer | `uname -r` | `5.11` or higher |
 | cgroup v2 | `stat -fc %T /sys/fs/cgroup` | `cgroup2fs` |
-| systemd, for everything; or OpenRC, for running capsules as root | `systemctl --version` | any recent version |
+| systemd; or, without it, OpenRC (see "Without systemd" below) | `systemctl --version` or `rc-status --version` | any recent version |
 
 **The packages, by distribution.** These cover every feature and the test
 scripts:
@@ -242,17 +242,45 @@ scripts:
 
 **Without systemd (Alpine and other OpenRC hosts).** Mount cgroup v2 first:
 set `rc_cgroup_mode="unified"` in `/etc/rc.conf`, then `rc-update add cgroups
-boot && rc-service cgroups start`. As root, capsules run with every sandbox,
-policy, volume, mesh, cell, scaling and latency feature, and as a service
-through the installed OpenRC script:
+boot && rc-service cgroups start`. Everything then works as it does with
+systemd, as root and without root. A capsule runs as a service through the
+installed OpenRC script:
 
 ```sh
 ln -s capsule /etc/init.d/capsule.notes
 rc-update add capsule.notes default && rc-service capsule.notes start
 ```
 
-Not available there, because each relies on systemd: running without root,
-the helper, `run` orders, and the tissue.
+What systemd does for capsule elsewhere, these do here:
+
+| systemd gives | Without it |
+|---|---|
+| A user's session, with a cgroup they may manage | The helper gives each run of a member of the `capsule` group a cgroup of its own under `/sys/fs/cgroup/capsule-users/<uid>/` |
+| `capsule-helper.socket`, which starts the helper for one request | The service `capsule-helper`: one small root process that listens on the socket and starts the helper for each request. The installer turns it on |
+| A transient unit for a capsule an order or the tissue starts | A keeper: one process of capsule's per such capsule, which starts it again two seconds after it fails |
+| `capsule-orders.timer` | The service `capsule-orders`, which looks every 5 seconds. Not turned on until you do: `rc-update add capsule-orders default && rc-service capsule-orders start` |
+
+So to run capsules without root there, be in the `capsule` group
+(`adduser <you> capsule`, then log in again) and have entries in
+`/etc/subuid` and `/etc/subgid`, which `adduser` does not make on Alpine:
+`echo "<you>:100000:65536" | tee -a /etc/subuid /etc/subgid`.
+
+What differs from a host with systemd:
+
+- Two root processes of capsule's stay running, `capsule-helper` and (if you
+  turn it on) `capsule-orders`. With systemd nothing of capsule's stays;
+  here something has to wait in systemd's place. Neither keeps any state.
+- For orders to capsules a user runs without root there is no user service.
+  Run `capsule orders` and `capsule tend` from that user's crontab; cron's
+  shortest interval makes that a look a minute where the service looks
+  every 5 seconds. Alpine's cron is off until turned on: `rc-update add
+  crond default && rc-service crond start`.
+- The installer has the `tun` module loaded at boot
+  (`/etc/modules-load.d/capsule.conf`): a capsule without root makes its
+  mesh tunnel through `/dev/net/tun`.
+- With no login session to give a user a folder in `/run/user`, run state is
+  kept in `/tmp/capsule-run-<uid>`, which capsule makes for that user alone
+  and refuses to use if anyone else made it or can write to it.
 
 If `stat` prints `tmpfs`, the host is on the older cgroup v1 layout and
 capsule will not run there.
@@ -321,7 +349,7 @@ What it does:
 | Hands users the `cpu` and `cpuset` controllers, from their next login | `/etc/systemd/system/user@.service.d/90-capsule.conf` |
 | On hosts with AppArmor 4 (Ubuntu 24.04 and later), installs and loads the profile | `/etc/apparmor.d/capsule` |
 | Where `sudo` does not look in `/usr/local/bin` (RHEL family, openSUSE), adds a link so `sudo capsule` works | `/usr/bin/capsule` |
-| On hosts with OpenRC, installs the service script in place of the systemd units | `/etc/init.d/capsule` |
+| On hosts with OpenRC, installs the service scripts in place of the systemd units and turns on the helper's | `/etc/init.d/capsule`, `capsule-helper`, `capsule-orders`; `/etc/modules-load.d/capsule.conf` |
 
 It changes nothing else and is safe to run again. The only thing it turns on
 is the helper's socket, which does nothing until a member of the `capsule`
@@ -398,6 +426,9 @@ set `/etc/capsule/ledger`, and enable the timer:
 ```sh
 sudo systemctl enable --now capsule-orders.timer
 ```
+
+On a host with OpenRC: `rc-update add capsule-orders default && rc-service
+capsule-orders start`.
 
 For capsules a user runs without root, that user enables their own:
 `systemctl --user enable --now capsule-orders.timer`. Once orders work you

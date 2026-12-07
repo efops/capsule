@@ -45,14 +45,14 @@ const (
 var errNoHelper = errors.New("the capsule helper is not available to this user")
 
 func helperSocket() string {
-	if s := os.Getenv("CAPSULE_HELPER"); s != "" {
+	if s := os.Getenv("CAPSULE_HELPER"); s != "" && s != "cgroup" {
 		return s // "off" turns it off
 	}
 	return "/run/capsule-helper.sock"
 }
 
 type helperRequest struct {
-	Op      string `json:"op"` // ping, prune, tunnel, listen, volume, store, cores, limit, hugepages, nic
+	Op      string `json:"op"` // ping, prune, cgroup, tunnel, listen, volume, store, cores, limit, hugepages, nic
 	Unit    string `json:"unit,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Size    string `json:"size,omitempty"`
@@ -79,6 +79,11 @@ type helperReply struct {
 // the caller closes when it no longer needs what it asked for.
 func askHelper(req helperRequest, send *os.File) (helperReply, *os.File, *net.UnixConn, error) {
 	var reply helperReply
+	// CAPSULE_HELPER=cgroup takes a cgroup from the helper and nothing else:
+	// what "off" is on a host with systemd, where the session gives the cgroup.
+	if os.Getenv("CAPSULE_HELPER") == "cgroup" && req.Op != "cgroup" {
+		return reply, nil, nil, errNoHelper
+	}
 	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: helperSocket(), Net: "unix"})
 	if err != nil {
 		return reply, nil, nil, errNoHelper
@@ -272,7 +277,7 @@ var (
 // cmdHelper serves the one connection systemd started it for.
 func cmdHelper() error {
 	if !realRoot() || os.Getenv("LISTEN_FDS") != "1" {
-		return errors.New("this command is internal: systemd starts it for capsule-helper.socket")
+		return errors.New("this command is internal: systemd starts it for capsule-helper.socket, and capsule's own listener on a host without systemd")
 	}
 	c, err := net.FileConn(os.NewFile(3, "connection"))
 	if err != nil {
@@ -342,6 +347,8 @@ func helperServe(req helperRequest, cred *unix.Ucred, passed *os.File) (path, na
 	}
 	switch req.Op {
 	case "ping":
+	case "cgroup":
+		err = helperGiveCgroup(cred)
 	case "prune":
 		// Only stores no run of this user holds, and all of them can be made again.
 		name = strconv.Itoa(pruneUserImages(strconv.Itoa(int(cred.Uid))))

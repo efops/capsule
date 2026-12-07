@@ -21,7 +21,8 @@ else
   ROOT=; AS=sudo; RULES=/etc/capsule/latency
   [ -S /run/capsule-helper.sock ] && [ -w /run/capsule-helper.sock ] || { echo "the helper is not available: install capsule and join the capsule group"; exit 1; }
   sudo -n true 2>/dev/null || { echo "needs sudo, to write $RULES and make a test interface"; exit 1; }
-  grep -qw cpuset "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers" || { echo "the cpuset controller is not handed to this user yet: log in again after installing"; exit 1; }
+  # Without systemd the helper gives each run its cgroup, with every controller the host has.
+  [ ! -d /run/systemd/system ] || grep -qw cpuset "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers" || { echo "the cpuset controller is not handed to this user yet: log in again after installing"; exit 1; }
   sudo test -e $RULES && sudo cp -p $RULES "$W/rules.kept"
 fi
 rules() { if [ -n "$ROOT" ]; then printf '%s\n' "$@" > "$RULES"; else printf '%s\n' "$@" | sudo tee $RULES >/dev/null; fi; }
