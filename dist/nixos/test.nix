@@ -11,6 +11,8 @@ pkgs.testers.runNixOSTest {
     security.sudo.wheelNeedsPassword = false;
     users.users.alice.extraGroups = [ "wheel" ];
     environment.systemPackages = with pkgs; [ pkgsStatic.busybox python3 nftables e2fsprogs wireguard-tools cryptsetup procps ];
+    # A name for ::1 other than localhost, which the egress checks ask for.
+    networking.hosts."::1" = [ "ip6-localhost" ];
     # The suites run a program into its capsule's memory limit, to see it
     # stopped there. A test machine is set to panic on any such kill.
     boot.kernel.sysctl."vm.panic_on_oom" = pkgs.lib.mkForce 0;
