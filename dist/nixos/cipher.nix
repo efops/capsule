@@ -6,7 +6,7 @@ rustPlatform.buildRustPackage {
   version = (lib.importTOML ../../cipher/Cargo.toml).package.version;
   src = lib.fileset.toSource {
     root = ../..;
-    fileset = lib.fileset.unions [ ../../cipher/Cargo.toml ../../cipher/Cargo.lock ../../cipher/src ../../cipher/tests ../../cipher/README.md ../../LICENSE ];
+    fileset = lib.fileset.unions [ ../../cipher/Cargo.toml ../../cipher/Cargo.lock ../../cipher/src ../../cipher/tests ../../cipher/README.md ../../docs/cipher/challenge ../../LICENSE ];
   };
   sourceRoot = "source/cipher";
   cargoLock.lockFile = ../../cipher/Cargo.lock;
