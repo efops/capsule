@@ -87,6 +87,29 @@ Each release also has the `.deb`, `.rpm` and `.apk` files attached, for a
 host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.18.0-1_amd64.deb`,
 `sudo dnf install ./capsule-0.18.0-1.x86_64.rpm`.
 
+### Arch Linux
+
+Arch builds a package from a recipe. From 0.19.0 each release has capsule's
+attached as `capsule-bin-aur.tar.gz`: a `PKGBUILD` that takes the release's
+own binaries and checks them against the release's SHA-256 list, the install
+script and `.SRCINFO`. They are made by `dist/aur/make.sh`, and built,
+installed and removed in an Arch container before they are attached.
+
+```sh
+curl -fsSLO https://github.com/efops/capsule/releases/latest/download/capsule-bin-aur.tar.gz
+mkdir capsule-bin && tar -xzf capsule-bin-aur.tar.gz -C capsule-bin && cd capsule-bin
+less PKGBUILD        # read a recipe before you build it
+makepkg -si
+```
+
+It installs what the other packages install, to the same places. Arch does
+not start services for a package, so the helper is turned on by hand:
+`sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R
+capsule-bin` removes it and keeps settings and data.
+
+The same three files are what goes into the AUR as `capsule-bin`; once it
+is published there, an AUR helper does the steps above (`yay -S capsule-bin`).
+
 ### What the checks are worth
 
 A package is checked by the package manager against capsule's repository
@@ -141,6 +164,7 @@ Capsule runs programs on Linux. Every test suite is run on each of these:
 | Rocky Linux 9 (and so the RHEL 9 family) | 5.14 | SELinux enforcing. Encryption uses dm-crypt and needs the `cryptsetup` package |
 | Fedora 43 | 6.17 | SELinux enforcing |
 | openSUSE Leap 15.6 | 6.4 | |
+| Arch Linux (rolling) | 7.3 | Installed from the recipe above. `sg` is not part of Arch: log in again after joining the `capsule` group |
 | Alpine 3.23 | 6.18 | No systemd, so as root only and with fewer features: see below |
 
 Other distributions with the same kernel features should work but have not

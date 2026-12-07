@@ -4,6 +4,10 @@
 # same packages from the latest release, signs them with keys made for that
 # run and thrown away with it, builds the repositories from them and installs
 # from those in a container of each distribution.
+#
+# A second job writes the Arch Linux package (dist/aur), builds and installs
+# it in an Arch container, and attaches PKGBUILD, capsule.install and
+# .SRCINFO to the release. Nothing here pushes to the AUR.
 name: Packages
 on:
   release:
@@ -105,3 +109,32 @@ jobs:
         with:
           name: repositories
           path: try/
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the Arch package for the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          TAG=$WANT
+          if [ -z "$TAG" ]; then TAG=$(gh release view --json tagName --jq .tagName); fi
+          gh release download "$TAG" -p SHA256SUMS -D archives
+          sh dist/aur/make.sh "${TAG#v}" archives/SHA256SUMS aur
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Build it, install it and remove it on Arch Linux
+        run: |
+          chmod 777 aur
+          docker run --rm -v "$PWD/aur:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
+          test -s aur/.SRCINFO
+          tar -czf capsule-bin-aur.tar.gz -C aur PKGBUILD capsule.install .SRCINFO
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur
+          path: capsule-bin-aur.tar.gz
+      - name: Attach it to the release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" capsule-bin-aur.tar.gz --clobber
