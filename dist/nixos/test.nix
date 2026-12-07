@@ -11,6 +11,9 @@ pkgs.testers.runNixOSTest {
     security.sudo.wheelNeedsPassword = false;
     users.users.alice.extraGroups = [ "wheel" ];
     environment.systemPackages = with pkgs; [ pkgsStatic.busybox python3 nftables e2fsprogs wireguard-tools cryptsetup procps ];
+    # The suites run a program into its capsule's memory limit, to see it
+    # stopped there. A test machine is set to panic on any such kill.
+    boot.kernel.sysctl."vm.panic_on_oom" = pkgs.lib.mkForce 0;
     virtualisation.memorySize = 3072;
     virtualisation.diskSize = 4096;
     virtualisation.cores = 2;
