@@ -1,0 +1,57 @@
+# Builds capsule's flake and runs its check: a NixOS machine with the module
+# on, and the smoke, helper and guard suites on it. On main and for a release
+# what was built goes into capsule's binary cache (capsule.cachix.org), so
+# that `nix run github:efops/capsule` downloads and does not compile.
+name: Nix
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["flake.nix", "flake.lock", "dist/nixos/**", "dist/systemd/**", "**.go", "go.mod", "go.sum", "cipher/**", "test/smoke.sh", "test/helper.sh", "test/guard.sh", ".github/workflows/nix.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  flake:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, system: x86_64-linux }
+          - { runner: ubuntu-24.04-arm, system: aarch64-linux }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Let the NixOS test machine use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            accept-flake-config = true
+      - uses: cachix/cachix-action@v16
+        with:
+          name: capsule
+          # Without the token (a pull request from a fork) the cache is read and nothing is pushed.
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: ${{ github.event_name == 'pull_request' }}
+      - name: The lock file is the one committed
+        run: |
+          nix flake lock
+          test -z "$(git status --porcelain flake.lock)" || { echo "::error::flake.lock is missing or stale"; git diff flake.lock; exit 1; }
+      - name: Build capsule and capsule-cipher
+        run: |
+          nix build -L .#capsule .#capsule-cipher
+          ./result/bin/capsule version
+          ./result/bin/capsule-cipher version
+      - name: Run it the way a user would
+        run: nix run . -- version
+      - name: A NixOS machine with the module, and the suites on it
+        if: matrix.system == 'x86_64-linux'
+        run: nix flake check -L

@@ -110,6 +110,57 @@ capsule-bin` removes it and keeps settings and data.
 The same three files are what goes into the AUR as `capsule-bin`; once it
 is published there, an AUR helper does the steps above (`yay -S capsule-bin`).
 
+### Nix and NixOS
+
+The repository is a flake. It builds capsule and `capsule-cipher` from
+source, and what it builds is in capsule's binary cache
+(`capsule.cachix.org`), which the flake names, so with the cache accepted
+nothing is compiled.
+
+```sh
+nix run github:efops/capsule -- version          # try it
+nix profile install github:efops/capsule         # keep it, for one user
+```
+
+Nix asks before it trusts a cache a flake names; answer yes, or pass
+`--accept-flake-config`. The cache's key is
+`capsule.cachix.org-1:xKvpV9eNEN33nssojPj0ja4OpTxzonqvxXP0+0GRnHY=`.
+Refused, Nix builds from source instead, which takes a few minutes.
+
+On NixOS, the flake's module does what the installer does elsewhere: the
+units, the helper's socket, the `capsule` group and the folders.
+
+```nix
+{
+  inputs.capsule.url = "github:efops/capsule";
+
+  outputs = { nixpkgs, capsule, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        capsule.nixosModules.default
+        {
+          services.capsule.enable = true;
+          services.capsule.users = [ "alice" ];        # may use the helper
+          services.capsule.trustedKeys = [ ./dev.pub ]; # whose seals this host accepts
+          # services.capsule.require = [ "verity" ];   # the lines of /etc/capsule/require
+          # services.capsule.orders = true;            # the timer for orders and the tissue
+        }
+      ];
+    };
+  };
+}
+```
+
+A capsule in `/var/lib/capsule/apps/<name>` is then started with
+`systemctl start capsule@<name>`, as everywhere else. systemd's own unit of
+that name is left out on such a host: see Known issues in the
+[changelog](../CHANGELOG.md).
+
+capsule's licence is not a free-software licence, and the flake says so in
+the package's description. Nix would normally make you allow such a package
+first; the flake allows its own two packages, so you are not asked. capsule
+is not in nixpkgs.
+
 ### What the checks are worth
 
 A package is checked by the package manager against capsule's repository
