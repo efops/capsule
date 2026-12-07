@@ -11,6 +11,15 @@ let
   cfg = config.services.capsule;
   # What capsule calls by name, when a feature needs it.
   tools = with pkgs; [ e2fsprogs cryptsetup wireguard-tools nftables kmod util-linux iproute2 systemd shadow ];
+  units = pkgs.runCommand "capsule-units" { } ''
+    mkdir -p $out/lib
+    cp -r ${cfg.package}/lib/systemd $out/lib/systemd
+    chmod -R u+w $out
+    for unit in $out/lib/systemd/system/*.service $out/lib/systemd/user/*.service; do
+      sed -i 's|^\[Service\]$|[Service]\nEnvironment=PATH=${lib.makeBinPath tools}:/run/wrappers/bin:/run/current-system/sw/bin|' $unit
+      grep -q '^Environment=PATH=' $unit
+    done
+  '';
 in
 {
   options.services.capsule = {
@@ -46,13 +55,13 @@ in
     environment.systemPackages = [ cfg.package ];
     users.groups.capsule.members = cfg.users;
 
-    # The units come from the package. capsule@.service has the name of a unit
-    # systemd 256 ships for a feature of its own; a unit in /etc wins.
-    systemd.packages = [ cfg.package ];
+    # The units come from the package, with the tools above on their PATH.
+    # capsule@.service has the name of a unit systemd 256 ships for a feature
+    # of its own (capsules of a service manager): that one is left out on a
+    # host with capsule, as it is hidden by capsule's on other distributions.
+    systemd.suppressedSystemUnits = [ "capsule@.service" ];
+    systemd.packages = [ units ];
     systemd.sockets.capsule-helper.wantedBy = [ "sockets.target" ];
-    systemd.services."capsule-helper@".path = tools;
-    systemd.services."capsule@".path = tools;
-    systemd.services.capsule-orders.path = tools;
     systemd.timers.capsule-orders.wantedBy = lib.mkIf cfg.orders [ "timers.target" ];
     # Hands users the cpu and cpuset controllers, so a capsule run without root can pin itself to cores.
     systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
