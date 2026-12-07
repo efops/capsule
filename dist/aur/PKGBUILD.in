@@ -1,0 +1,62 @@
+# Maintainer: capsule <efops at users dot noreply dot github dot com>
+#
+# Made by dist/aur/make.sh in https://github.com/efops/capsule for each
+# release; change it there, not here.
+pkgname=capsule-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="A runtime that runs nothing unless it is sealed, trusted and allowed"
+arch=('x86_64' 'aarch64')
+url="https://runcapsule.io"
+license=('FSL-1.1-ALv2')
+provides=("capsule=$pkgver")
+conflicts=('capsule')
+optdepends=('shadow: capsules without root (newuidmap)'
+            'wireguard-tools: the mesh and cells on WireGuard in the kernel'
+            'e2fsprogs: volumes with a size, encrypted capsules, capsule guard'
+            'cryptsetup: encrypted volumes where ext4 cannot encrypt'
+            'nftables: published ports and egress rules')
+options=('!strip' '!debug')
+install=capsule.install
+source_x86_64=("https://github.com/efops/capsule/releases/download/v$pkgver/capsule-$pkgver-linux-amd64.tar.gz")
+source_aarch64=("https://github.com/efops/capsule/releases/download/v$pkgver/capsule-$pkgver-linux-arm64.tar.gz")
+sha256sums_x86_64=('@SHA256_AMD64@')
+sha256sums_aarch64=('@SHA256_ARM64@')
+
+package() {
+  case "$CARCH" in x86_64) cd "capsule-$pkgver-linux-amd64" ;; *) cd "capsule-$pkgver-linux-arm64" ;; esac
+  install -Dm755 capsule "$pkgdir/usr/bin/capsule"
+  install -Dm755 capsule-cipher "$pkgdir/usr/bin/capsule-cipher"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 licenses/mceliece-BSD.txt "$pkgdir/usr/share/licenses/$pkgname/mceliece-BSD.txt"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/capsule/README.md"
+  install -Dm644 CHANGELOG.md "$pkgdir/usr/share/doc/capsule/CHANGELOG.md"
+  install -Dm644 dist/apparmor/capsule "$pkgdir/usr/share/capsule/apparmor/capsule"
+
+  # The release's units name /usr/local/bin, where dist/install.sh puts capsule.
+  local unit
+  for unit in capsule-orders.service capsule-orders.timer capsule-helper.socket capsule-helper@.service; do
+    sed 's#/usr/local/bin/capsule#/usr/bin/capsule#g' "dist/systemd/$unit" > "$srcdir/$unit"
+    install -Dm644 "$srcdir/$unit" "$pkgdir/usr/lib/systemd/system/$unit"
+  done
+  install -Dm644 "$srcdir/capsule-orders.service" "$pkgdir/usr/lib/systemd/user/capsule-orders.service"
+  install -Dm644 "$srcdir/capsule-orders.timer" "$pkgdir/usr/lib/systemd/user/capsule-orders.timer"
+  # systemd 256 and later has a unit named capsule@.service of its own in
+  # /usr/lib/systemd/system, and two packages cannot own one file. The copy
+  # in /etc is the one systemd uses.
+  sed 's#/usr/local/bin/capsule#/usr/bin/capsule#g' dist/systemd/capsule@.service > "$srcdir/capsule@.service"
+  install -Dm644 "$srcdir/capsule@.service" "$pkgdir/etc/systemd/system/capsule@.service"
+  # Hands users the cpu and cpuset controllers, so a capsule run without root can pin itself to cores.
+  install -dm755 "$pkgdir/usr/lib/systemd/system/user@.service.d"
+  printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > "$pkgdir/usr/lib/systemd/system/user@.service.d/90-capsule.conf"
+  # Members of this group may use the helper. It starts empty.
+  install -dm755 "$pkgdir/usr/lib/sysusers.d"
+  printf 'g capsule - -\n' > "$pkgdir/usr/lib/sysusers.d/capsule.conf"
+
+  local d
+  for d in trust.d peers.d grants.d revoked.d policy.d recovery.d apps operators.d; do
+    install -dm755 "$pkgdir/etc/capsule/$d"
+  done
+  install -dm700 "$pkgdir/var/lib/capsule"
+  install -dm755 "$pkgdir/var/lib/capsule/apps"
+}
