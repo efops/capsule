@@ -28,7 +28,7 @@ for f in /usr/lib/systemd/system/capsule-helper.socket /usr/lib/systemd/system/c
   [ -f "$f" ] || { echo "$f is missing"; exit 1; }
 done
 if grep -rq '/usr/local/bin' /usr/lib/systemd/system/capsule-* /etc/systemd/system/capsule@.service /usr/lib/systemd/user/capsule-*; then echo "a unit still names /usr/local/bin"; exit 1; fi
-systemd-analyze verify /usr/lib/systemd/system/capsule-helper.socket /etc/systemd/system/capsule@.service 2>&1 | grep -i 'capsule' | grep -iv 'man page\|documentation' && { echo "systemd finds fault with a unit"; exit 1; } || true
+systemd-analyze verify --man=no /usr/lib/systemd/system/capsule-helper.socket /etc/systemd/system/capsule@.service /usr/lib/systemd/system/capsule-orders.timer || { echo "systemd finds fault with a unit"; exit 1; }
 # Sealing and checking need no kernel features, so they are tried here; running a capsule is the suites' work, on a real machine.
 cd /tmp && capsule keygen t >/dev/null && mkdir -p app/rootfs && echo '{"name":"app","command":["/x"]}' > app/capsule.json && capsule seal -key t.key app >/dev/null && capsule verify -trust t.pub app >/dev/null || { echo "seal and verify failed"; exit 1; }
 pacman -R --noconfirm capsule-bin >/dev/null
