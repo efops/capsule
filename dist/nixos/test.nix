@@ -22,18 +22,23 @@ pkgs.testers.runNixOSTest {
     machine.succeed("test -d /etc/capsule/trust.d && test -d /var/lib/capsule/apps")
     machine.succeed("capsule version && capsule-cipher version")
     capsule = machine.succeed("readlink -f $(command -v capsule)").strip()
-    as_alice = "sudo -u alice --login env XDG_RUNTIME_DIR=/run/user/$(id -u alice) "
     machine.wait_for_unit("user@1000.service")
+    path = "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
+    # Each suite in a unit of its own: the suites end what they started by
+    # process group, which must not be the one this script talks through.
+    as_root = f"systemd-run --wait --collect --quiet -E {path} -E HOME=/root "
+    as_alice = f"systemd-run --wait --collect --quiet --uid alice -E {path} -E HOME=/home/alice -E USER=alice -E XDG_RUNTIME_DIR=/run/user/1000 --working-directory /home/alice "
 
     def suite(name, command):
-        # the whole output is kept; its end is shown, and all of it when the suite fails
-        status, out = machine.execute(command + " 2>&1")
+        status, _ = machine.execute(command + " > /tmp/suite.log 2>&1", timeout=1500)
+        out = machine.succeed("cat /tmp/suite.log")
+        # the end of what it printed, and all of it when the suite fails
         print(name + ":\n" + (out if status != 0 else "\n".join(out.splitlines()[-6:])))
         assert status == 0, name + " failed"
 
-    suite("smoke, root", f"sh ${tests}/smoke.sh {capsule}")
-    suite("guard, root", f"sh ${tests}/guard.sh {capsule}")
-    suite("smoke, without root and without the helper", as_alice + f"CAPSULE_HELPER=off sh ${tests}/smoke.sh {capsule}")
+    suite("smoke, root", as_root + f"sh ${tests}/smoke.sh {capsule}")
+    suite("guard, root", as_root + f"sh ${tests}/guard.sh {capsule}")
+    suite("smoke, without root and without the helper", as_alice + f"-E CAPSULE_HELPER=off sh ${tests}/smoke.sh {capsule}")
     suite("helper", as_alice + f"sh ${tests}/helper.sh {capsule}")
     suite("guard, without root", as_alice + f"sh ${tests}/guard.sh {capsule}")
   '';
