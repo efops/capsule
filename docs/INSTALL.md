@@ -107,9 +107,8 @@ not start services for a package, so the helper is turned on by hand:
 `sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R
 capsule-bin` removes it and keeps settings and data.
 
-The same three files are what goes into the AUR as `capsule-bin`. Whether it
-is there yet, and so whether `yay -S capsule-bin` works, the
-[project page](https://runcapsule.io/) says.
+The same three files are what goes into the AUR as `capsule-bin`; once it
+is published there, an AUR helper does the steps above (`yay -S capsule-bin`).
 
 ### What the checks are worth
 
