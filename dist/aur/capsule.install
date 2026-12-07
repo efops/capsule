@@ -1,0 +1,32 @@
+# Arch does not start services for a package, so this only says what there is.
+post_install() {
+  echo "capsule: the helper lets members of the group 'capsule' use what only root can do"
+  echo "         (fast tunnels, sized and encrypted volumes, ports below 1024). To turn it on:"
+  echo "             systemctl enable --now capsule-helper.socket"
+  echo "             usermod -aG capsule <user>"
+  echo "         Trusted keys go in /etc/capsule/trust.d. The guide: /usr/share/doc/capsule/README.md"
+  if [ -e /usr/local/bin/capsule ]; then
+    echo "capsule: an earlier copy is in /usr/local/bin and will be used in place of this package."
+    echo "         Remove it with:  curl -fsSL https://runcapsule.io/install.sh | sudo sh -s -- remove-archive"
+  fi
+}
+
+post_upgrade() {
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload 2>/dev/null || true; fi
+}
+
+# Running capsules go on under the program that started them, but nothing new
+# could be started: say so and stop, as the other packages do.
+pre_remove() {
+  if [ -n "$(capsule ps 2>/dev/null | tail -n +2)" ]; then
+    echo "capsule: capsules are still running; stop them first (capsule ps, capsule kill, systemctl stop 'capsule@*')" >&2
+    return 1
+  fi
+  if [ -d /run/systemd/system ]; then
+    systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
+  fi
+}
+
+post_remove() {
+  echo "capsule: settings in /etc/capsule and data in /var/lib/capsule were left in place."
+}
