@@ -22,7 +22,7 @@ buildGoModule {
       ../../docs
     ];
   };
-  vendorHash = lib.fakeHash;
+  vendorHash = "sha256-Z/rb6w4vHfc+Hv5RqIn8HgAC62D/4MNvXFHm7g61Xv0=";
   subPackages = [ "." ];
   env.CGO_ENABLED = 0;
   ldflags = [ "-s" "-w" ];

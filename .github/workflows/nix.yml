@@ -44,12 +44,7 @@ jobs:
       - name: The lock file is the one committed
         run: |
           nix flake lock
-          git diff --exit-code flake.lock || { echo "::error::flake.lock is missing or stale; the one this run made is in the artifact"; cp flake.lock "$RUNNER_TEMP/flake.lock"; }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: flake-lock-${{ matrix.system }}
-          path: flake.lock
+          test -z "$(git status --porcelain flake.lock)" || { echo "::error::flake.lock is missing or stale"; git diff flake.lock; exit 1; }
       - name: Build capsule and capsule-cipher
         run: |
           nix build -L .#capsule .#capsule-cipher
