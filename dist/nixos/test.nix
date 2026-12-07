@@ -19,6 +19,8 @@ pkgs.testers.runNixOSTest {
     virtualisation.cores = 2;
   };
   testScript = ''
+    import datetime
+
     machine.wait_for_unit("multi-user.target")
     machine.wait_for_unit("sockets.target")
     machine.succeed("systemctl is-active capsule-helper.socket")
@@ -29,11 +31,11 @@ pkgs.testers.runNixOSTest {
     path = "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
     # Each suite in a unit of its own: the suites end what they started by
     # process group, which must not be the one this script talks through.
-    as_root = f"systemd-run --wait --collect --quiet -E {path} -E HOME=/root "
-    as_alice = f"systemd-run --wait --collect --quiet --uid alice -E {path} -E HOME=/home/alice -E USER=alice -E XDG_RUNTIME_DIR=/run/user/1000 --working-directory /home/alice "
+    as_root = f"systemd-run --wait --collect --quiet --pipe -E {path} -E HOME=/root "
+    as_alice = f"systemd-run --wait --collect --quiet --pipe --uid alice -E {path} -E HOME=/home/alice -E USER=alice -E XDG_RUNTIME_DIR=/run/user/1000 --working-directory /home/alice "
 
     def suite(name, command):
-        status, _ = machine.execute(command + " > /tmp/suite.log 2>&1", timeout=1500)
+        status, _ = machine.execute(command + " > /tmp/suite.log 2>&1", timeout=datetime.timedelta(minutes=25))
         out = machine.succeed("cat /tmp/suite.log")
         # the end of what it printed, and all of it when the suite fails
         print(name + ":\n" + (out if status != 0 else "\n".join(out.splitlines()[-6:])))
