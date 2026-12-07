@@ -12,12 +12,14 @@ chmod 755 "$W"
 ROOT=no; USERFLAG=--user
 [ "$(id -u)" = 0 ] && { ROOT=yes; USERFLAG=; }
 export CAPSULE_HELPER=off CAPSULE_PSK_TICKS=1200
+[ -d /run/systemd/system ] || [ "$(id -u)" = 0 ] || CAPSULE_HELPER=cgroup # no session to give a cgroup: the helper does, and nothing else
 on() { h=$1; shift; env CAPSULE_CONFIG="$W/$h/conf" CAPSULE_DATA="$W/$h/data" CAPSULE_RUN="$W/$h/run" "$CAPSULE" "$@"; }
 oper() { env CAPSULE_CONFIG="$W/oper/conf" CAPSULE_DATA="$W/oper/data" "$CAPSULE" "$@"; }
 cleanup() {
   set +e
   pkill -CONT -f "run -tissue $W/" 2>/dev/null
-  systemctl $USERFLAG stop 'capsule-cell-*-????????.service' 2>/dev/null
+  if [ -d /run/systemd/system ]; then systemctl $USERFLAG stop 'capsule-cell-*-????????.service' 2>/dev/null
+  else for h in a b c; do on $h __units stop >/dev/null 2>&1; done; fi
   for h in a b c; do for id in $(on $h ps 2>/dev/null | tail -n +2 | cut -d' ' -f1); do on $h kill "$id"; done; done
   sleep 1
   rm -rf "$W"

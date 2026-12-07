@@ -464,7 +464,7 @@ func (p *tending) ensure(cell, seal string) error {
 	os.MkdirAll(p.state(cell), 0o755)
 	_, err := startCapsuleUnit(cell, cellUnit(cell), seal != "", seal, "-tissue", p.state(cell))
 	if err != nil {
-		systemctl("stop", cellUnit(cell)) // do not leave systemd retrying what the next pass will decide afresh
+		stopUnit(cellUnit(cell)) // do not leave systemd retrying what the next pass will decide afresh
 		return err
 	}
 	p.manage(cell, true)

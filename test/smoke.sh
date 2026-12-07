@@ -6,7 +6,7 @@
 set -eu
 CAPSULE=$(realpath "$1")
 BUSYBOX=$(command -v busybox)
-if [ "$(id -u)" = 0 ]; then RUNDIR=/run/capsule; else RUNDIR=$XDG_RUNTIME_DIR/capsule; fi
+if [ "$(id -u)" = 0 ]; then RUNDIR=/run/capsule; else RUNDIR=${XDG_RUNTIME_DIR:-/tmp/capsule-run-$(id -u)}/capsule; fi
 W=$(mktemp -d)
 trap 'pkill -P $$ 2>/dev/null || true; chmod -R u+rwx "$W" 2>/dev/null; rm -rf "$W"' EXIT # also stops helpers a failed check left running
 cd "$W"
@@ -291,7 +291,7 @@ blocked
 blocked" ',"egress":[{"host":"'"$SIX"'","port":18090}]'
 kill $OUTSIDE
 
-if [ "$(id -u)" != 0 ]; then
+if [ "$(id -u)" != 0 ] && [ -d /run/systemd/system ]; then
   manifest "echo hello" ',"hostname":"nosystemd"'
   seal
   out=$(systemd-run --user --scope --quiet -p Delegate=yes /usr/bin/env PATH=/nonexistent "$CAPSULE" run -trust "$W/dev.pub" app 2>&1)

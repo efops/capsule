@@ -128,6 +128,14 @@ func main() {
 		err = enterCapsule()
 	case "__helper": // internal: started as root by systemd for capsule-helper.socket
 		err = cmdHelper()
+	case "__helper-listen": // internal: what listens for the helper on a host without systemd
+		err = cmdHelperListen()
+	case "__keep": // internal: holds one capsule on a host without systemd
+		err = cmdKeep(args)
+	case "__units": // internal: the capsules held that way
+		err = cmdUnits(args)
+	case "__timer": // internal: the orders timer on a host without systemd
+		err = cmdTimer(args)
 	case "tissue":
 		err = cmdTissue(args)
 	case "tend":

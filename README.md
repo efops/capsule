@@ -247,11 +247,11 @@ on the drand network's own cryptography.
 
 ## Requirements
 
-- Linux 5.11 or later with cgroup v2. Every suite is run on Ubuntu, Debian 12, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6; on Alpine, which has no systemd, capsules run as root with fewer features. [docs/INSTALL.md](docs/INSTALL.md) lists what each needs.
+- Linux 5.11 or later with cgroup v2. Every suite is run on Ubuntu, Debian 12, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6; and on Alpine, which has no systemd: there OpenRC and two small services of capsule's do its part. [docs/INSTALL.md](docs/INSTALL.md) lists what each needs.
 - Go 1.26 to build.
 - For mesh networking: the WireGuard and nftables kernel modules.
-- Without root: a systemd user session (or a cgroup already delegated to you). On Ubuntu 24.04 and later, also the AppArmor profile that `make install` installs. Membership of the `capsule` group adds what otherwise needs root (see "Without root" below).
-- For orders: systemd, and `nsenter` (util-linux) for `exec`.
+- Without root: a systemd user session (or a cgroup already delegated to you); on a host without systemd, the helper and membership of the `capsule` group. On Ubuntu 24.04 and later, also the AppArmor profile that `make install` installs. Membership of the `capsule` group adds what otherwise needs root (see "Without root" below).
+- For orders: `nsenter` (util-linux) for `exec`.
 
 `keygen`, `init`, `build`, `render`, `seal`, `approve`, `verify`, `inspect`, `card` and `delegate` also work on macOS, so capsules can be built and signed on a laptop.
 
@@ -872,7 +872,7 @@ capsule order -key ops.key -host web-1.host -wait 30s run hello    # from anywhe
 - **Results are sealed** with the hybrid key wrap to the machine that wrote the order, and signed by the host. The ledger holds ciphertext only.
 - **Operators' orders and their outcomes go in the host's signed log.** Orders from anyone else are refused and leave nothing there, so whoever can write to the ledger cannot fill the record.
 - **The ledger stays untrusted.** Its writers can delay or delete orders, not forge, alter or redirect them.
-- **There is no daemon.** A systemd timer runs `capsule orders`, which looks once and exits; each look is one list request to the ledger. A started capsule is handed to systemd (`capsule@<name>`, or a transient unit without root).
+- **There is no daemon.** A systemd timer runs `capsule orders`, which looks once and exits; each look is one list request to the ledger. A started capsule is handed to systemd (`capsule@<name>`, or a transient unit without root). On a host without systemd something has to wait in its place: the service `capsule-orders` looks every 5 seconds, and one keeper process holds each capsule an order started. Neither keeps state.
 
 What orders do not do: maintain the host's own operating system, or give an
 interactive terminal. Keep unattended upgrades or replaceable hosts for the
@@ -882,6 +882,8 @@ first and the machine's console for emergencies.
 capsules. What the kernel reserves for root is done for members of the
 `capsule` group by a helper: `capsule-helper.socket` has systemd start the
 same binary as root for one request, and it exits when the request is over
+(on a host without systemd, a small listener, the service `capsule-helper`,
+starts it, and the helper also gives the user's capsule its cgroup)
 (a volume or store stays mounted exactly as long as the capsule holds its
 connection, and is unmounted however the capsule ended). There is no setuid
 program. The helper accepts these requests, those of the latency profile, and no paths or commands:

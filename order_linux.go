@@ -142,9 +142,7 @@ func startCapsule(name string) (string, error) { return startCapsuleUnit(name, "
 // the release to fetch, if not the current one; runArgs are further flags
 // for `capsule run`.
 func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...string) (string, error) {
-	if _, err := exec.LookPath("systemctl"); err != nil {
-		return "", errors.New("run orders need systemd on the host, to keep the capsule running after the order is done")
-	}
+	sysd := hasSystemd()
 	if ids := instancesNamed(name); len(ids) > 0 {
 		return name + " is already running: " + strings.Join(ids, " "), nil
 	}
@@ -174,6 +172,12 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 	if strings.HasPrefix(unit, "capsule@") {
 		if out, err := systemctl("start", unit); err != nil {
 			return note, fmt.Errorf("starting %s: %s", unit, strings.TrimSpace(string(out)))
+		}
+	} else if !sysd {
+		// No systemd: a keeper holds the capsule, as a transient unit would.
+		keeperStop(unit)
+		if err := keeperStart(unit, append(append([]string{"run"}, runArgs...), dir)); err != nil {
+			return note, fmt.Errorf("starting %s: %w", unit, err)
 		}
 	} else {
 		self, err := os.Executable()
@@ -222,7 +226,7 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 			}
 		}
 		if why := refusedSince(name, began); why != "" {
-			systemctl("stop", unit) // do not leave it trying again every two seconds
+			stopUnit(unit) // do not leave it trying again every two seconds
 			return note, errors.New(why)
 		}
 	}
@@ -251,7 +255,23 @@ func refusedSince(name string, t time.Time) string {
 
 func stopCapsule(name string) (string, error) {
 	stopped := false
-	if _, err := exec.LookPath("systemctl"); err == nil {
+	if !hasSystemd() {
+		for _, unit := range capsuleUnits(name) {
+			if keeperActive(unit) {
+				keeperStop(unit)
+				stopped = true
+			}
+		}
+		// A capsule the host's own service manager runs would be started again at once: it is asked to stop it.
+		if service := "capsule." + name; realRoot() && fileExists("/etc/init.d/"+service) {
+			if exec.Command("rc-service", "-q", service, "status").Run() == nil {
+				if out, err := exec.Command("rc-service", "-q", service, "stop").CombinedOutput(); err != nil {
+					return "", fmt.Errorf("stopping %s: %s", service, strings.TrimSpace(string(out)))
+				}
+				stopped = true
+			}
+		}
+	} else {
 		for _, unit := range capsuleUnits(name) {
 			if out, _ := systemctl("is-active", unit); strings.TrimSpace(string(out)) != "inactive" && strings.TrimSpace(string(out)) != "failed" && strings.TrimSpace(string(out)) != "unknown" {
 				if out, err := systemctl("stop", unit); err != nil {
@@ -389,8 +409,14 @@ func execIn(name, label string, command []string, limit time.Duration) (string, 
 	}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = 2 * time.Second
+	if !realRoot() && !hasSystemd() && !inUserCgroup() {
+		helperCgroup() // a process can be put in the capsule's cgroup only from another of this user's
+	}
 	if err := cmd.Start(); err != nil {
 		if errors.Is(err, syscall.EACCES) && !realRoot() {
+			if !hasSystemd() {
+				return "", errors.New("cannot join the capsule's cgroup from here: on a host without systemd that needs the capsule helper and membership of the capsule group")
+			}
 			return "", errors.New("cannot join the capsule's cgroup from here: run `capsule orders` from this user's systemd session, as the installed timer does")
 		}
 		return "", err

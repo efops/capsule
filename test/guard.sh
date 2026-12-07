@@ -27,6 +27,8 @@ cleanup() {
 }
 trap cleanup EXIT
 cd "$W"
+# Without the helper: on a host without systemd it still gives the cgroup, and nothing else.
+NOHELPER=off; [ -d /run/systemd/system ] || NOHELPER=cgroup
 fail() { echo "FAIL: $1"; exit 1; }
 pass() { echo "ok   $1"; }
 skip() { echo "skip $1"; }
@@ -153,7 +155,7 @@ if [ "$MODE" = image ]; then
   rm -f "$CAPSULE_CONFIG/guard"
   [ "$(run)" = sealed-words ] && pass "requiring it is enough: the capsule gets its own filesystem without capsule guard on" || fail "require verity without guard on: $(run)"
   if [ "$ME" != 0 ]; then
-    out=$(CAPSULE_HELPER=off "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+    out=$(CAPSULE_HELPER=$NOHELPER "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
     echo "$out" | grep -q sealed-words && fail "a host that requires fs-verity ran a capsule from unguarded files: $out"
     echo "$out" | grep -q 'only from files the kernel guards' && pass "where it cannot be had, the host refuses, and says why" || fail "the refusal does not say why: $out"
   fi
@@ -171,7 +173,7 @@ if [ "$ME" = 0 ] || [ -w /run/capsule-helper.sock ]; then
 fi
 if [ "$ME" != 0 ]; then
   # Run state is in memory on a real host. This test keeps its own on disk, so for this one run it is put back there.
-  out=$(CAPSULE_HELPER=off CAPSULE_RUN="/dev/shm/capsule-guard-test-$$" "$CAPSULE" run -trust "$W/dev.pub" enc 2>&1 || true)
+  out=$(CAPSULE_HELPER=$NOHELPER CAPSULE_RUN="/dev/shm/capsule-guard-test-$$" "$CAPSULE" run -trust "$W/dev.pub" enc 2>&1 || true)
   rm -rf "/dev/shm/capsule-guard-test-$$"
   echo "$out" | grep -q sealed-words && fail "an encrypted capsule ran from memory on a host that requires fs-verity: $out"
   echo "$out" | grep -q 'opened into memory cannot be put under fs-verity' && pass "an encrypted capsule that could only be opened into memory is refused" || fail "refusal for a capsule in memory: $out"

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run by the package manager after capsule's files are in place (deb, rpm and
 # apk alike). It does what dist/install.sh does beyond copying files, and like
-# it turns on nothing but the helper's socket.
+# it turns on nothing but the helper's socket (on OpenRC, its listener).
 set -e
 
 for d in /etc/capsule /etc/capsule/trust.d /etc/capsule/peers.d /etc/capsule/grants.d /etc/capsule/revoked.d \
@@ -26,6 +26,17 @@ fi
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload 2>/dev/null || true
   systemctl enable --now capsule-helper.socket 2>/dev/null || true
+elif [ -x /etc/init.d/capsule-helper ] && command -v rc-update >/dev/null 2>&1; then
+  # OpenRC: the helper's listener stands in for the socket. In a container
+  # being built there is no OpenRC running, and starting it fails quietly.
+  # A capsule without root and without the helper makes its mesh tunnel
+  # through /dev/net/tun, which is there only once the module is loaded.
+  if [ -d /etc/modules-load.d ]; then
+    echo tun > /etc/modules-load.d/capsule.conf
+    modprobe tun 2>/dev/null || true
+  fi
+  rc-update add capsule-helper default >/dev/null 2>&1 || true
+  rc-service capsule-helper restart >/dev/null 2>&1 || true
 fi
 
 # An earlier install by dist/install.sh would be found first and its units

@@ -6,6 +6,20 @@
 
 - **A package for Arch Linux** (#74): `dist/aur/make.sh` writes the recipe of `capsule-bin`, which installs a release's own binaries after checking them against the release's SHA-256 list and puts everything where the `.deb` and the `.rpm` do. Each release now has it attached as `capsule-bin-aur.tar.gz` (`PKGBUILD`, `capsule.install`, `.SRCINFO`), after the Packages workflow has built, installed and removed it in an Arch container; the same runs on every pull request that touches packaging. `makepkg -si` in the unpacked folder installs it. [docs/INSTALL.md](docs/INSTALL.md) has the steps. Tried on an Arch machine (kernel 7.3, btrfs, so with every stored file under fs-verity): installed with `makepkg -si` from the recipe made for 0.18.0, then every suite but the one that needs older releases at hand, as root and without root, 29 of 29.
 - **A flake for Nix, with a NixOS module and a binary cache** (#75): `nix run github:efops/capsule` runs capsule, built from source with `capsule-cipher` beside it, for x86-64 and arm64. What the flake builds is pushed to `capsule.cachix.org` from main and at every release, and the flake names that cache, so nothing has to be compiled. `capsule.nixosModules.default` sets a NixOS host up: `services.capsule.enable`, `users`, `trustedKeys`, `require`, `orders`. The flake's check starts a NixOS machine with the module on and runs the smoke, helper and guard suites on it, as root and without root; the Nix workflow runs it on every pull request that touches the program. The licence is named as what it is, not free software, and the flake allows its own packages so that nobody is asked to. [docs/INSTALL.md](docs/INSTALL.md) has the steps.
+- **Without root on a host without systemd** (#16): on Alpine and other hosts with OpenRC, a member of the `capsule` group now runs capsules as on any other host, with limits, the mesh, cells, scaling, the latency profile, the encrypted store and the kernel guard. What systemd did there, capsule now does itself. The helper gives each run a cgroup of its own, delegated to that user, under `/sys/fs/cgroup/capsule-users/<uid>/`. The service `capsule-helper` listens on the helper's socket and starts the helper for each request, as `capsule-helper.socket` does; the installer and the apk package turn it on.
+- **Orders and the tissue without systemd**: a `run` order, and a cell the tissue starts, is held by a keeper, one process of capsule's that starts it again two seconds after it fails, in place of a transient unit. `stop`, `resize`, `exec`, `log` and the rest work on it as before. The service `capsule-orders` looks for orders and tends the tissue every 5 seconds, in place of the timer; like the timer it is installed and not turned on.
+- **`CAPSULE_HELPER=cgroup`** takes a cgroup from the helper and nothing else: what `off` is on a host with systemd.
+
+### Changed
+
+- With no `XDG_RUNTIME_DIR` (no login session to make one), run state is kept in `/tmp/capsule-run-<uid>` as before, but capsule now makes that folder for the user alone and refuses to use one that someone else made or can write to. `capsule ps` and the supervisor also agree on it now: before, a capsule run without root on such a host was not listed.
+- On hosts with OpenRC the installer has the `tun` module loaded at boot (`/etc/modules-load.d/capsule.conf`), which a capsule without root needs for its mesh tunnel.
+
+### Known issues
+
+- On a host without systemd two root processes of capsule's stay running: `capsule-helper`, and `capsule-orders` if it is turned on. Neither keeps state; with systemd nothing of capsule's stays.
+- There is no user service for orders on OpenRC: a user who wants orders for capsules run without root runs `capsule orders` and `capsule tend` from their crontab, once a minute.
+- A capsule release before this one cannot run without root on a host without systemd.
 
 ## 0.18.0
 

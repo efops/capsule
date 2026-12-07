@@ -16,6 +16,10 @@ func cmdKill([]string) error     { return errLinuxOnly }
 func cmdResize([]string) error   { return errLinuxOnly }
 func cmdPrune([]string) error    { return errLinuxOnly }
 func cmdGuard([]string) error    { return errLinuxOnly }
+func cmdHelperListen() error     { return errLinuxOnly }
+func cmdKeep([]string) error     { return errLinuxOnly }
+func cmdUnits([]string) error    { return errLinuxOnly }
+func cmdTimer([]string) error    { return errLinuxOnly }
 func cmdVolumes([]string) error  { return errLinuxOnly }
 func cmdIdentity([]string) error { return errLinuxOnly }
 

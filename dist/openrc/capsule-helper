@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+# The helper's door on a host with OpenRC (Alpine, Gentoo): it listens on
+# /run/capsule-helper.sock and starts the helper, as root, for each request
+# from a member of the group capsule. A host with systemd has
+# capsule-helper.socket for this and does not use this script.
+#
+# Without it a user can still run capsules that ask for no limits; with it
+# they get limits (a cgroup of their own), the encrypted store, sized and
+# encrypted volumes, fast tunnels and ports below 1024.
+
+description="Capsule helper for users who run capsules without root"
+
+supervisor=supervise-daemon
+command=/usr/local/bin/capsule
+command_args="__helper-listen"
+respawn_delay=2
+respawn_max=0
+output_log="/var/log/capsule-helper.log"
+error_log="/var/log/capsule-helper.log"
+
+depend() {
+	need localmount cgroups
+	after bootmisc
+}

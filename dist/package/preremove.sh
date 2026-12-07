@@ -15,6 +15,12 @@ if [ -n "$(capsule ps 2>/dev/null | tail -n +2)" ]; then
 fi
 if [ -d /run/systemd/system ]; then
   systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
+elif command -v rc-service >/dev/null 2>&1; then
+  if [ "$(cat /etc/modules-load.d/capsule.conf 2>/dev/null)" = tun ]; then rm -f /etc/modules-load.d/capsule.conf; fi
+  for script in capsule-helper capsule-orders; do
+    rc-service "$script" stop >/dev/null 2>&1 || true
+    rc-update del "$script" default >/dev/null 2>&1 || true
+  done
 fi
 if [ -f /etc/apparmor.d/capsule ]; then
   apparmor_parser -R /etc/apparmor.d/capsule 2>/dev/null || true

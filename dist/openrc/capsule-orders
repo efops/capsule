@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# Makes this host obey orders and tend its tissue on a host with OpenRC
+# (Alpine, Gentoo): every few seconds it does what capsule-orders.timer has
+# a host with systemd do. It is not turned on by installing capsule:
+#   rc-update add capsule-orders default && rc-service capsule-orders start
+
+description="Capsule orders and tissue"
+
+supervisor=supervise-daemon
+command=/usr/local/bin/capsule
+command_args="__timer"
+respawn_delay=5
+respawn_max=0
+retry="TERM/20/KILL/5"
+output_log="/var/log/capsule-orders.log"
+error_log="/var/log/capsule-orders.log"
+
+depend() {
+	need net cgroups
+	after firewall capsule-helper
+}

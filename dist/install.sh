@@ -34,7 +34,7 @@ install -d -m 755 /var/lib/capsule/apps
 install -d -m 755 /etc/capsule/operators.d
 # Members of this group may use the helper: fast tunnels, sized and encrypted
 # volumes, the encrypted store and ports below 1024, all without root.
-getent group capsule >/dev/null 2>&1 || groupadd --system capsule 2>/dev/null || true
+grep -q '^capsule:' /etc/group 2>/dev/null || groupadd --system capsule 2>/dev/null || addgroup -S capsule 2>/dev/null || true
 
 if [ -d /etc/systemd/system ]; then
   for unit in capsule@.service capsule-orders.service capsule-orders.timer capsule-helper.socket capsule-helper@.service; do
@@ -51,14 +51,27 @@ if [ -d /etc/systemd/system ]; then
   rm -f /etc/systemd/system/user@.service.d/10-capsule.conf # where capsule 0.4.0 put it
   printf '[Service]\nDelegate=cpu cpuset io memory pids\n' > /etc/systemd/system/user@.service.d/90-capsule.conf
   systemctl daemon-reload 2>/dev/null || true
-  if getent group capsule >/dev/null 2>&1; then
+  if grep -q '^capsule:' /etc/group 2>/dev/null; then
     systemctl enable --now capsule-helper.socket 2>/dev/null || true
   fi
 fi
 # A host with OpenRC in place of systemd (Alpine, Gentoo) gets the service
-# script. The helper and the orders timer need systemd and are not set up there.
+# scripts. The helper's is turned on, as its socket is on a host with systemd;
+# the one that makes the host obey orders is not, until you add it.
 if [ -d /etc/init.d ] && command -v openrc-run >/dev/null 2>&1; then
-  install -m 755 "$HERE/openrc/capsule" /etc/init.d/capsule
+  for script in capsule capsule-helper capsule-orders; do
+    install -m 755 "$HERE/openrc/$script" "/etc/init.d/$script"
+  done
+  # A capsule without root and without the helper makes its mesh tunnel
+  # through /dev/net/tun, which is there only once the module is loaded.
+  if [ ! -d /run/systemd/system ] && [ -d /etc/modules-load.d ]; then
+    echo tun > /etc/modules-load.d/capsule.conf
+    modprobe tun 2>/dev/null || true
+  fi
+  if [ ! -d /run/systemd/system ] && grep -q '^capsule:' /etc/group 2>/dev/null; then
+    rc-update add capsule-helper default >/dev/null 2>&1 || true
+    rc-service capsule-helper restart >/dev/null 2>&1 || true
+  fi
 fi
 # The profile is for AppArmor 4 (Ubuntu 24.04 and later), which is what stops
 # programs without one from running capsules without root. Older AppArmor
