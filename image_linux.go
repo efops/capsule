@@ -66,7 +66,7 @@ func openImageVolume(image, dir, size string, encrypt bool) (string, func(), err
 				return "", nil, err
 			}
 		}
-		if err := formatImage(mkfs, image+".new", raw); err != nil {
+		if err := formatImage(mkfs, image+".new", raw, false, 0); err != nil {
 			os.Remove(image + ".new")
 			return "", nil, err
 		}
@@ -169,12 +169,27 @@ func encryptedWhole(image string) bool {
 
 // formatImage makes the filesystem in a new image file. With a key the
 // image is prepared for encryption, in whichever way this kernel offers.
-func formatImage(mkfs, image string, key []byte) error {
+func formatImage(mkfs, image string, key []byte, verity bool, inodes int64) error {
 	args := []string{"-q", "-F", "-m", "0"}
 	target := image
+	// fs-verity where this kernel's ext4 has it, so that what is stored in
+	// the image can be put under it. Its blocks are then 4096 bytes, which
+	// kernels before 6.3 insist on and mkfs would not choose for a small image.
+	features := []string{}
+	if verity && ext4Verifies(mkfs) {
+		features = append(features, "verity")
+		args = append(args, "-b", "4096")
+	}
+	if inodes > 0 {
+		args = append(args, "-N", strconv.FormatInt(inodes, 10))
+	}
 	if key != nil && ext4Encrypts(mkfs) {
-		args = append(args, "-O", "encrypt")
-	} else if key != nil {
+		features = append(features, "encrypt")
+	}
+	if len(features) > 0 {
+		args = append(args, "-O", strings.Join(features, ","))
+	}
+	if key != nil && !ext4Encrypts(mkfs) {
 		f, err := os.OpenFile(image, os.O_WRONLY, 0)
 		if err != nil {
 			return err

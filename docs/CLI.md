@@ -9,7 +9,7 @@ for the manifest's fields, see section 13 there.
 - **`<dir>`** is a capsule folder: `capsule.json`, `rootfs/` and, once sealed, `capsule.seal`.
 - **`<id>`** is a running capsule's id from `capsule ps`, such as `notes-1a2b3c4d`.
 - **Options marked "repeatable"** can be given more than once.
-- **Linux only:** `run`, `ps`, `kill`, `resize`, `volumes`, `prune` and `identity`. Everything else also works on macOS.
+- **Linux only:** `run`, `ps`, `kill`, `resize`, `volumes`, `prune`, `guard` and `identity`. Everything else also works on macOS.
 - Run a command with `-h` to see its options.
 
 **Exit status**
@@ -33,7 +33,7 @@ for the manifest's fields, see section 13 there.
 | [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics), [`dashboard`](#dashboard) | [`ledger check`](#ledger-check) |
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
-| [`render`](#render) | [`version`](#version) | [`witness`](#witness) |
+| [`render`](#render) | [`guard`](#guard), [`version`](#version) | [`witness`](#witness) |
 | | | [`grant`](#grant), [`tick`](#tick) |
 | | | [`order`](#order), [`orders`](#orders) |
 | | | [`tissue`](#tissue), [`tend`](#tend) |
@@ -419,8 +419,43 @@ capsule prune
 ```
 
 Deletes stored copies of root filesystems that no running capsule is using,
-pooled files nothing links to any more, and the encrypted stores of encrypted
-capsules that are not running. All are recreated when next needed.
+pooled files nothing links to any more, and the filesystems kept for single
+capsules that are not running: the encrypted stores of encrypted capsules,
+and the ones made for fs-verity. All are recreated when next needed.
+Without root it also has the helper remove the ones it keeps for you; with
+root, the ones it keeps for every user.
+
+### guard
+
+```
+capsule guard
+capsule guard on
+capsule guard off
+```
+
+Whether the kernel holds this host's stored files under fs-verity, and
+turning that on. Under fs-verity the kernel refuses any write to a stored
+file, whoever asks, and checks every block it reads from the disk; a start
+compares the digests the kernel names with the ones recorded when the copy
+was read against its seal.
+
+Without an argument it prints the state, `guarded:` or `not guarded:` with
+the reason and what to do, whether the host requires it, and how many
+stored capsules are under it.
+
+`on` does what the store's filesystem needs:
+
+| The store is on | `capsule guard on` |
+|---|---|
+| btrfs, ext4 with `verity` | Puts what is already stored under fs-verity. New copies are under it without being asked |
+| ext4 without `verity` | As root: turns the feature on for the mounted filesystem with `tune2fs -O verity`, then the same. The feature cannot be taken off again, and kernels before 5.4 mount such a filesystem read-only. Without root: a filesystem per capsule, as below |
+| XFS and others | Writes `image` to the settings file `guard`: from then on each capsule's files are kept in an ext4 filesystem of their own (`/var/lib/capsule/guarded/`), mounted while the capsule runs. Needs `mkfs.ext4`; without root, the helper |
+
+`off` takes the `guard` setting away. A file already under fs-verity stays
+under it until it is removed (`capsule prune`).
+
+A line `verity` in the settings file `require` makes the host refuse a
+capsule whose files the kernel does not hold.
 
 ### version
 

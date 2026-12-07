@@ -52,11 +52,12 @@ func helperSocket() string {
 }
 
 type helperRequest struct {
-	Op      string `json:"op"` // tunnel, listen, volume, store, cores, limit, hugepages, nic
+	Op      string `json:"op"` // ping, prune, tunnel, listen, volume, store, cores, limit, hugepages, nic
 	Unit    string `json:"unit,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Size    string `json:"size,omitempty"`
 	Encrypt bool   `json:"encrypt,omitempty"`
+	Plain   bool   `json:"plain,omitempty"` // store: not encrypted, kept for fs-verity
 	Hash    string `json:"hash,omitempty"`
 	Bytes   int64  `json:"bytes,omitempty"`
 	Addr    string `json:"addr,omitempty"`
@@ -173,6 +174,37 @@ func helperStore(rootfsHash string, encSize int64) (string, func(), error) {
 		return "", nil, err
 	}
 	return reply.Path, func() { conn.Close() }, nil
+}
+
+// helperGuardedStore opens the fs-verity store for one rootfs that is not encrypted.
+func helperGuardedStore(rootfsHash string, bytes, files int64) (string, func(), error) {
+	reply, _, conn, err := askHelper(helperRequest{Op: "store", Plain: true, Hash: rootfsHash, Bytes: bytes, Count: int(files)}, nil)
+	if err != nil {
+		return "", nil, err
+	}
+	return reply.Path, func() { conn.Close() }, nil
+}
+
+// helperPrune has the helper remove the stores it keeps for this user that
+// nothing of theirs is using, and says how many there were.
+func helperPrune() int {
+	reply, _, conn, err := askHelper(helperRequest{Op: "prune"}, nil)
+	if err != nil {
+		return 0
+	}
+	conn.Close()
+	n, _ := strconv.Atoi(reply.Name)
+	return n
+}
+
+// helperAnswers reports whether this user may ask the helper for anything.
+func helperAnswers() bool {
+	_, _, conn, err := askHelper(helperRequest{Op: "ping"}, nil)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
 }
 
 // The four requests below are the latency profile without root. Each is
@@ -309,6 +341,10 @@ func helperServe(req helperRequest, cred *unix.Ucred, passed *os.File) (path, na
 		return "", "", nil, nil, errors.New("root has no use for the helper")
 	}
 	switch req.Op {
+	case "ping":
+	case "prune":
+		// Only stores no run of this user holds, and all of them can be made again.
+		name = strconv.Itoa(pruneUserImages(strconv.Itoa(int(cred.Uid))))
 	case "tunnel":
 		name, err = helperMakeTunnel(cred, passed, req.Port)
 	case "listen":
@@ -660,11 +696,24 @@ func helperOpenStore(req helperRequest, cred *unix.Ucred) (string, func(), error
 	if !helperHashRE.MatchString(req.Hash) || req.Bytes < 0 || req.Bytes > 1<<40 {
 		return "", nil, errors.New("not a sealed rootfs")
 	}
-	images, mount, err := helperDirs(cred, "sealed", "x")
+	kind := "sealed"
+	if req.Plain {
+		if req.Count < 0 || req.Count > 1<<26 {
+			return "", nil, errors.New("not a rootfs")
+		}
+		kind = "guarded"
+	}
+	images, mount, err := helperDirs(cred, kind, "x")
 	if err != nil {
 		return "", nil, err
 	}
-	data, release, err := openSealedStoreAt(images, filepath.Dir(mount), req.Hash, req.Bytes)
+	var data string
+	var release func()
+	if req.Plain {
+		data, release, err = openGuardedStoreAt(images, filepath.Dir(mount), req.Hash, req.Bytes, int64(req.Count))
+	} else {
+		data, release, err = openSealedStoreAt(images, filepath.Dir(mount), req.Hash, req.Bytes)
+	}
 	if err != nil {
 		return "", nil, err
 	}

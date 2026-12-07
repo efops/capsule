@@ -262,6 +262,7 @@ func cmdHost(args []string) error {
 //
 //	outer   an encrypted capsule must carry capsule's own cipher over the
 //	        standard one, and what this host encrypts itself carries it too
+//	verity  a capsule runs only from files the kernel holds under fs-verity
 func hostRequires(word string) (bool, error) {
 	file := filepath.Join(configDir(), "require")
 	raw, err := os.ReadFile(file)
@@ -275,10 +276,10 @@ func hostRequires(word string) (bool, error) {
 		line, _, _ = strings.Cut(line, "#")
 		switch line = strings.TrimSpace(line); line {
 		case "":
-		case "outer":
+		case "outer", "verity":
 			found = found || line == word
 		default:
-			return false, fmt.Errorf("%s: %q is not something a host can require (known: outer)", file, line)
+			return false, fmt.Errorf("%s: %q is not something a host can require (known: outer, verity)", file, line)
 		}
 	}
 	return found, nil
