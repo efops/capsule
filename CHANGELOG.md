@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.19.0
+
+More places to run: Arch Linux (#74), Nix and NixOS (#75), and hosts without systemd without root (#16).
 
 ### Added
 
