@@ -1,10 +1,18 @@
 #!/sbin/openrc-run
 # Makes this host obey orders and tend its tissue on a host with OpenRC
-# (Alpine, Gentoo): every few seconds it does what capsule-orders.timer has
-# a host with systemd do. It is not turned on by installing capsule:
+# (Alpine, Gentoo): every 5 seconds it does what capsule-orders.timer has a
+# host with systemd do. It is not turned on by installing capsule:
 #   rc-update add capsule-orders default && rc-service capsule-orders start
+#
+# For the capsules a user runs without root, one link per user, as that
+# user's own timer is on a host with systemd:
+#   ln -s capsule-orders /etc/init.d/capsule-orders.<user>
+#   rc-update add capsule-orders.<user> default && rc-service capsule-orders.<user> start
+# It runs as that user, with their settings in ~/.config/capsule.
 
-description="Capsule orders and tissue"
+user="${RC_SVCNAME#capsule-orders}"
+user="${user#.}"
+description="Capsule orders and tissue${user:+, for the capsules of ${user}}"
 
 supervisor=supervise-daemon
 command=/usr/local/bin/capsule
@@ -12,10 +20,27 @@ command_args="__timer"
 respawn_delay=5
 respawn_max=0
 retry="TERM/20/KILL/5"
-output_log="/var/log/capsule-orders.log"
-error_log="/var/log/capsule-orders.log"
+output_log="/var/log/capsule-orders${user:+.${user}}.log"
+error_log="$output_log"
+[ -z "$user" ] || command_user="$user"
 
 depend() {
 	need net cgroups
 	after firewall capsule-helper
+}
+
+start_pre() {
+	[ -n "$user" ] || return 0
+	home=$(grep "^${user}:" /etc/passwd | cut -d: -f6)
+	uid=$(grep "^${user}:" /etc/passwd | cut -d: -f3)
+	if [ -z "$home" ] || [ "$uid" = 0 ]; then
+		eerror "${user} is not a user of this host (for root, start capsule-orders itself)"
+		return 1
+	fi
+	checkpath -f -m 0640 -o "${user}" "$output_log"
+	# Their own settings, and the same run folder their shell uses.
+	supervise_daemon_args="--env HOME=${home} --env USER=${user}"
+	if [ -d "/run/user/${uid}" ]; then
+		supervise_daemon_args="${supervise_daemon_args} --env XDG_RUNTIME_DIR=/run/user/${uid}"
+	fi
 }

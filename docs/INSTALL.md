@@ -267,14 +267,15 @@ So to run capsules without root there, be in the `capsule` group
 
 What differs from a host with systemd:
 
-- Two root processes of capsule's stay running, `capsule-helper` and (if you
-  turn it on) `capsule-orders`. With systemd nothing of capsule's stays;
-  here something has to wait in systemd's place. Neither keeps any state.
-- For orders to capsules a user runs without root there is no user service.
-  Run `capsule orders` and `capsule tend` from that user's crontab; cron's
-  shortest interval makes that a look a minute where the service looks
-  every 5 seconds. Alpine's cron is off until turned on: `rc-update add
-  crond default && rc-service crond start`.
+- Something has to wait where systemd waited. `capsule-helper` is a root
+  process that stays, as does `capsule-orders` once you turn it on. Neither
+  keeps any state, and the helper itself still runs only for a request.
+- For orders to the capsules a user runs without root, where a host with
+  systemd has that user's own timer, there is one link per user, made by
+  root: `ln -s capsule-orders /etc/init.d/capsule-orders.<user>`, then
+  `rc-update add capsule-orders.<user> default && rc-service
+  capsule-orders.<user> start`. It looks every 5 seconds as that user, with
+  the settings in their `~/.config/capsule`.
 - The installer has the `tun` module loaded at boot
   (`/etc/modules-load.d/capsule.conf`): a capsule without root makes its
   mesh tunnel through `/dev/net/tun`.
@@ -431,7 +432,8 @@ On a host with OpenRC: `rc-update add capsule-orders default && rc-service
 capsule-orders start`.
 
 For capsules a user runs without root, that user enables their own:
-`systemctl --user enable --now capsule-orders.timer`. Once orders work you
+`systemctl --user enable --now capsule-orders.timer` (with OpenRC, root
+makes the link `capsule-orders.<user>` described under "Without systemd"). Once orders work you
 can close the host's SSH port; keep console access for emergencies.
 
 **A fleet that looks after itself.** The same timer makes a host follow a

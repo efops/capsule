@@ -17,10 +17,11 @@ if [ -d /run/systemd/system ]; then
   systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
 elif command -v rc-service >/dev/null 2>&1; then
   if [ "$(cat /etc/modules-load.d/capsule.conf 2>/dev/null)" = tun ]; then rm -f /etc/modules-load.d/capsule.conf; fi
-  for script in capsule-helper capsule-orders; do
+  for script in capsule-helper capsule-orders $(cd /etc/init.d && ls -d capsule-orders.* 2>/dev/null); do
     rc-service "$script" stop >/dev/null 2>&1 || true
     rc-update del "$script" default >/dev/null 2>&1 || true
   done
+  rm -f /etc/init.d/capsule-orders.*
 fi
 if [ -f /etc/apparmor.d/capsule ]; then
   apparmor_parser -R /etc/apparmor.d/capsule 2>/dev/null || true
