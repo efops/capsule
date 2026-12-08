@@ -13,6 +13,8 @@ pacman -Syu --noconfirm --needed base-devel >/dev/null
 useradd -m builder
 cp -r /aur /home/builder/aur && chown -R builder /home/builder/aur
 cd /home/builder/aur
+# Who made the package, as pacman -Qi shows it.
+echo 'PACKAGER="capsule <efops@users.noreply.github.com>"' >> /etc/makepkg.conf
 su builder -c 'makepkg --noconfirm --nocheck && makepkg --printsrcinfo > .SRCINFO'
 pacman -U --noconfirm runcapsule-bin-*.pkg.tar.*
 [ -x /usr/bin/capsule ] && [ -x /usr/bin/capsule-cipher ] || { echo "capsule is not in /usr/bin"; exit 1; }
