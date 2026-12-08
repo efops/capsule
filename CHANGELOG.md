@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **The Arch Linux package is named `runcapsule-bin`** (#74). The AUR already has a `capsule-bin`, an unrelated program that also installs `/usr/bin/capsule`, so the recipe could not be published under the name 0.19.0 gave it. The file attached to a release is now `runcapsule-bin-aur.tar.gz`, and the package conflicts with that other one. Nothing else about it changes.
+
 ## 0.19.0
 
 More places to run: Arch Linux (#74), Nix and NixOS (#75), and hosts without systemd without root (#16).

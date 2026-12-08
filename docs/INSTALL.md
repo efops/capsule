@@ -90,14 +90,14 @@ host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.19.0-1_amd64
 ### Arch Linux
 
 Arch builds a package from a recipe. From 0.19.0 each release has capsule's
-attached as `capsule-bin-aur.tar.gz`: a `PKGBUILD` that takes the release's
+attached as `runcapsule-bin-aur.tar.gz`: a `PKGBUILD` that takes the release's
 own binaries and checks them against the release's SHA-256 list, the install
 script and `.SRCINFO`. They are made by `dist/aur/make.sh`, and built,
 installed and removed in an Arch container before they are attached.
 
 ```sh
-curl -fsSLO https://github.com/efops/capsule/releases/latest/download/capsule-bin-aur.tar.gz
-mkdir capsule-bin && tar -xzf capsule-bin-aur.tar.gz -C capsule-bin && cd capsule-bin
+curl -fsSLO https://github.com/efops/capsule/releases/latest/download/runcapsule-bin-aur.tar.gz
+mkdir runcapsule-bin && tar -xzf runcapsule-bin-aur.tar.gz -C runcapsule-bin && cd runcapsule-bin
 less PKGBUILD        # read a recipe before you build it
 makepkg -si
 ```
@@ -105,10 +105,10 @@ makepkg -si
 It installs what the other packages install, to the same places. Arch does
 not start services for a package, so the helper is turned on by hand:
 `sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R
-capsule-bin` removes it and keeps settings and data.
+runcapsule-bin` removes it and keeps settings and data.
 
-The same three files are what goes into the AUR as `capsule-bin`; once it
-is published there, an AUR helper does the steps above (`yay -S capsule-bin`).
+The same three files are what goes into the AUR as `runcapsule-bin`; once it
+is published there, an AUR helper does the steps above (`yay -S runcapsule-bin`).
 
 ### Nix and NixOS
 

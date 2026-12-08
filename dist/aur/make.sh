@@ -4,7 +4,7 @@
 #   sh dist/aur/make.sh <version> <the release's SHA256SUMS> <output folder>
 #
 # The output folder then holds PKGBUILD and capsule.install. The package is
-# capsule-bin: it installs the release's own binaries, checked against the
+# runcapsule-bin: it installs the release's own binaries, checked against the
 # release's SHA-256 list, as the .deb and the .rpm do. `makepkg -si` in that
 # folder builds and installs it; `makepkg --printsrcinfo > .SRCINFO` makes
 # the third file the AUR wants.
