@@ -17,6 +17,18 @@ More places to run: Arch Linux (#74), Nix and NixOS (#75), and hosts without sys
 - With no `XDG_RUNTIME_DIR` (no login session to make one), run state is kept in `/tmp/capsule-run-<uid>` as before, but capsule now makes that folder for the user alone and refuses to use one that someone else made or can write to. `capsule ps` and the supervisor also agree on it now: before, a capsule run without root on such a host was not listed.
 - On hosts with OpenRC the installer has the `tun` module loaded at boot (`/etc/modules-load.d/capsule.conf`), which a capsule without root needs for its mesh tunnel.
 
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 31 runs of a suite on each, none failed. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04.
+
+On Alpine 3.23 (OpenRC, kernel 6.18), for the first time every suite as well: 15 as root, with the order, tissue and takeover suites that could not run there before, and 16 runs without root, with and without the helper. Beyond the suites, there: orders to a user's capsules through the per-user service (`run`, `exec`, `ps` and `stop`, each answered within 8 seconds), and the same from a user's crontab.
+
+On Arch Linux (kernel 7.3, btrfs), installed in `/usr/bin` as the package installs it: 29 runs, none failed.
+
+The flake is built and its NixOS test run by the Nix workflow on x86-64, and built on arm64; the packages are built and installed from their repositories in a container of each distribution by the Packages workflow.
+
+Found this way and fixed before release: without a login session's folder, a capsule run without root was kept where `capsule ps` did not look; the helper, clearing a user's old cgroups, could remove one that another capsule of theirs was about to enter; and on Alpine the `tun` module a capsule without root needs for its mesh was not loaded.
+
 ### Notes
 
 - On a host without systemd something has to wait where systemd waited: `capsule-helper` is a root process that stays, and so is `capsule-orders` once turned on. Neither keeps state, and the helper itself still runs only for a request.
