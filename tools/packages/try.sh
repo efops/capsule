@@ -37,9 +37,11 @@ elif command -v pacman >/dev/null 2>&1; then
 else apk info -e capsule; fi
 # The package manager, asked by itself, finds the package in the repository it was told of.
 if command -v apt-cache >/dev/null 2>&1; then apt-cache policy capsule | grep -q "$CAPSULE_SITE/apt" || { echo "apt does not see the repository"; exit 1; }; fi
+# What a host keeps there must outlive the package; pacman takes away folders it finds empty, so one is given something to keep.
+echo kept > /etc/capsule/trust.d/try.pub
 sh /src/site/install.sh remove
 if [ -e /usr/bin/capsule ] || [ -e /usr/bin/capsule-cipher ]; then echo "capsule is still there after remove"; exit 1; fi
-[ -d /etc/capsule ] || { echo "settings were removed without --purge"; exit 1; }
+[ "$(cat /etc/capsule/trust.d/try.pub 2>/dev/null)" = kept ] || { echo "settings were removed without --purge"; exit 1; }
 [ ! -e /etc/apt/sources.list.d/capsule.list ] && [ ! -e /etc/yum.repos.d/capsule.repo ] && [ ! -e /etc/zypp/repos.d/capsule.repo ] || { echo "the repository was left behind"; exit 1; }
 if [ -f /etc/pacman.conf ] && grep -q -e '^\[capsule\]' -e 'capsule-key' /etc/pacman.conf; then echo "the repository was left behind in pacman.conf"; exit 1; fi
 echo "ok: $PRETTY_NAME"
