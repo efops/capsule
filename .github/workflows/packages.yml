@@ -128,13 +128,13 @@ jobs:
           chmod 777 aur
           docker run --rm -v "$PWD/aur:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
           test -s aur/.SRCINFO
-          tar -czf capsule-bin-aur.tar.gz -C aur PKGBUILD capsule.install .SRCINFO
+          tar -czf runcapsule-bin-aur.tar.gz -C aur PKGBUILD capsule.install .SRCINFO
       - uses: actions/upload-artifact@v4
         with:
           name: aur
-          path: capsule-bin-aur.tar.gz
+          path: runcapsule-bin-aur.tar.gz
       - name: Attach it to the release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" capsule-bin-aur.tar.gz --clobber
+        run: gh release upload "$TAG" runcapsule-bin-aur.tar.gz --clobber
