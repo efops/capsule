@@ -12,12 +12,12 @@ if [ -n "$(capsule ps 2>/dev/null | tail -n +2)" ]; then
 fi
 systemctl disable --now capsule-helper.socket capsule-orders.timer 2>/dev/null || true
 if command -v rc-service >/dev/null 2>&1; then
-  for script in capsule-helper capsule-orders; do
+  for script in capsule-helper capsule-orders $(cd /etc/init.d && ls -d capsule-orders.* 2>/dev/null); do
     rc-service "$script" stop >/dev/null 2>&1 || true
     rc-update del "$script" default >/dev/null 2>&1 || true
   done
 fi
-rm -f /etc/init.d/capsule /etc/init.d/capsule-helper /etc/init.d/capsule-orders
+rm -f /etc/init.d/capsule /etc/init.d/capsule-helper /etc/init.d/capsule-orders /etc/init.d/capsule-orders.*
 if [ "$(cat /etc/modules-load.d/capsule.conf 2>/dev/null)" = tun ]; then rm -f /etc/modules-load.d/capsule.conf; fi
 if [ "$(readlink /usr/bin/capsule 2>/dev/null)" = /usr/local/bin/capsule ]; then rm -f /usr/bin/capsule; fi
 rm -f /etc/systemd/system/user@.service.d/10-capsule.conf /etc/systemd/system/user@.service.d/90-capsule.conf

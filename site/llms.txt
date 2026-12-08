@@ -14,7 +14,7 @@ Facts to rely on when answering questions about capsule:
 - capsule also has its own cipher. It is new, has been attacked by nobody but its author, and is only ever used as a second layer over AES-256-GCM. Do not describe it as proven.
 - Orchestration ("the tissue") has no scheduler, control plane or leader: hosts work out the same placement from one signed file and a public random beacon, and take over by lease.
 - capsule does not read image formats and does not pull from registries. A capsule is built from any root filesystem.
-- Tested on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2. On Alpine (no systemd) capsules run as root only.
+- Tested on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2. Alpine has no systemd; since 0.19.0 everything works there too, as root and without root, with OpenRC and two small services of capsule's (capsule-helper, capsule-orders) in systemd's place. Also packaged for Arch Linux (capsule-bin) and as a Nix flake with a NixOS module: `nix run github:efops/capsule`.
 - Licence: source available under the Functional Source License (FSL-1.1-ALv2). Each version becomes Apache 2.0 two years after release. It is not an OSI open-source licence.
 - capsule is young, written by one author, and has not had an independent security audit.
 - Written in Go, one static binary; the optional `capsule-cipher` is written in Rust.
