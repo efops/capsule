@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **A pacman repository for Arch Linux** (#87): `https://runcapsule.io/arch/$arch`, beside the ones for apt, dnf, zypper and apk. Each release's package is built for x86_64 and aarch64 and attached to it, and the repository holds the packages and its list, each signed with the packages key. `curl -fsSL https://runcapsule.io/install.sh | sudo sh` uses it on Arch: it adds the key to pacman's keyring, the repository to `pacman.conf`, and installs `runcapsule-bin`; `remove` takes all three away again. The Packages workflow builds such a repository with a key made for the run and installs from it in an Arch container on every pull request that touches the packaging.
+
 ### Changed
 
 - **The Arch Linux package is named `runcapsule-bin`** (#74). The AUR already has a `capsule-bin`, an unrelated program that also installs `/usr/bin/capsule`, so the recipe could not be published under the name 0.19.0 gave it. The file attached to a release is now `runcapsule-bin-aur.tar.gz`, and the package conflicts with that other one. Nothing else about it changes.

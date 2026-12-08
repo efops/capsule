@@ -6,6 +6,7 @@
 #   site/apt   for apt:               deb [signed-by=...] https://runcapsule.io/apt stable main
 #   site/rpm   for dnf, yum, zypper:  https://runcapsule.io/rpm/capsule.repo
 #   site/apk   for apk:               https://runcapsule.io/apk
+#   site/arch  for pacman:            Server = https://runcapsule.io/arch/$arch
 #
 # The packages are the ones attached to the latest releases (KEEP of them,
 # two unless set); this only arranges them, writes the indexes and signs
@@ -31,11 +32,12 @@ n=0
 if [ -n "${PACKAGES_DIR:-}" ]; then
   mkdir -p "$work/dl/local"
   cp "$PACKAGES_DIR"/*.deb "$PACKAGES_DIR"/*.rpm "$PACKAGES_DIR"/*.apk "$work/dl/local/"
+  cp "$PACKAGES_DIR"/*.pkg.tar.zst "$work/dl/local/" 2>/dev/null || true
   n=1
 else
 for tag in $(gh release list --limit 30 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
   mkdir -p "$work/dl/$tag"
-  gh release download "$tag" -D "$work/dl/$tag" -p '*.deb' -p '*.rpm' -p '*.apk' 2>/dev/null || true
+  gh release download "$tag" -D "$work/dl/$tag" -p '*.deb' -p '*.rpm' -p '*.apk' -p '*.pkg.tar.zst' 2>/dev/null || true
   if ls "$work/dl/$tag"/*.deb >/dev/null 2>&1; then n=$((n + 1)); echo "packages of $tag"; else rm -rf "$work/dl/$tag"; [ "$n" = 0 ] || break; fi
   [ "$n" -lt "$KEEP" ] || break
 done
@@ -128,5 +130,41 @@ docker run --rm -v "$apk:/repo" -v "$work/apkkey:/keys:ro" alpine:3.23 sh -ec '
   chown -R '"$(id -u):$(id -g)"' /repo'
 cp "$work/apkkey/capsule.rsa.pub" "$apk/capsule.rsa.pub"
 
+# ---- pacman ----
+# The packages and the list are each signed, beside the file, as pacman looks
+# for them. A release from before there was an Arch package has none.
+arch="$SITE/arch"
+if ls "$work"/dl/*/*.pkg.tar.zst >/dev/null 2>&1; then
+  for a in x86_64 aarch64; do
+    mkdir -p "$arch/$a"
+    for f in "$work"/dl/*/*-"$a".pkg.tar.zst; do
+      [ -f "$f" ] || continue
+      cp "$f" "$arch/$a/"
+      sign --detach-sign -o "$arch/$a/$(basename "$f").sig" "$arch/$a/$(basename "$f")"
+    done
+  done
+  # Oldest first, so that the list ends up naming the newest of each.
+  docker run --rm -v "$arch:/repo" archlinux:latest sh -ec '
+    for a in x86_64 aarch64; do
+      cd /repo/$a
+      ls *.pkg.tar.zst >/dev/null 2>&1 || continue
+      repo-add --quiet --new --remove-links capsule.db.tar.gz $(ls *.pkg.tar.zst | sort -V) 2>/dev/null || repo-add --quiet capsule.db.tar.gz $(ls *.pkg.tar.zst | sort -V)
+      # A site of files has no links: the names pacman asks for are copies.
+      for n in db files; do rm -f capsule.$n; cp capsule.$n.tar.gz capsule.$n; done
+      rm -f *.old
+    done
+    chown -R '"$(id -u):$(id -g)"' /repo'
+  for a in x86_64 aarch64; do
+    for n in db files; do
+      [ -f "$arch/$a/capsule.$n" ] || continue
+      sign --detach-sign -o "$arch/$a/capsule.$n.sig" "$arch/$a/capsule.$n"
+    done
+  done
+  cp "$apt/capsule.asc" "$arch/capsule.asc"
+else
+  echo "no release has an Arch package yet: no pacman repository is built"
+fi
+
 echo "repositories built from $n release(s):"
 du -sh "$apt" "$rpm" "$apk"
+[ ! -d "$arch" ] || du -sh "$arch"

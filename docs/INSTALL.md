@@ -12,10 +12,11 @@ On the Linux host, one line installs the latest release:
 curl -fsSL https://runcapsule.io/install.sh | sudo sh
 ```
 
-On Debian, Ubuntu, Fedora, the RHEL family, openSUSE and Alpine it adds
-capsule's signed package repository and installs the package with the
-distribution's own package manager, so capsule is upgraded with the rest of
-the system (`apt upgrade`, `dnf upgrade`, `zypper update`, `apk upgrade`).
+On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux
+it adds capsule's signed package repository and installs the package with
+the distribution's own package manager, so capsule is upgraded with the rest
+of the system (`apt upgrade`, `dnf upgrade`, `zypper update`, `apk upgrade`,
+`pacman -Syu`).
 On any other distribution it downloads the release's archive for the machine
 (x86-64 or arm64), checks it against the release's SHA-256 list, and runs the
 installer that is in the archive, which section 3 describes. Run it again to
@@ -83,13 +84,30 @@ later ships a unit of that name for a feature of its own, and capsule's takes
 its place on a host where capsule is installed: see Known issues in the
 [changelog](../CHANGELOG.md).
 
-Each release also has the `.deb`, `.rpm` and `.apk` files attached, for a
+Each release also has the `.deb`, `.rpm`, `.apk` and `.pkg.tar.zst` files attached, for a
 host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.19.0-1_amd64.deb`,
 `sudo dnf install ./capsule-0.19.0-1.x86_64.rpm`.
 
 ### Arch Linux
 
-Arch builds a package from a recipe. From 0.19.0 each release has capsule's
+The one line above adds capsule's repository for pacman and installs the
+package `runcapsule-bin` from it. (The name `capsule-bin` belongs to another
+program in the AUR.) By hand, as root:
+
+```sh
+curl -fsSLO https://runcapsule.io/arch/capsule.asc
+gpg --show-keys capsule.asc      # 3A80DB57513DFD65CC9B0B9D0BFDEB3CB2E742C6, the key in dist/package/keys
+pacman-key --add capsule.asc
+pacman-key --lsign-key 3A80DB57513DFD65CC9B0B9D0BFDEB3CB2E742C6
+printf '\n[capsule]\nServer = https://runcapsule.io/arch/$arch\n' >> /etc/pacman.conf
+pacman -Sy runcapsule-bin
+```
+
+pacman checks each package against that key before it installs it, and
+`pacman -Syu` then keeps capsule current. The repository has the package for
+x86_64 and for aarch64 (Arch Linux ARM); the suites are run on x86_64 only.
+
+Or build it yourself, as Arch does from a recipe. Each release has capsule's
 attached as `runcapsule-bin-aur.tar.gz`: a `PKGBUILD` that takes the release's
 own binaries and checks them against the release's SHA-256 list, the install
 script and `.SRCINFO`. They are made by `dist/aur/make.sh`, and built,
@@ -107,8 +125,8 @@ not start services for a package, so the helper is turned on by hand:
 `sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R
 runcapsule-bin` removes it and keeps settings and data.
 
-The same three files are what goes into the AUR as `runcapsule-bin`; once it
-is published there, an AUR helper does the steps above (`yay -S runcapsule-bin`).
+The same three files are what goes into the AUR as `runcapsule-bin`. It is
+not there yet: the AUR is not taking new accounts at the time of writing.
 
 ### Nix and NixOS
 
