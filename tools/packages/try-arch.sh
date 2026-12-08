@@ -34,4 +34,11 @@ cd /tmp && capsule keygen t >/dev/null && mkdir -p app/rootfs && echo '{"name":"
 pacman -R --noconfirm runcapsule-bin >/dev/null
 if [ -e /usr/bin/capsule ]; then echo "capsule is still there after removal"; exit 1; fi
 cp /home/builder/aur/.SRCINFO /aur/.SRCINFO
+# The package for arm64 as well: nothing is compiled, so it is made here,
+# from the release's arm64 archive. Both go into capsule's own repository.
+sed -e 's/^CARCH=.*/CARCH="aarch64"/' -e 's/^CHOST=.*/CHOST="aarch64-unknown-linux-gnu"/' /etc/makepkg.conf > /home/builder/aarch64.conf
+su builder -c 'makepkg --config /home/builder/aarch64.conf --noconfirm --nocheck --nodeps >/dev/null'
+ls /home/builder/aur/runcapsule-bin-"$want"-1-x86_64.pkg.tar.zst /home/builder/aur/runcapsule-bin-"$want"-1-aarch64.pkg.tar.zst
+bsdtar -xOf /home/builder/aur/runcapsule-bin-"$want"-1-aarch64.pkg.tar.zst usr/bin/capsule | head -c 20 | od -An -tx1 | grep -q 'b7 00' || { echo "the aarch64 package does not hold an arm64 program"; exit 1; }
+cp /home/builder/aur/runcapsule-bin-"$want"-1-*.pkg.tar.zst /aur/
 echo "ok: Arch Linux, runcapsule-bin $want"

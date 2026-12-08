@@ -4,7 +4,7 @@
 #   curl -fsSL https://runcapsule.io/install.sh | sudo sh
 #
 # Where the distribution has a package manager capsule publishes for (apt,
-# dnf, yum, zypper, apk), it adds capsule's signed repository and installs
+# dnf, yum, zypper, apk, pacman), it adds capsule's signed repository and installs
 # the package, so the system's own updates keep capsule current. Elsewhere,
 # or when asked to, it downloads the release's archive, checks it against the
 # release's SHA-256 list and runs the installer in it (dist/install.sh).
@@ -51,6 +51,7 @@ manager() {
     *" fedora "*|*" rhel "*|*" centos "*)
       if command -v dnf >/dev/null 2>&1; then echo dnf; elif command -v yum >/dev/null 2>&1; then echo yum; fi ;;
     *" alpine "*) command -v apk >/dev/null 2>&1 && echo apk ;;
+    *" arch "*|*" archarm "*) command -v pacman >/dev/null 2>&1 && echo pacman ;;
   esac
   return 0
 }
@@ -61,6 +62,7 @@ packaged() {
     apt) dpkg-query -W -f='${Status}' capsule 2>/dev/null | grep -q 'ok installed' ;;
     dnf|yum|zypper) rpm -q capsule >/dev/null 2>&1 ;;
     apk) apk info -e capsule >/dev/null 2>&1 ;;
+    pacman) pacman -Q runcapsule-bin >/dev/null 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -106,10 +108,42 @@ add_repository() {
       install -m 644 "$tmp/capsule.rsa.pub" /etc/apk/keys/capsule.rsa.pub
       grep -qxF "$SITE/apk" /etc/apk/repositories 2>/dev/null || echo "$SITE/apk" >> /etc/apk/repositories
       ;;
+    pacman)
+      fetch "$SITE/arch/capsule.asc" "$tmp/capsule.asc" || return 1
+      mkdir -m 700 "$tmp/gnupg"
+      fpr=$(gpg --homedir "$tmp/gnupg" --batch --show-keys --with-colons "$tmp/capsule.asc" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+      [ -n "$fpr" ] || return 1
+      # pacman trusts a key once this host's own key has signed it.
+      [ -e /etc/pacman.d/gnupg/pubring.gpg ] || [ -e /etc/pacman.d/gnupg/pubring.kbx ] || pacman-key --init >/dev/null 2>&1
+      pacman-key --add "$tmp/capsule.asc" >/dev/null 2>&1 || return 1
+      pacman-key --lsign-key "$fpr" >/dev/null 2>&1 || return 1
+      drop_pacman_section
+      # The comment is how `remove` knows which key to take away again.
+      printf '\n[capsule]\n# capsule-key %s\nServer = %s/arch/$arch\n' "$fpr" "$SITE" >> /etc/pacman.conf
+      ;;
   esac
 }
 
+# Takes the [capsule] section out of pacman.conf, and the blank line before it.
+# The section ends at the next blank line or the next section.
+drop_pacman_section() {
+  [ -f /etc/pacman.conf ] && grep -q '^\[capsule\]' /etc/pacman.conf || return 0
+  awk '/^\[capsule\]/ { skip = 1; held = ""; next }
+       skip && (/^$/ || /^\[/) { skip = 0 }
+       skip { next }
+       { if (held != "") print substr(held, 2); held = "" }
+       /^$/ { held = "x" $0; next }
+       { print }
+       END { if (held != "") print substr(held, 2) }' /etc/pacman.conf > "$tmp/pacman.conf"
+  cat "$tmp/pacman.conf" > /etc/pacman.conf
+}
+
 drop_repository() {
+  if [ -f /etc/pacman.conf ] && grep -q '^\[capsule\]' /etc/pacman.conf; then
+    fpr=$(sed -n 's/^# capsule-key \([0-9A-F]*\)$/\1/p' /etc/pacman.conf | head -n 1)
+    [ -z "$fpr" ] || pacman-key --delete "$fpr" >/dev/null 2>&1 || true
+    drop_pacman_section
+  fi
   rm -f /etc/apt/sources.list.d/capsule.list /usr/share/keyrings/capsule.gpg /etc/yum.repos.d/capsule.repo /etc/zypp/repos.d/capsule.repo /etc/apk/keys/capsule.rsa.pub
   if [ -f /etc/apk/repositories ] && grep -qxF "$SITE/apk" /etc/apk/repositories; then
     grep -vxF "$SITE/apk" /etc/apk/repositories > "$tmp/repositories" || true
@@ -145,6 +179,14 @@ install_package() { # install_package MANAGER [VERSION]
       apk update --quiet
       apk add --quiet "capsule${v:+=$v-r1}"
       ;;
+    pacman)
+      if [ -n "$v" ]; then
+        # The repository's list names the latest; an earlier one is asked for by its file.
+        pacman -U --noconfirm "$SITE/arch/$(uname -m)/runcapsule-bin-$v-1-$(uname -m).pkg.tar.zst"
+      else
+        pacman -Sy --noconfirm --needed runcapsule-bin
+      fi
+      ;;
   esac
 }
 
@@ -154,6 +196,7 @@ remove_package() {
     dnf|yum) "$1" remove -y -q capsule ;;
     zypper) zypper --non-interactive --quiet remove capsule ;;
     apk) apk del --quiet capsule ;;
+    pacman) pacman -R --noconfirm runcapsule-bin ;;
   esac
 }
 
@@ -175,6 +218,9 @@ archive_packages() {
     apk)
       say "installing packages: shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux"
       apk add --quiet shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux ;;
+    pacman)
+      say "installing packages: shadow wireguard-tools cryptsetup e2fsprogs nftables"
+      pacman -S --noconfirm --needed shadow wireguard-tools cryptsetup e2fsprogs nftables ;;
     *)
       say "this distribution is not one capsule knows the packages of; see docs/INSTALL.md for what its features need" ;;
   esac

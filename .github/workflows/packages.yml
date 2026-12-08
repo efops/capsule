@@ -5,9 +5,11 @@
 # run and thrown away with it, builds the repositories from them and installs
 # from those in a container of each distribution.
 #
-# A second job writes the Arch Linux package (dist/aur), builds and installs
-# it in an Arch container, and attaches PKGBUILD, capsule.install and
-# .SRCINFO to the release. Nothing here pushes to the AUR.
+# A job before it writes the Arch Linux package (dist/aur), builds it for
+# x86_64 and arm64 and installs it in an Arch container, and attaches the two
+# packages and the recipe (PKGBUILD, capsule.install, .SRCINFO) to the
+# release; the packages go into the pacman repository on runcapsule.io with
+# the others. Nothing here pushes to the AUR.
 name: Packages
 on:
   release:
@@ -17,6 +19,10 @@ on:
       tag:
         description: The release to package, for example v0.17.0
         required: true
+      arch_only:
+        description: Only the Arch Linux packages (for a release whose other packages are already attached)
+        type: boolean
+        default: false
   pull_request:
     paths: ["dist/**", "tools/packages/**", "site/install.sh", ".github/workflows/packages.yml"]
 permissions:
@@ -24,6 +30,8 @@ permissions:
   actions: write
 jobs:
   build:
+    needs: arch
+    if: ${{ !inputs.arch_only }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,10 +95,16 @@ jobs:
         run: |
           gh release upload "$TAG" packages/* PACKAGES-SHA256SUMS --clobber
           gh workflow run "Project page" --ref main
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: aur
+          path: arch-packages
       - name: Build repositories from them and install from those on each distribution
         if: github.event_name == 'pull_request'
         run: |
           sudo apt-get install -y -qq createrepo-c apt-utils dpkg-dev gnupg > /dev/null
+          cp arch-packages/*.pkg.tar.zst packages/
           mkdir try
           GPG_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.asc") APK_PRIVATE_KEY=$(cat "$RUNNER_TEMP/trykeys/capsule.rsa") \
             PACKAGES_DIR=packages REPO_URL=http://127.0.0.1:8099 sh tools/packages/repos.sh try
@@ -98,7 +112,7 @@ jobs:
           (cd try && python3 -m http.server 8099 --bind 127.0.0.1 > /dev/null 2>&1 &)
           sleep 2
           failed=""
-          for image in debian:12 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 rockylinux:9 fedora:43 opensuse/leap:15.6 alpine:3.23; do
+          for image in debian:12 ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 rockylinux:9 fedora:43 opensuse/leap:15.6 alpine:3.23 archlinux:latest; do
             echo "::group::$image"
             docker run --rm --network host -e CAPSULE_SITE=http://127.0.0.1:8099 -v "$PWD:/src:ro" "$image" sh /src/tools/packages/try.sh || failed="$failed $image"
             echo "::endgroup::"
@@ -129,12 +143,19 @@ jobs:
           docker run --rm -v "$PWD/aur:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
           test -s aur/.SRCINFO
           tar -czf runcapsule-bin-aur.tar.gz -C aur PKGBUILD capsule.install .SRCINFO
+          mkdir out && cp runcapsule-bin-aur.tar.gz aur/runcapsule-bin-*-x86_64.pkg.tar.zst aur/runcapsule-bin-*-aarch64.pkg.tar.zst out/
+          (cd out && sha256sum * > ../ARCH-SHA256SUMS && cat ../ARCH-SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: aur
-          path: runcapsule-bin-aur.tar.gz
-      - name: Attach it to the release
+          path: out/
+      - name: Attach them to the release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" runcapsule-bin-aur.tar.gz --clobber
+        run: gh release upload "$TAG" out/* ARCH-SHA256SUMS --clobber
+      - name: Publish the repositories, when only these were built
+        if: github.event_name == 'workflow_dispatch' && inputs.arch_only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run "Project page" --ref main
