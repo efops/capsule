@@ -112,11 +112,15 @@ add_repository() {
       fetch "$SITE/arch/capsule.asc" "$tmp/capsule.asc" || return 1
       mkdir -m 700 "$tmp/gnupg"
       fpr=$(gpg --homedir "$tmp/gnupg" --batch --show-keys --with-colons "$tmp/capsule.asc" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
-      [ -n "$fpr" ] || return 1
+      [ -n "$fpr" ] || { say "capsule's key could not be read"; return 1; }
       # pacman trusts a key once this host's own key has signed it.
+      # A host whose keyring was never set up (a container image) has no key of its own to sign with yet.
       [ -e /etc/pacman.d/gnupg/pubring.gpg ] || [ -e /etc/pacman.d/gnupg/pubring.kbx ] || pacman-key --init >/dev/null 2>&1
-      pacman-key --add "$tmp/capsule.asc" >/dev/null 2>&1 || return 1
-      pacman-key --lsign-key "$fpr" >/dev/null 2>&1 || return 1
+      pacman-key --add "$tmp/capsule.asc" >/dev/null 2>&1 || { say "pacman-key could not add capsule's key"; return 1; }
+      if ! pacman-key --lsign-key "$fpr" >/dev/null 2>&1; then
+        pacman-key --init >/dev/null 2>&1 || true
+        pacman-key --lsign-key "$fpr" >/dev/null 2>&1 || { say "pacman-key could not sign capsule's key for this host"; return 1; }
+      fi
       drop_pacman_section
       # The comment is how `remove` knows which key to take away again.
       printf '\n[capsule]\n# capsule-key %s\nServer = %s/arch/$arch\n' "$fpr" "$SITE" >> /etc/pacman.conf
@@ -220,7 +224,7 @@ archive_packages() {
       apk add --quiet shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux ;;
     pacman)
       say "installing packages: shadow wireguard-tools cryptsetup e2fsprogs nftables"
-      pacman -S --noconfirm --needed shadow wireguard-tools cryptsetup e2fsprogs nftables ;;
+      pacman -Sy --noconfirm --needed shadow wireguard-tools cryptsetup e2fsprogs nftables ;;
     *)
       say "this distribution is not one capsule knows the packages of; see docs/INSTALL.md for what its features need" ;;
   esac
