@@ -43,4 +43,9 @@ in capsule it is a layer over AES-256-GCM, and breaking it opens no capsule.
 
 ## Solved
 
-None yet.
+| File | By | How |
+|---|---|---|
+| `layers-01.txt` | the project itself, December 2026 | [`attacks/layers-01`](../attacks/layers-01/main.go): everything that makes the keystream, from the known blocks, in seconds |
+
+The others are open. [ATTACKS.md](../ATTACKS.md) says what was tried
+against two layers and where it stopped.
