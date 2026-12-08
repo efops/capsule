@@ -30,6 +30,12 @@ jobs:
           make cipher
       - name: Unit tests, with the Rust program checked against the Go code
         run: go test ./...
+      - name: The cipher's reference, its attacks and its observations
+        run: |
+          python3 docs/cipher/reference.py
+          go run ./docs/cipher/attacks/layers-01 > /tmp/layers-01.hex
+          python3 docs/cipher/reference.py check docs/cipher/challenge/layers-01.txt < /tmp/layers-01.hex
+          python3 docs/cipher/attacks/observe.py
       - name: Linux binaries for both architectures
         run: make linux
       - name: Builds on macOS too

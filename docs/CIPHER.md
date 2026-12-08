@@ -16,6 +16,7 @@ an issue: that is what this document is for. There is a
 - Implementation in Rust, a crate with no dependencies: [`cipher/`](../cipher/)
 - Reference implementation, written from this page: [`cipher/reference.py`](cipher/reference.py)
 - Tests and measurements: [`outer2_test.go`](../outer2_test.go)
+- Attacks tried so far, with their code: [`cipher/ATTACKS.md`](cipher/ATTACKS.md)
 - Version 1, still opened and no longer written: [`outer.go`](../outer.go)
 
 ## 1. What it is
@@ -251,6 +252,13 @@ order 12 over the counter, by XOR and by addition, are noise. The cipher has
 12 layers, six times that. These are statistics. They show where a cipher
 is certainly too weak, never where it is strong enough, and they say
 nothing about attacks that solve for the weights.
+
+**What was attacked.** [ATTACKS.md](cipher/ATTACKS.md) has the attempts and
+their code. Cut down to one layer the cipher is broken: 512 known blocks
+give every later block in seconds, without the key. Cut down to two layers
+it is not broken by anything tried so far. Blocks whose numbers are a
+multiple of 2^32 apart leave the first layer differing by less than 2^32 in
+every unit, with certainty; nothing is known to follow from that.
 
 **Known imperfections.**
 
