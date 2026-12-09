@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.21.0
+
+How capsule is released and packaged; the program itself is the one 0.20.0 has. Releases are now built in CI, with a record of where each file came from (#98), and the Arch Linux package in capsule's repository is named `capsule` (#96).
 
 ### Added
 
@@ -9,6 +11,14 @@
 ### Changed
 
 - **On Arch Linux the package in capsule's repository is named `capsule`** (#96), as it is on every other distribution: `pacman -Sy capsule`. For its first two days the repository named it `runcapsule-bin`, a name chosen for the AUR, where `capsule-bin` is another program; in capsule's own repository nothing is in the way of the plain name. The packages of 0.20.0 were published again under it. `capsule` replaces `runcapsule-bin`: `pacman -Syu` asks and moves a host over, and so does the one-line installer, which also turns the helper on again where removing the old package turned it off. The recipe attached to each release for the AUR keeps the name `runcapsule-bin`.
+
+### Known issues and limits
+
+- **An attestation says where a file was built, not that the source is good.** It ties a file to the workflow and the commit that made it. Like the package signatures it comes from the project's GitHub account, so it does not protect against that account being taken over.
+- **Tags are not signed.** A release is tagged by GitHub when its draft is published.
+- **What a release was tested on is written after its files exist**, since the files are what is tested: the list is in the release's notes and in this file from the next commit on, not in the `CHANGELOG.md` inside the archive.
+- **A host moved from `runcapsule-bin` to `capsule` by `pacman -Syu` has the helper turned off** by the old package's removal: `sudo systemctl enable --now capsule-helper.socket` turns it on again. The one-line installer does that itself.
+- The known issues of 0.18.0 to 0.20.0 stand.
 
 ## 0.20.0
 
