@@ -3,7 +3,7 @@
 # what it put in place, writes .SRCINFO beside the PKGBUILD and removes the
 # package again.
 #
-#   sh dist/aur/make.sh 0.19.0 SHA256SUMS aur
+#   sh dist/aur/make.sh 0.20.0 SHA256SUMS aur
 #   docker run --rm -v "$PWD/aur:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
 #
 # The Packages workflow runs it for every release and on pull requests that

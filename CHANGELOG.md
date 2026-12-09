@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.20.0
+
+Arch Linux from capsule's own repository (#87), and capsule's own cipher attacked and checked harder (#90, #91, #92). The cipher gives the same bytes as before; nothing about running capsules changes.
 
 ### Added
 
@@ -18,6 +20,21 @@
 
 - **Expanding a key in Go no longer branches on a derived word.** A weight that came out as zero, which happens once in 2^64, was replaced by one with an `if`; it is now done with arithmetic, as the Rust code always did. Found by the check above.
 - **The Arch Linux package is named `runcapsule-bin`** (#74). The AUR already has a `capsule-bin`, an unrelated program that also installs `/usr/bin/capsule`, so the recipe could not be published under the name 0.19.0 gave it. The file attached to a release is now `runcapsule-bin-aur.tar.gz`, and the package conflicts with that other one. Nothing else about it changes.
+
+### Tested on
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 31 runs of a suite on each. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04. On Alpine 3.23 (OpenRC): 15 as root and 16 without root. On Arch Linux (kernel 7.3, btrfs), installed in `/usr/bin`: 29.
+
+Two of those runs failed the first time and passed three times out of three when run again by themselves: on Fedora 43 the order suite without root, where a `log` order had no answer within the wait, and on Arch the scale suite as root, where a caller reached the four replicas of the fleet unevenly. Both tests measure timing while four machines share one host; nothing in what they test changed in this release.
+
+The pacman repository: the package installed with `pacman` from the live repository on the Arch machine, and from a repository made for the run in an Arch container by the Packages workflow. The cipher: its tests, the attack on the one-layer challenge and the machine-code check, by the tests workflow on every pull request; 300 drawn cases of the three implementations against each other on a laptop.
+
+### Known issues and limits
+
+- **The cipher is still unreviewed by anyone else.** What is in [docs/cipher/ATTACKS.md](docs/cipher/ATTACKS.md) is the project's own work on its own design. That two layers were not broken by their author is weak evidence. It remains a layer over AES-256-GCM.
+- **The machine-code check sees branches and divisions, not the time of an instruction.** That multiplication takes the same time whatever it is given is the processor's promise. The Rust code was not timed.
+- **Not in the AUR.** Registration of new accounts there is closed for now. On Arch, capsule installs from its own repository.
+- The known issues of 0.18.0 and 0.19.0 stand.
 
 ## 0.19.0
 

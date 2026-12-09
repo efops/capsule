@@ -24,7 +24,7 @@ upgrade.
 
 | To | Run |
 |---|---|
-| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.19.0 sh` |
+| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.20.0 sh` |
 | Use the archive even where there is a package | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive sh` |
 | With the archive, leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive CAPSULE_DEPS=no sh` |
 | Remove capsule, keeping settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove` |
@@ -85,8 +85,8 @@ its place on a host where capsule is installed: see Known issues in the
 [changelog](../CHANGELOG.md).
 
 Each release also has the `.deb`, `.rpm`, `.apk` and `.pkg.tar.zst` files attached, for a
-host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.19.0-1_amd64.deb`,
-`sudo dnf install ./capsule-0.19.0-1.x86_64.rpm`.
+host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.20.0-1_amd64.deb`,
+`sudo dnf install ./capsule-0.20.0-1.x86_64.rpm`.
 
 ### Arch Linux
 
