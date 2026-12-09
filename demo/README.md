@@ -1,7 +1,7 @@
 # Demos
 
-Three scripts that show capsule doing what it says, and a fourth that runs a
-real application. Each of the three makes its own
+Four scripts that show capsule doing what it says, and a fifth that runs a
+real application. Each of the four makes its own
 capsules in a temporary folder, with settings and data of its own, prints
 every command before running it, and removes all of it when it ends. Nothing
 of the host's own capsule settings is read or changed.
@@ -25,7 +25,7 @@ the key levels, and capsule's own cipher run
 
 A real application from start to finish, on a machine you can throw away
 (Debian or Ubuntu, x86-64, `sudo` without a password, `curl`, `jq`). Unlike
-the three above it does change the host: it installs capsule with the one
+the four above it does change the host: it installs capsule with the one
 line, trusts a new key, and starts Prometheus as the service
 `capsule@prometheus` on `127.0.0.1:9090`, built from
 [`prometheus/prometheus.cue`](prometheus/prometheus.cue) and Prometheus's own
@@ -49,6 +49,19 @@ Sealed, trusted, allowed. A capsule runs; it is refused once a file changes
 after sealing, and refused when sealed by a key the host does not trust.
 
 ![What demo/first.sh prints](first.svg)
+
+## scale.sh
+
+Up and out, on one machine and without root, in about a minute and a half.
+A running capsule's limits are changed from 32M to 96M. Another writes 48M
+against a limit of 32M, and its limit is raised before it is killed. A third
+starts as one replica and becomes three while they are busy; one port shares
+the connections among them, goes on answering when one is killed, and the
+replicas go again when the load has passed.
+[docs/SCALING.md](../docs/SCALING.md) says what each step needs and its
+limits; [the same as a video](https://runcapsule.io/demo/#scale).
+
+![What demo/scale.sh prints](scale.svg)
 
 ## encrypted.sh
 

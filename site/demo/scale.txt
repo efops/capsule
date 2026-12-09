@@ -1,0 +1,76 @@
+# A signing key. Everything below is sealed with it, like any capsule.
+$ capsule keygen dev
+
+# UP, by hand. A capsule is running with 32M of memory and half a core.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+notes-c690d57c                        1         0.2M        32.0M      0.5
+
+# Its limits are changed while it runs. Nothing restarts.
+$ capsule resize -memory 96M -cpus 1 notes-c690d57c
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+notes-c690d57c                        1         0.2M        96.0M        1
+
+# UP, by itself. This one writes 48M at once, against a limit of 32M.
+$ cat grow/capsule.json
+{"name":"grow",
+ "command":["/bin/sh","-c","dd if=/dev/zero of=/tmp/big bs=1M count=48 2>/dev/null && echo I wrote 48M and I am still here; sleep 600"],
+ "limits":{"memory":"32M","pids":32},
+ "scale":{"min":1,"max":1,"memory_max":"128M"}}
+$ cat grow.out
+capsule: scale: grow: 1 replica(s) running, between 1 and 1 allowed
+capsule: scale: grow: replica r1 was using 30M of 32M; memory limit raised to 48M
+capsule: scale: grow: replica r1 was using 44M of 48M; memory limit raised to 72M
+I wrote 48M and I am still here
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+grow-0fdb1f37                         1        48.3M        72.0M        -
+
+# OUT. One capsule, as many replicas as the load needs, behind one port.
+$ tail -n 3 web/capsule.json
+ "publish":[8080],
+ "limits":{"memory":"32M","cpus":0.2,"pids":32},
+ "scale":{"min":1,"max":3,"cpu":50,"cooldown":"4s"}}
+$ capsule run -trust dev.pub -publish 127.0.0.1:18080:8080 web > web.out 2>&1 &
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          3         0.4M        32.0M      0.2
+
+# Every replica is busy. While that lasts, capsule adds replicas, up to the 3 the seal allows.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          3         0.4M        32.0M      0.2
+web-eb53a4a5                          3         0.4M        32.0M      0.2
+web-37e3f5dc                          3         0.4M        32.0M      0.2
+
+# One port for all of them. Twelve connections, and who answered:
+$ ask 12 | sort | uniq -c
+      4 10730e87
+      4 b84949d8
+      4 d10cbcd8
+
+# One replica dies. The port goes on answering, and the replica is started again.
+$ capsule kill web-37e3f5dc
+$ ask 4 | sort | uniq -c
+      2 10730e87
+      2 b84949d8
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-eb53a4a5                          3         1.5M        32.0M      0.2
+web-ed9b0029                          3         0.3M        32.0M      0.2
+web-3992ba10                          2         0.3M        32.0M      0.2
+
+# The load passes, and the replicas go, back to the 1 the seal asks for.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          2         0.3M        32.0M      0.2
+
+# What capsule did, in its own words:
+$ cat web.out
+capsule: scale: web: 1 replica(s) running, between 1 and 3 allowed
+capsule: scale: web: CPU at 100% of limit across 1 replica(s), above the 50% target: now 2 here
+capsule: scale: web: CPU at 100% of limit across 2 replica(s), above the 50% target: now 3 here
+capsule: scale: web: replica r3 exited with status 137; starting it again
+capsule: scale: web: CPU at 0% of limit across 3 replica(s), well below the 50% target: now 2 here
+capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% target: now 1 here

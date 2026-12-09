@@ -145,7 +145,7 @@
   @media (max-width: 860px) { .how { grid-template-columns: 1fr; } .qa { grid-template-columns: 1fr; } }
 
   /* 4: on a machine */
-  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .cards a { display: block; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 18px; text-decoration: none; color: var(--ink); }
   .cards a:hover { border-color: var(--seal); }
   .cards b { display: block; margin-bottom: 4px; font-family: var(--mono); font-size: 15px; }
@@ -157,6 +157,7 @@
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .meter i { transition: none; } }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule runs Prometheus: from a one-line install to a refused change", "description": "A terminal recording on a clean Ubuntu 24.04 host: capsule is installed with one line, Prometheus is built into a sealed capsule from its release archive, run as a systemd service and queried, refused after one line is changed, and both are shown in the host's signed log.", "thumbnailUrl": "https://runcapsule.io/demo/real.jpg", "uploadDate": "2026-12-06T17:36:11+00:00", "duration": "PT87S", "contentUrl": "https://runcapsule.io/demo/real.mp4", "embedUrl": "https://runcapsule.io/demo/#real", "transcript": "# capsule: a real application, sealed and running. Ubuntu 24.04, nothing installed yet.\n\n# 1. Install. One line: it adds capsule's signed apt repository and installs the package.\n$ curl -fsSL https://runcapsule.io/install.sh | sudo sh\ninstalling capsule's package with apt, from https://runcapsule.io\nSetting up capsule (0.17.0-1) ...\ninstalled capsule 0.17.0\n\nNext:\n  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts\n  https://runcapsule.io/docs/guide/    the guide, from the first run on\n  sudo usermod -aG capsule t    to use fast tunnels, sized volumes and low ports without root\n\n# 2. A signing key. This host will run only what a key it trusts has sealed.\n$ capsule keygen dev\n$ sudo cp dev.pub /etc/capsule/trust.d/\n\n# 3. The application: Prometheus, from its own release archive, on a 3 MB Alpine base.\n$ curl -fsSLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/\\\n  alpine-minirootfs-3.20.3-x86_64.tar.gz\n$ curl -fsSLO https://github.com/prometheus/prometheus/releases/download/v3.16.0/\\\n  prometheus-3.16.0.linux-amd64.tar.gz\n$ cat prometheus.cue\n// Prometheus, the monitoring system, as a capsule.\ncapsule: {\n    name: \"prometheus\"\n    command: [\"/opt/prometheus-3.16.0.linux-amd64/prometheus\",\n        \"--config.file=/etc/prometheus.yml\", \"--storage.tsdb.path=/data\"]\n    publish: [9090]                           // the only port that may be opened\n    volumes: [{name: \"data\", path: \"/data\"}]  // everything else is read-only\n    limits: {memory: \"512M\", cpus: 1, pids: 128}\n}\nrootfs: {\n    from: \"alpine-minirootfs-3.20.3-x86_64.tar.gz\"\n    add: [{from: \"prometheus-3.16.0.linux-amd64.tar.gz\", to: \"/opt\"}]\n    files: \"/etc/prometheus.yml\": contents: \"\"\"\n        scrape_configs:\n          - job_name: prometheus\n            scrape_interval: 2s\n            static_configs: [{targets: [\"localhost:9090\"]}]\n\n        \"\"\"\n}\n$ capsule build -key dev.key prometheus.cue\nbuilt and sealed prometheus sha256:f9e6019dd5e67db63a6bd156bb440aa18e0005ba90761c517ae775bc17974e28\n\n# 4. Run it as a service. No daemon, no image, no registry: a signed folder, and systemd.\n$ sudo cp -a prometheus /var/lib/capsule/apps/\n$ echo 'CAPSULE_ARGS=-publish 127.0.0.1:9090:9090' | sudo tee /etc/capsule/apps/prometheus.env\nCAPSULE_ARGS=-publish 127.0.0.1:9090:9090\n$ sudo systemctl start capsule@prometheus\n$ sudo capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nprometheus-e5002540                   9        29.8M       512.0M        1\n$ curl -s localhost:9090/api/v1/status/buildinfo | jq '.data | {version, goVersion}'\n{\n  \"version\": \"3.16.0\",\n  \"goVersion\": \"go1.27.3\"\n}\n$ curl -s 'localhost:9090/api/v1/query?query=up' | jq -c '.data.result[0].value'\n[1796555939.415,\"1\"]\n\n# 5. Change one line of it after sealing, and the host refuses to run it.\n$ echo '# one more line' >> prometheus/rootfs/etc/prometheus.yml\n$ sudo capsule run prometheus\ncapsule: refusing to run: rootfs was changed after sealing\n\n# 6. Every run and every refusal is in the host's signed, chained log.\n$ sudo capsule log | tail -3\n 659  2026-12-06T11:18:47Z  run      prometheus       prometheus-e5002540\n 660  2026-12-06T11:19:09Z  refused  prometheus       rootfs was changed after sealing\n661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4\n\n# That is all of it.  https://runcapsule.io"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule scales up and out: limits changed live, memory raised in time, replicas by load", "description": "A terminal recording on Ubuntu 24.04, without root: a running capsule's memory and CPU limits are changed while it runs, a capsule that writes 48M against a 32M limit has its limit raised before it is killed, and one replica becomes three under load behind one port, survives one being killed, and goes back to one.", "thumbnailUrl": "https://runcapsule.io/demo/scale.jpg", "uploadDate": "2026-12-09T22:00:00+00:00", "duration": "PT77S", "contentUrl": "https://runcapsule.io/demo/scale.mp4", "embedUrl": "https://runcapsule.io/demo/#scale", "transcript": "# A signing key. Everything below is sealed with it, like any capsule.\n$ capsule keygen dev\n\n# UP, by hand. A capsule is running with 32M of memory and half a core.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        32.0M      0.5\n\n# Its limits are changed while it runs. Nothing restarts.\n$ capsule resize -memory 96M -cpus 1 notes-c690d57c\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        96.0M        1\n\n# UP, by itself. This one writes 48M at once, against a limit of 32M.\n$ cat grow/capsule.json\n{\"name\":\"grow\",\n \"command\":[\"/bin/sh\",\"-c\",\"dd if=/dev/zero of=/tmp/big bs=1M count=48 2>/dev/null && echo I wrote 48M and I am still here; sleep 600\"],\n \"limits\":{\"memory\":\"32M\",\"pids\":32},\n \"scale\":{\"min\":1,\"max\":1,\"memory_max\":\"128M\"}}\n$ cat grow.out\ncapsule: scale: grow: 1 replica(s) running, between 1 and 1 allowed\ncapsule: scale: grow: replica r1 was using 30M of 32M; memory limit raised to 48M\ncapsule: scale: grow: replica r1 was using 44M of 48M; memory limit raised to 72M\nI wrote 48M and I am still here\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\ngrow-0fdb1f37                         1        48.3M        72.0M        -\n\n# OUT. One capsule, as many replicas as the load needs, behind one port.\n$ tail -n 3 web/capsule.json\n \"publish\":[8080],\n \"limits\":{\"memory\":\"32M\",\"cpus\":0.2,\"pids\":32},\n \"scale\":{\"min\":1,\"max\":3,\"cpu\":50,\"cooldown\":\"4s\"}}\n$ capsule run -trust dev.pub -publish 127.0.0.1:18080:8080 web > web.out 2>&1 &\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\n\n# Every replica is busy. While that lasts, capsule adds replicas, up to the 3 the seal allows.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\nweb-eb53a4a5                          3         0.4M        32.0M      0.2\nweb-37e3f5dc                          3         0.4M        32.0M      0.2\n\n# One port for all of them. Twelve connections, and who answered:\n$ ask 12 | sort | uniq -c\n      4 10730e87\n      4 b84949d8\n      4 d10cbcd8\n\n# One replica dies. The port goes on answering, and the replica is started again.\n$ capsule kill web-37e3f5dc\n$ ask 4 | sort | uniq -c\n      2 10730e87\n      2 b84949d8\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-eb53a4a5                          3         1.5M        32.0M      0.2\nweb-ed9b0029                          3         0.3M        32.0M      0.2\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# The load passes, and the replicas go, back to the 1 the seal asks for.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# What capsule did, in its own words:\n$ cat web.out\ncapsule: scale: web: 1 replica(s) running, between 1 and 3 allowed\ncapsule: scale: web: CPU at 100% of limit across 1 replica(s), above the 50% target: now 2 here\ncapsule: scale: web: CPU at 100% of limit across 2 replica(s), above the 50% target: now 3 here\ncapsule: scale: web: replica r3 exited with status 137; starting it again\ncapsule: scale: web: CPU at 0% of limit across 3 replica(s), well below the 50% target: now 2 here\ncapsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% target: now 1 here\n"}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -168,6 +169,7 @@
     </a>
     <nav aria-label="Demos">
       <a href="#real">A real application</a>
+      <a href="#scale">Scaling</a>
       <a href="#dashboard">Dashboard</a>
       <a href="#walls">Key levels</a>
       <a href="#cipher">Own cipher</a>
@@ -267,6 +269,95 @@ $ sudo capsule log | tail -3
 661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4
 
 # That is all of it.  https://runcapsule.io</pre>
+      </details>
+    </section>
+
+    <section id="scale" aria-labelledby="h-scale">
+      <h2 id="h-scale">Up and out: a capsule that grows</h2>
+      <p class="sub">A recording of a terminal on Ubuntu 24.04, without root, 77 seconds long. A running capsule's limits are changed from 32M to 96M; another writes 48M against a limit of 32M and its limit is raised in time; a third starts as one replica, becomes three while they are busy, shares twelve connections four each behind one port, has a replica killed and started again, and goes back to one when the load has passed.</p>
+      <video controls preload="metadata" poster="scale.jpg" width="1280" height="926" style="display:block;width:100%;height:auto;border-radius:12px;background:#1c1917" aria-describedby="scale-what">
+        <source src="scale.mp4" type="video/mp4">
+        <a href="scale.mp4">The recording as a video file</a>
+      </video>
+      <p class="note" id="scale-what">Every line is what <a href="https://github.com/efops/capsule/blob/main/demo/scale.sh"><code>sh demo/scale.sh</code></a> printed on that host: nothing shown is canned. The pace is not the host's: the commands are typed out, each step is held long enough to read, and the waits for load to rise and fall, 20 and 40 seconds, are cut short. It does not play by itself and has no sound. <a href="/docs/scaling/">Scaling, in full</a> says what each step needs and its limits. The same recording <a href="scale.cast">for asciinema</a>, and <a href="scale.txt">as plain text</a>.</p>
+      <details class="said">
+        <summary>Everything the recording shows, as text</summary>
+<pre tabindex="0" aria-label="The text of the recording"># A signing key. Everything below is sealed with it, like any capsule.
+$ capsule keygen dev
+
+# UP, by hand. A capsule is running with 32M of memory and half a core.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+notes-c690d57c                        1         0.2M        32.0M      0.5
+
+# Its limits are changed while it runs. Nothing restarts.
+$ capsule resize -memory 96M -cpus 1 notes-c690d57c
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+notes-c690d57c                        1         0.2M        96.0M        1
+
+# UP, by itself. This one writes 48M at once, against a limit of 32M.
+$ cat grow/capsule.json
+{&quot;name&quot;:&quot;grow&quot;,
+ &quot;command&quot;:[&quot;/bin/sh&quot;,&quot;-c&quot;,&quot;dd if=/dev/zero of=/tmp/big bs=1M count=48 2&gt;/dev/null &amp;&amp; echo I wrote 48M and I am still here; sleep 600&quot;],
+ &quot;limits&quot;:{&quot;memory&quot;:&quot;32M&quot;,&quot;pids&quot;:32},
+ &quot;scale&quot;:{&quot;min&quot;:1,&quot;max&quot;:1,&quot;memory_max&quot;:&quot;128M&quot;}}
+$ cat grow.out
+capsule: scale: grow: 1 replica(s) running, between 1 and 1 allowed
+capsule: scale: grow: replica r1 was using 30M of 32M; memory limit raised to 48M
+capsule: scale: grow: replica r1 was using 44M of 48M; memory limit raised to 72M
+I wrote 48M and I am still here
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+grow-0fdb1f37                         1        48.3M        72.0M        -
+
+# OUT. One capsule, as many replicas as the load needs, behind one port.
+$ tail -n 3 web/capsule.json
+ &quot;publish&quot;:[8080],
+ &quot;limits&quot;:{&quot;memory&quot;:&quot;32M&quot;,&quot;cpus&quot;:0.2,&quot;pids&quot;:32},
+ &quot;scale&quot;:{&quot;min&quot;:1,&quot;max&quot;:3,&quot;cpu&quot;:50,&quot;cooldown&quot;:&quot;4s&quot;}}
+$ capsule run -trust dev.pub -publish 127.0.0.1:18080:8080 web &gt; web.out 2&gt;&amp;1 &amp;
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          3         0.4M        32.0M      0.2
+
+# Every replica is busy. While that lasts, capsule adds replicas, up to the 3 the seal allows.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          3         0.4M        32.0M      0.2
+web-eb53a4a5                          3         0.4M        32.0M      0.2
+web-37e3f5dc                          3         0.4M        32.0M      0.2
+
+# One port for all of them. Twelve connections, and who answered:
+$ ask 12 | sort | uniq -c
+      4 10730e87
+      4 b84949d8
+      4 d10cbcd8
+
+# One replica dies. The port goes on answering, and the replica is started again.
+$ capsule kill web-37e3f5dc
+$ ask 4 | sort | uniq -c
+      2 10730e87
+      2 b84949d8
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-eb53a4a5                          3         1.5M        32.0M      0.2
+web-ed9b0029                          3         0.3M        32.0M      0.2
+web-3992ba10                          2         0.3M        32.0M      0.2
+
+# The load passes, and the replicas go, back to the 1 the seal asks for.
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+web-3992ba10                          2         0.3M        32.0M      0.2
+
+# What capsule did, in its own words:
+$ cat web.out
+capsule: scale: web: 1 replica(s) running, between 1 and 3 allowed
+capsule: scale: web: CPU at 100% of limit across 1 replica(s), above the 50% target: now 2 here
+capsule: scale: web: CPU at 100% of limit across 2 replica(s), above the 50% target: now 3 here
+capsule: scale: web: replica r3 exited with status 137; starting it again
+capsule: scale: web: CPU at 0% of limit across 3 replica(s), well below the 50% target: now 2 here
+capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% target: now 1 here</pre>
       </details>
     </section>
 
@@ -406,6 +497,7 @@ $ sudo capsule log | tail -3
           <button type="button" data-cast="first" aria-pressed="true">first.sh</button>
           <button type="button" data-cast="encrypted" aria-pressed="false">encrypted.sh</button>
           <button type="button" data-cast="dashboard" aria-pressed="false">dashboard.sh</button>
+          <button type="button" data-cast="scale" aria-pressed="false">scale.sh</button>
         </div>
         <button class="btn" type="button" id="cast-again">Play again</button>
         <button class="btn" type="button" id="cast-still" aria-pressed="false">Show it whole, without motion</button>
@@ -415,6 +507,7 @@ $ sudo capsule log | tail -3
         <a href="https://github.com/efops/capsule/tree/main/demo#firstsh"><b>demo/first.sh</b><span>Sealed, trusted, allowed: a capsule runs, then is refused once a file changes or the signer is unknown.</span></a>
         <a href="https://github.com/efops/capsule/tree/main/demo#encryptedsh"><b>demo/encrypted.sh</b><span>A capsule encrypted for one host, with capsule's own cipher over it; another host cannot open it.</span></a>
         <a href="https://github.com/efops/capsule/tree/main/demo#dashboardsh"><b>demo/dashboard.sh</b><span>Four capsules behaving differently, and the dashboard over them, live.</span></a>
+        <a href="https://github.com/efops/capsule/tree/main/demo#scalesh"><b>demo/scale.sh</b><span>Up and out: limits changed while a capsule runs, memory raised in time, and one replica becoming three under load.</span></a>
       </div>
     </section>
   </main>

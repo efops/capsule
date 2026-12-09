@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Scaling, written down and shown** (#101). [docs/SCALING.md](docs/SCALING.md) says how a capsule grows up (limits changed while it runs, memory raised before it runs out) and out (replicas by load behind one port, across hosts, a fleet with no control plane), what each way needs, what it costs, why the ceiling is part of the seal, and its limits. `sh demo/scale.sh` shows both on one machine without root, and [the recording of it](https://runcapsule.io/demo/#scale) is on the demo page. Nothing in the program changed: all of it was there and tested.
+- **Why choose capsule, said plainly**: the page and the README now open with the case in three parts (secure by construction, simple to run, scales both ways), for a large company and for a startup, with what capsule is not beside it.
+
 ## 0.21.0
 
 How capsule is released and packaged; the program itself is the one 0.20.0 has. Releases are now built in CI, with a record of where each file came from (#98), and the Arch Linux package in capsule's repository is named `capsule` (#96).
