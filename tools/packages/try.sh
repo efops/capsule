@@ -29,11 +29,11 @@ elif command -v rpm >/dev/null 2>&1; then
   rpm -q capsule
   rpm -qi capsule | grep -i '^Signature' | grep -qvi none || { echo "the rpm is not signed"; exit 1; }
 elif command -v pacman >/dev/null 2>&1; then
-  pacman -Q runcapsule-bin
+  pacman -Q capsule
   grep -q "^Server = $CAPSULE_SITE/arch/" /etc/pacman.conf || { echo "pacman was not told of the repository"; exit 1; }
-  pacman -Si runcapsule-bin | grep -q '^Repository *: capsule' || { echo "pacman does not see the package in the repository"; exit 1; }
+  pacman -Si capsule | grep -q '^Repository *: capsule' || { echo "pacman does not see the package in the repository"; exit 1; }
   # A package whose signature does not hold is refused: pacman checks each one it installs from a repository.
-  pacman -Qi runcapsule-bin | grep -q '^Validated By *:.*Signature' || { echo "the package was installed without its signature being checked"; exit 1; }
+  pacman -Qi capsule | grep -q '^Validated By *:.*Signature' || { echo "the package was installed without its signature being checked"; exit 1; }
 else apk info -e capsule; fi
 # The package manager, asked by itself, finds the package in the repository it was told of.
 if command -v apt-cache >/dev/null 2>&1; then apt-cache policy capsule | grep -q "$CAPSULE_SITE/apt" || { echo "apt does not see the repository"; exit 1; }; fi

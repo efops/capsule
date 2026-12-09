@@ -62,7 +62,7 @@ packaged() {
     apt) dpkg-query -W -f='${Status}' capsule 2>/dev/null | grep -q 'ok installed' ;;
     dnf|yum|zypper) rpm -q capsule >/dev/null 2>&1 ;;
     apk) apk info -e capsule >/dev/null 2>&1 ;;
-    pacman) pacman -Q runcapsule-bin >/dev/null 2>&1 ;;
+    pacman) pacman -Q capsule >/dev/null 2>&1 || pacman -Q runcapsule-bin >/dev/null 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -184,12 +184,27 @@ install_package() { # install_package MANAGER [VERSION]
       apk add --quiet "capsule${v:+=$v-r1}"
       ;;
     pacman)
+      # 0.19.0 and 0.20.0 were first served as runcapsule-bin. The package
+      # named capsule takes its place, which pacman does only when told yes;
+      # and removing the old one turns the helper off, so it is turned on again.
+      old=""; helper=""
+      if pacman -Q runcapsule-bin >/dev/null 2>&1; then
+        old=1
+        if systemctl is-enabled --quiet capsule-helper.socket 2>/dev/null; then helper=1; fi
+      fi
       if [ -n "$v" ]; then
         # The repository's list names the latest; an earlier one is asked for by its file.
-        pacman -U --noconfirm "$SITE/arch/$(uname -m)/runcapsule-bin-$v-1-$(uname -m).pkg.tar.zst"
+        at="$SITE/arch/$(uname -m)"; m=$(uname -m)
+        if [ -n "$old" ]; then yes | pacman -U "$at/capsule-$v-1-$m.pkg.tar.zst"
+        else pacman -U --noconfirm "$at/capsule-$v-1-$m.pkg.tar.zst" || pacman -U --noconfirm "$at/runcapsule-bin-$v-1-$m.pkg.tar.zst"
+        fi
+      elif [ -n "$old" ]; then
+        pacman -Sy --noconfirm
+        yes | pacman -S capsule
       else
-        pacman -Sy --noconfirm --needed runcapsule-bin
+        pacman -Sy --noconfirm --needed capsule
       fi
+      if [ -n "$helper" ]; then systemctl enable --now capsule-helper.socket >/dev/null 2>&1 || true; fi
       ;;
   esac
 }
@@ -200,7 +215,7 @@ remove_package() {
     dnf|yum) "$1" remove -y -q capsule ;;
     zypper) zypper --non-interactive --quiet remove capsule ;;
     apk) apk del --quiet capsule ;;
-    pacman) pacman -R --noconfirm runcapsule-bin ;;
+    pacman) if pacman -Q capsule >/dev/null 2>&1; then pacman -R --noconfirm capsule; else pacman -R --noconfirm runcapsule-bin; fi ;;
   esac
 }
 

@@ -143,12 +143,16 @@ if ls "$work"/dl/*/*.pkg.tar.zst >/dev/null 2>&1; then
       sign --detach-sign -o "$arch/$a/$(basename "$f").sig" "$arch/$a/$(basename "$f")"
     done
   done
-  # Oldest first, so that the list ends up naming the newest of each.
+  # Oldest first, so that the list ends up naming the newest. Only the
+  # packages named capsule are listed: 0.19.0 and 0.20.0 were first served as
+  # runcapsule-bin, and those files stay beside the list for whoever asks for
+  # one by name.
   docker run --rm -v "$arch:/repo" archlinux:latest sh -ec '
     for a in x86_64 aarch64; do
       cd /repo/$a
-      ls *.pkg.tar.zst >/dev/null 2>&1 || continue
-      repo-add --quiet --new --remove-links capsule.db.tar.gz $(ls *.pkg.tar.zst | sort -V) 2>/dev/null || repo-add --quiet capsule.db.tar.gz $(ls *.pkg.tar.zst | sort -V)
+      ls capsule-*.pkg.tar.zst >/dev/null 2>&1 || continue
+      rm -f capsule.db* capsule.files*
+      repo-add --quiet capsule.db.tar.gz $(ls capsule-*.pkg.tar.zst | sort -V)
       # A site of files has no links: the names pacman asks for are copies.
       for n in db files; do rm -f capsule.$n; cp capsule.$n.tar.gz capsule.$n; done
       rm -f *.old
