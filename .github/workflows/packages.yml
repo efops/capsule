@@ -28,6 +28,8 @@ on:
 permissions:
   contents: write
   actions: write
+  id-token: write
+  attestations: write
 jobs:
   build:
     needs: arch
@@ -88,6 +90,11 @@ jobs:
           path: |
             packages/
             PACKAGES-SHA256SUMS
+      - name: Attest where the packages were built
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: packages/*
       - name: Attach them to the release, and publish the repositories
         if: github.event_name != 'pull_request'
         env:
@@ -153,6 +160,11 @@ jobs:
         with:
           name: aur
           path: out/
+      - name: Attest where the packages were built
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
       - name: Attach them to the release
         if: github.event_name != 'pull_request'
         env:
