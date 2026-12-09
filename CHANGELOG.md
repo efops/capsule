@@ -8,8 +8,15 @@
 
 - **Attacks on capsule's own cipher, written down** (#90): [docs/cipher/ATTACKS.md](docs/cipher/ATTACKS.md) records what was tried against the cipher cut down to its first layers, with the code. One layer is broken: `go run ./docs/cipher/attacks/layers-01` recovers everything that makes the keystream from the 512 known blocks of the challenge in seconds, without the key, and the challenge's first file is marked solved. Two layers were not broken; the page says what was established and where it stopped. It also records that blocks whose numbers are a multiple of 2^32 apart differ by less than 2^32 per unit after the first layer. The cipher itself is unchanged, still unreviewed by anyone else, and still only a layer over AES-256-GCM. The tests workflow now runs the attack and the checks on every pull request.
 
+- **capsule's own cipher, checked harder** (#92). The cipher is unchanged and gives the same bytes.
+  - *In the machine code*: `tools/cipher/machinecode.py` compiles the Go and the Rust code for x86-64 and arm64, traces every conditional branch and every division to its line of source, and fails if one sits where secret words are worked on. Both pass, and the tests workflow runs it. The specification no longer says the machine code was never looked at.
+  - *Against each other*: a test draws keys, nonces, lengths and numbers of layers and compares the keystream of the Go code, the Rust program and the Python reference, and the tag of the Go code and the reference. `CAPSULE_FUZZ=n` draws more.
+  - *Around the prime*: a new test vector in the specification puts the words from P to 2^64 - 1, which almost never arise by chance, into a layer of the field. All three implementations check it.
+  - *Timing*: `CAPSULE_TIMING=1 go test -run TestOuter2Timing -v` times the network under zeros, ones and words around the prime against random words. No difference on an arm64 laptop or an x86-64 virtual server.
+
 ### Changed
 
+- **Expanding a key in Go no longer branches on a derived word.** A weight that came out as zero, which happens once in 2^64, was replaced by one with an `if`; it is now done with arithmetic, as the Rust code always did. Found by the check above.
 - **The Arch Linux package is named `runcapsule-bin`** (#74). The AUR already has a `capsule-bin`, an unrelated program that also installs `/usr/bin/capsule`, so the recipe could not be published under the name 0.19.0 gave it. The file attached to a release is now `runcapsule-bin-aur.tar.gz`, and the package conflicts with that other one. Nothing else about it changes.
 
 ## 0.19.0

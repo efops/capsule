@@ -9,6 +9,8 @@ protect anything.
     reference.py                  check the test vectors of the specification
     reference.py stream KEY NONCE BYTES [LAYERS]
                                   print that many bytes of keystream, in hex
+    reference.py tag KEY NONCE DATA
+                                  print the tag over DATA (hex), in hex
     reference.py check FILE       check one file of the challenge against a
                                   claimed continuation: see docs/cipher/challenge
 """
@@ -114,8 +116,30 @@ VECTORS = [  # key, nonce, the first 32 bytes, SHA-256 of the first 4096, the ta
 ]
 
 
+# The words from P to 2^64 - 1 almost never reach a layer of the field by
+# chance, so one vector puts them there: the network of the first vector
+# with its first layer replaced by the identity and these biases, given
+# eight zeros. What leaves that layer is P, P+1, 2^64-1, 0, 1, P-1, P+29, 58.
+EDGE_BIAS = [0x74e4183b4a8d6f78, 0xa0eb5e5c4a8d6f78, 0x6e89fbb54a8d6f78, 0x0000000000000000,
+             0x0000000100000000, 0x48dcd21a4a8d6f78, 0x71b709f84a8d6f78, 0x0000003a00000000]
+EDGE_OUT = [0x6815837b22137910, 0xcbca70042f3f01c5, 0x941938508f5387d7, 0x1048ceb741ad4fc4,
+            0x781ac6a21287a97f, 0xe0a672ae05051d9c, 0x01d5f9ca6f3d9edb, 0x7ad306d03fa72e62]
+
+
+def edge():
+    c = expand(bytes(64), bytes(16))
+    c["upper"][0] = [[int(i == j) for j in range(UNITS)] for i in range(UNITS)]
+    c["lower"][0] = [[0] * UNITS for _ in range(UNITS)]
+    c["bias"][0] = list(EDGE_BIAS)
+    reach = [bend(b) for b in EDGE_BIAS]
+    return reach == [P, P + 1, M - 1, 0, 1, P - 1, P + 29, 58] and network(c, [0] * UNITS) == EDGE_OUT
+
+
 def main(args):
     if not args:
+        print("ok    around the prime" if edge() else "WRONG around the prime")
+        if not edge():
+            return 1
         for key, nonce, first, digest, mark in VECTORS:
             c = expand(bytes.fromhex(key), bytes.fromhex(nonce))
             s = stream(c, 4096)
@@ -127,6 +151,10 @@ def main(args):
     if args[0] == "stream" and len(args) in (4, 5):
         c = expand(bytes.fromhex(args[1]), bytes.fromhex(args[2]))
         print(stream(c, int(args[3]), int(args[4]) if len(args) == 5 else LAYERS).hex())
+        return 0
+    if args[0] == "tag" and len(args) == 4:
+        c = expand(bytes.fromhex(args[1]), bytes.fromhex(args[2]))
+        print(tag(c, bytes.fromhex(args[3])).hex())
         return 0
     if args[0] == "check" and len(args) == 2:
         # A challenge file: "layers N", "known HEX" (the first blocks) and

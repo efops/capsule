@@ -202,8 +202,20 @@ For each: the first 32 bytes of the keystream, the SHA-256 of its first
     sha256 9aa10661a39052443d31fde7059f3e5daae7ba334691d3954ecccaa986f7129a
     tag    8f8a7ae2e355517536b4fe548de31eb692b2f47ac195a23c63025db193749f5d
 
-`python3 docs/cipher/reference.py` checks all three, and so does
-`capsule-cipher selftest`. The Go implementation, the Rust implementation,
+One more, for the words from P to 2^64 - 1, which almost never reach a
+layer of the field by chance. Take the network of the first vector and
+replace its first layer: `U` and `L` the identity, and the biases below.
+Given eight zeros, what leaves that layer is P, P+1, 2^64-1, 0, 1, P-1,
+P+29 and 58, and `N` of eight zeros is the last line.
+
+    bias   74e4183b4a8d6f78 a0eb5e5c4a8d6f78 6e89fbb54a8d6f78 0000000000000000
+           0000000100000000 48dcd21a4a8d6f78 71b709f84a8d6f78 0000003a00000000
+    N(0)   6815837b22137910 cbca70042f3f01c5 941938508f5387d7 1048ceb741ad4fc4
+           781ac6a21287a97f e0a672ae05051d9c 01d5f9ca6f3d9edb 7ad306d03fa72e62
+
+`python3 docs/cipher/reference.py` checks all of these, and so does
+`capsule-cipher selftest` for the first three; the tests of the Go and the
+Rust code check the last. The Go implementation, the Rust implementation,
 the Python reference and the JavaScript on the
 [demo page](https://runcapsule.io/demo/#cipher) share no code and
 give the same bytes.
@@ -281,9 +293,22 @@ every unit, with certainty; nothing is known to follow from that.
   a matrix that is singular modulo 2 and loses 7 bits of state in every
   layer. That is the reason for the triangles here.
 
-**Side channels.** The Go implementation uses no table lookups and no
-branches on secret values, and multiplies with the processor's own
-instruction. It has not been checked at the level of machine code.
+**Side channels.** Neither implementation uses a table lookup or a branch
+on a secret value, and both multiply with the processor's own instruction.
+This is checked in the machine code: `tools/cipher/machinecode.py` compiles
+the Go code for x86-64 and arm64 and the Rust code likewise, traces every
+conditional branch and every division to its line of source, and fails if
+one sits where secret words are worked on, other than on a loop over units
+or layers. The tests workflow runs it. What it cannot see is an instruction
+whose own time depends on its operands: the code uses multiplication,
+addition, shifts and rotations only, which take the same time whatever they
+are given on the processors capsule runs on, and that is the processor's
+promise. `CAPSULE_TIMING=1 go test -run TestOuter2Timing -v` measures it on
+the machine at hand, for the Go code: the network under weights and inputs
+of zeros, of ones and of words around the prime against random ones. On an
+arm64 laptop and on an x86-64 virtual server the four differed by less than
+one part in a hundred, as two sets of random words do from each other. The
+Rust code was not timed this way.
 
 **Speed.** A block of the keystream depends on its number alone, and the
 tag's hash over a stretch can be worked out apart and joined on, so both

@@ -36,6 +36,10 @@ jobs:
           go run ./docs/cipher/attacks/layers-01 > /tmp/layers-01.hex
           python3 docs/cipher/reference.py check docs/cipher/challenge/layers-01.txt < /tmp/layers-01.hex
           python3 docs/cipher/attacks/observe.py
+      - name: No branch and no division on a secret, in the machine code
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          python3 tools/cipher/machinecode.py x86_64-unknown-linux-musl aarch64-unknown-linux-musl
       - name: Linux binaries for both architectures
         run: make linux
       - name: Builds on macOS too
