@@ -217,6 +217,20 @@ the project's GitHub account being taken over. To look before running,
 [latest release](https://github.com/efops/capsule/releases/latest), check it
 against `SHA256SUMS`, unpack it and run `sudo sh dist/install.sh capsule`.
 
+**Where a file was built.** From 0.21.0 on, a release's archives are built
+by the project's Release workflow on GitHub, from a commit on main, and not
+on anybody's own machine. For each archive and each package GitHub holds a
+signed statement of which workflow built it, from which commit. With the
+[GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify capsule-0.21.0-linux-amd64.tar.gz --repo efops/capsule
+```
+
+It says the file is the one that workflow made from that commit. It does
+not say the commit is good: that is what reading the source is for. And
+like the signatures, it comes from the project's GitHub account.
+
 To build it yourself instead:
 
 ```sh

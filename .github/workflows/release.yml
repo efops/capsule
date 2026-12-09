@@ -1,0 +1,84 @@
+# Builds a release of capsule and makes a draft of it. Nothing of a release
+# is built on anybody's own machine.
+#
+# How a release is made:
+#   1. The version is set and the changelog's section written, on main.
+#   2. This workflow is run with that version. It builds the archives for
+#      x86-64 and arm64 from main (tools/release/build.sh), writes a build
+#      provenance attestation for each file, and makes a draft release with
+#      the files and the changelog's section.
+#   3. The draft's files are what the test matrix is run on.
+#   4. Publishing the draft is the release. The Packages and Nix workflows
+#      start from that, as before.
+#
+# Anyone can check where a file of a release came from:
+#   gh attestation verify capsule-<version>-linux-amd64.tar.gz --repo efops/capsule
+#
+# On a pull request that touches this workflow or the build script the same
+# is built and kept as an artifact of the run; no release is made and
+# nothing is attested.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release, for example 0.21.0. It must be the one main is at.
+        required: true
+  pull_request:
+    paths: ["tools/release/**", ".github/workflows/release.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: The version, and that a release is only cut from main
+        env:
+          WANT: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$WANT
+          if [ -z "$VERSION" ]; then VERSION=$(sed -n 's/^const version = "\(.*\)"$/\1/p' scaffold.go); fi
+          case "$VERSION" in *[!0-9.]*|"") echo "::error::$VERSION is not a version"; exit 1 ;; esac
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            [ "${{ github.ref }}" = refs/heads/main ] || { echo "::error::a release is built from main, not from ${{ github.ref }}"; exit 1; }
+            if gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null | grep -q false; then
+              echo "::error::v$VERSION is already released"; exit 1
+            fi
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          go version && rustc --version
+      - name: Build
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          sh tools/release/build.sh "$VERSION" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: out/
+      - name: Attest where the files were built
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            out/capsule-*.tar.gz
+            out/SHA256SUMS
+      - name: Make the draft release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A draft made by an earlier run of this version is replaced: its files are not the ones just attested.
+          gh release delete "v$VERSION" --yes 2>/dev/null || true
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "capsule $VERSION" --notes-file out/notes.md \
+            out/capsule-"$VERSION"-linux-amd64.tar.gz out/capsule-"$VERSION"-linux-arm64.tar.gz out/SHA256SUMS
+          echo "A draft of v$VERSION is made from $GITHUB_SHA. Test its files, then publish it." >> "$GITHUB_STEP_SUMMARY"

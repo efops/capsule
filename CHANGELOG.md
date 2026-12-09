@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Releases are built in CI and say where they came from** (#98). The Release workflow builds the archives for x86-64 and arm64 from a commit on main (`tools/release/build.sh`), makes a draft release of them, and records a build provenance attestation for each file; the Packages workflow does the same for the `.deb`, `.rpm`, `.apk` and Arch packages. The draft's files are what the test matrix runs on, and publishing the draft is the release, so what was tested is what is released, and none of it was built on anybody's own machine. `gh attestation verify <file> --repo efops/capsule` checks a download. The binaries are built with `-trimpath`, and the archives are packed with the commit's time and no owner, so the same source gives the same archive.
+
 ### Changed
 
 - **On Arch Linux the package in capsule's repository is named `capsule`** (#96), as it is on every other distribution: `pacman -Sy capsule`. For its first two days the repository named it `runcapsule-bin`, a name chosen for the AUR, where `capsule-bin` is another program; in capsule's own repository nothing is in the way of the plain name. The packages of 0.20.0 were published again under it. `capsule` replaces `runcapsule-bin`: `pacman -Syu` asks and moves a host over, and so does the one-line installer, which also turns the helper on again where removing the old package turned it off. The recipe attached to each release for the AUR keeps the name `runcapsule-bin`.
