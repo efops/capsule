@@ -181,7 +181,7 @@ install_package() { # install_package MANAGER [VERSION]
       ;;
     apk)
       apk update --quiet
-      apk add --quiet "capsule${v:+=$v-r1}"
+      apk add --quiet --upgrade "capsule${v:+=$v-r1}"
       ;;
     pacman)
       # 0.19.0 and 0.20.0 were first served as runcapsule-bin. The package
