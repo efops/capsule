@@ -7,8 +7,8 @@
 #
 # A job before it writes the Arch Linux package (dist/aur), builds it for
 # x86_64 and arm64 and installs it in an Arch container, and attaches the two
-# packages and the recipe (PKGBUILD, capsule.install, .SRCINFO) to the
-# release; the packages go into the pacman repository on runcapsule.io with
+# packages, named capsule, and the recipe for the AUR, named runcapsule-bin
+# (PKGBUILD, capsule.install, .SRCINFO), to the release; the packages go into the pacman repository on runcapsule.io with
 # the others. Nothing here pushes to the AUR.
 name: Packages
 on:
@@ -135,15 +135,19 @@ jobs:
           TAG=$WANT
           if [ -z "$TAG" ]; then TAG=$(gh release view --json tagName --jq .tagName); fi
           gh release download "$TAG" -p SHA256SUMS -D archives
-          sh dist/aur/make.sh "${TAG#v}" archives/SHA256SUMS aur
+          sh dist/aur/make.sh "${TAG#v}" archives/SHA256SUMS aur runcapsule-bin
+          sh dist/aur/make.sh "${TAG#v}" archives/SHA256SUMS repo capsule
           echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Build it, install it and remove it on Arch Linux
         run: |
-          chmod 777 aur
-          docker run --rm -v "$PWD/aur:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
+          # Named capsule for capsule's own repository, and runcapsule-bin as the recipe for the AUR.
+          chmod 777 aur repo
+          for d in repo aur; do
+            docker run --rm -v "$PWD/$d:/aur" -v "$PWD:/src:ro" archlinux:latest sh /src/tools/packages/try-arch.sh
+          done
           test -s aur/.SRCINFO
           tar -czf runcapsule-bin-aur.tar.gz -C aur PKGBUILD capsule.install .SRCINFO
-          mkdir out && cp runcapsule-bin-aur.tar.gz aur/runcapsule-bin-*-x86_64.pkg.tar.zst aur/runcapsule-bin-*-aarch64.pkg.tar.zst out/
+          mkdir out && cp runcapsule-bin-aur.tar.gz repo/capsule-*-x86_64.pkg.tar.zst repo/capsule-*-aarch64.pkg.tar.zst out/
           (cd out && sha256sum * > ../ARCH-SHA256SUMS && cat ../ARCH-SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

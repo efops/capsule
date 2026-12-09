@@ -1,17 +1,17 @@
 # Maintainer: capsule <efops at users dot noreply dot github dot com>
 #
 # Made by dist/aur/make.sh in https://github.com/efops/capsule for each
-# release; change it there, not here.
-pkgname=runcapsule-bin
+# release; change it there, not here. In capsule's own repository the package
+# is named capsule; in the AUR, where capsule-bin is taken, runcapsule-bin.
+pkgname=@NAME@
 pkgver=@VERSION@
 pkgrel=1
 pkgdesc="A runtime that runs nothing unless it is sealed, trusted and allowed"
 arch=('x86_64' 'aarch64')
 url="https://runcapsule.io"
 license=('FSL-1.1-ALv2')
-provides=("capsule=$pkgver")
 # The AUR's capsule-bin is another program of the same name, which also installs /usr/bin/capsule.
-conflicts=('capsule' 'capsule-bin')
+@RELATIONS@
 optdepends=('shadow: capsules without root (newuidmap)'
             'wireguard-tools: the mesh and cells on WireGuard in the kernel'
             'e2fsprogs: volumes with a size, encrypted capsules, capsule guard'

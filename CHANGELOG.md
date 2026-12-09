@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **On Arch Linux the package in capsule's repository is named `capsule`** (#96), as it is on every other distribution: `pacman -Sy capsule`. For its first two days the repository named it `runcapsule-bin`, a name chosen for the AUR, where `capsule-bin` is another program; in capsule's own repository nothing is in the way of the plain name. The packages of 0.20.0 were published again under it. `capsule` replaces `runcapsule-bin`: `pacman -Syu` asks and moves a host over, and so does the one-line installer, which also turns the helper on again where removing the old package turned it off. The recipe attached to each release for the AUR keeps the name `runcapsule-bin`.
+
 ## 0.20.0
 
 Arch Linux from capsule's own repository (#87), and capsule's own cipher attacked and checked harder (#90, #91, #92). The cipher gives the same bytes as before; nothing about running capsules changes.

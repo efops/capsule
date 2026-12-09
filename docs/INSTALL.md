@@ -91,8 +91,7 @@ host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.20.0-1_amd64
 ### Arch Linux
 
 The one line above adds capsule's repository for pacman and installs the
-package `runcapsule-bin` from it. (The name `capsule-bin` belongs to another
-program in the AUR.) By hand, as root:
+package `capsule` from it. By hand, as root:
 
 ```sh
 curl -fsSLO https://runcapsule.io/arch/capsule.asc
@@ -100,15 +99,22 @@ gpg --show-keys capsule.asc      # 3A80DB57513DFD65CC9B0B9D0BFDEB3CB2E742C6, the
 pacman-key --add capsule.asc
 pacman-key --lsign-key 3A80DB57513DFD65CC9B0B9D0BFDEB3CB2E742C6
 printf '\n[capsule]\nServer = https://runcapsule.io/arch/$arch\n' >> /etc/pacman.conf
-pacman -Sy runcapsule-bin
+pacman -Sy capsule
 ```
 
 pacman checks each package against that key before it installs it, and
 `pacman -Syu` then keeps capsule current. The repository has the package for
 x86_64 and for aarch64 (Arch Linux ARM); the suites are run on x86_64 only.
 
+For its first two days the repository named the package `runcapsule-bin`.
+A host that has that one is moved to `capsule` by `pacman -Syu`, which asks
+first, or by the one line above. Removing the old package turns the helper
+off: the one line turns it on again, and after `pacman -Syu` it is
+`sudo systemctl enable --now capsule-helper.socket`.
+
 Or build it yourself, as Arch does from a recipe. Each release has capsule's
-attached as `runcapsule-bin-aur.tar.gz`: a `PKGBUILD` that takes the release's
+attached as `runcapsule-bin-aur.tar.gz`, named as it would be in the AUR,
+where `capsule-bin` is another program: a `PKGBUILD` that takes the release's
 own binaries and checks them against the release's SHA-256 list, the install
 script and `.SRCINFO`. They are made by `dist/aur/make.sh`, and built,
 installed and removed in an Arch container before they are attached.
@@ -122,8 +128,9 @@ makepkg -si
 
 It installs what the other packages install, to the same places. Arch does
 not start services for a package, so the helper is turned on by hand:
-`sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R
-runcapsule-bin` removes it and keeps settings and data.
+`sudo systemctl enable --now capsule-helper.socket`. `sudo pacman -R capsule`
+(`runcapsule-bin` if built from the recipe) removes it and keeps settings
+and data.
 
 The same three files are what goes into the AUR as `runcapsule-bin`. It is
 not there yet: the AUR is not taking new accounts at the time of writing.
