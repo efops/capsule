@@ -1,0 +1,167 @@
+# Scaling with capsule
+
+A capsule grows in two directions. **Up**: the same capsule gets more
+memory, more CPU or more processes while it runs. **Out**: more copies of
+it run, on one host or on several, and share the work. Both are written in
+the capsule's manifest, which is part of what is signed, and both are done
+by `capsule run` itself. There is no autoscaler to install, no load
+balancer to configure and no control plane to keep alive.
+
+`sh demo/scale.sh` shows both on one machine in about a minute and a half,
+without root. [The recording](https://runcapsule.io/demo/#scale) is that
+script, run on Ubuntu 24.04.
+
+![A recording of demo/scale.sh](../demo/scale.svg)
+
+## At a glance
+
+| You want | You write | What happens | Needs |
+|---|---|---|---|
+| More room for a running capsule, now | `capsule resize -memory 1G -cpus 2 <id>` | Its limits change while it runs | Nothing more |
+| The same on another host | The order `resize <name> memory=1G cpus=2` | That host checks the order's signatures and does it | [Orders](GUIDE.md) set up |
+| Memory that grows before it runs out | `"scale": {"memory_max": "1G"}` | At 85% of its limit a capsule's limit is raised by half, up to that | Nothing more |
+| More copies under load | `"scale": {"min": 1, "max": 4, "cpu": 70}` | Replicas are added while CPU stays high and removed when it falls | Nothing more |
+| One address for all copies | `capsule run -publish 8080:8080` | One host port, shared among the replicas that answer | Nothing more |
+| Copies on several hosts | `"scale": {..., "fleet": true}` | The hosts share their figures; the next replica goes where there are fewest | A ledger, and each host delegated the capsule's name |
+| A whole application kept alive across a fleet | A [tissue](../README.md#orchestration-the-tissue): one signed file | Every host works out the same placement and takes over by lease | A ledger |
+
+"Nothing more" means: one host, no root, no mesh, no ledger.
+
+## Up: a bigger capsule
+
+**By hand.** A capsule's limits are cgroup limits, and `capsule resize`
+changes them on a running capsule. Nothing restarts and no connection is
+dropped.
+
+```sh
+capsule ps                                   # the id is in the first column
+capsule resize -memory 1G -cpus 2 -pids 512 notes-1a2b3c4d
+```
+
+The change lasts until the capsule stops; the next start uses the manifest's
+values again, because those are what was signed. To change a capsule on
+another host, an operator signs the order `resize notes memory=1G cpus=2`
+and the host carries it out when it next looks for orders.
+
+**By itself.** With `memory_max` a capsule's memory limit follows what the
+program needs:
+
+```json
+"limits": {"memory": "256M", "cpus": 1},
+"scale": {"min": 1, "max": 1, "memory_max": "1G"}
+```
+
+Memory is watched four times a second. When a capsule reaches 85% of its
+limit, the limit is raised by half, and again if needed, up to `memory_max`.
+A soft limit just below the hard one makes the kernel slow the capsule down
+in the moments before the raise, so that it is not killed. In the test for
+this, a capsule with a 32 MB limit writes 48 MB at once and survives.
+
+What does not grow by itself is CPU: the `cpus` limit changes only by
+`resize`. Under CPU load a capsule grows out, not up.
+
+## Out: more capsules
+
+**On one host.** With `min`, `max` and `cpu`, `capsule run` keeps a set of
+replicas in place of one capsule:
+
+```json
+"limits": {"memory": "256M", "cpus": 1},
+"publish": [8080],
+"scale": {"min": 1, "max": 4, "cpu": 70, "cooldown": "30s"}
+```
+
+```sh
+capsule run -publish 8080:8080 shop
+```
+
+- CPU is sampled every two seconds. Three samples above `cpu` percent of
+  the CPU limit add a replica; five samples below half of it remove one.
+  `cooldown` is the least time between two changes.
+- The published port is one port for all replicas. Each connection goes to
+  a replica that is answering, by `balance`: `least-connections` (the
+  default), `round-robin` or `random`.
+- A replica that exits is started again (`restart`: `always`, `on-failure`
+  or `never`). Each replica has volumes of its own.
+- Every replica is the same sealed capsule, checked like any other before
+  it starts. Their files are stored once and shared.
+
+**Across hosts.** With `"fleet": true` and a ledger, every host that runs
+the capsule publishes its figures, and they scale as one. The next replica
+goes to the host that has the fewest, and one is taken from the host that
+has the most. Each host works that out from the same figures and only the
+host named acts, so two hosts never both jump. A host may have `min` 0 and
+only take overflow.
+
+**A whole application.** A tissue is one signed file that names the
+capsules an application is made of, how many of each may live (`min`,
+`max`) and which hosts may carry them. Every host applies the same rules to
+the same public facts, so there is no scheduler and no leader:
+
+- An instance grows towards `max` while every instance is busy and shrinks
+  back when all are idle, inside the budget the file sets.
+- Instances of one capsule are placed on different hosts.
+- A host that stops answering loses its capsules to the next host after one
+  lease. With a hot standby and `detect` set to 100 ms, the change was
+  measured at 99 to 118 ms on the arm64 test machine.
+- A new release is rolled out a few instances at a time, and put back if an
+  instance does not stay up.
+
+[The page on orchestration](https://runcapsule.io/orchestration-without-a-control-plane/)
+goes through it.
+
+## What scaling costs
+
+| | Cost |
+|---|---|
+| The autoscaler of a scaled capsule | About 4 MB of memory, and 10 ms of CPU per 20 s |
+| Each replica's supervising process | About 6 MB |
+| Starting a replica of a capsule the host has run before | 17 to 50 ms, whatever its size |
+| Disk for a second replica | None: the files are shared |
+| A control plane | There is none |
+
+Measured by `test/bench.sh` on a 4-core arm64 virtual machine.
+
+## Why the policy is in the seal
+
+How far a capsule may grow is part of the manifest, and the manifest is
+signed. So:
+
+- Nobody raises `max` or `memory_max` on a host without sealing a new
+  release, which the host checks like any other.
+- A `resize` from elsewhere is an order, signed by as many operators as
+  the host demands, and the host writes it into its signed log. On the host
+  itself `resize` is for whoever runs the capsule there: root, or the user
+  who started it. Limits protect the host from the capsule, so they are the
+  host operator's to change; that change is not logged, and it ends when the
+  capsule stops.
+- Across hosts, only hosts that a trusted key has delegated the capsule's
+  name to are counted. A machine that can merely write to the ledger cannot
+  steer where replicas go, or make a fleet grow.
+
+## Limits
+
+- **Autoscaling goes by CPU and memory**, not by request rate, queue length
+  or a metric of your own.
+- **A host is the ceiling for growing up.** A capsule cannot get more
+  memory than its host has; past that, it grows out.
+- **Each replica has its own volumes.** capsule does not replicate data
+  between them. Programs that share state need to bring their own way, or
+  a single writer (`"balance": "failover"` on the mesh).
+- **Data follows a cell by snapshot.** A cell of a tissue that keeps data
+  and dies loses what it wrote since its last snapshot.
+- **A published port is per host.** Spreading callers over several hosts is
+  done by the mesh, capsule to capsule, or by whatever already stands in
+  front of your hosts.
+- **Replicas found over the mesh, and scaling across hosts, need root** or
+  the helper, and a delegation for the capsule's name.
+- **A tissue acts on a timer.** Placement takes seconds, except where a hot
+  standby is asked for.
+
+## Where it is tested
+
+`test/scale.sh` runs all of this on every release, on each supported
+distribution: the memory limit raised in time, a published port shared
+evenly and kept answering with a replica down, growth to the maximum under
+load and back, a dead replica started again, and two hosts scaling as one.
+`test/tissue.sh` and `test/takeover.sh` do the same for the tissue.

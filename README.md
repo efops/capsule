@@ -32,6 +32,29 @@ program in a kernel sandbox. There is no daemon, no image format and no
 registry: `capsule run` is the capsule's parent process, and everything else
 is files.
 
+## Why choose it
+
+Three reasons, in this order.
+
+| | |
+|---|---|
+| **Secure by construction** | Nothing starts unchecked: a valid seal, a signer the host trusts, and the conditions sealed inside are the only way in. The rules for a release (two named approvers, a time window, a list of hosts) are signed into it, so nobody relaxes them afterwards. Every run and every refusal goes into a signed, chained log. Where the filesystem can, the kernel holds each file to the seal while the program runs. Signatures and key exchange are hybrid post-quantum. |
+| **Simple to run** | One static binary and plain files. No daemon, no registry, no control plane, no cluster to upgrade: if nothing runs, nothing of capsule runs. A release is a directory you can open, diff and copy. It installs in one line from signed packages, runs without root, and costs about 6 MB per running capsule. |
+| **Scales both ways** | Up: limits change on a running capsule, and memory can grow by itself before it runs out. Out: replicas are added under load and removed after it, behind one port, on one host or across a fleet that places and heals itself with no scheduler. How far a capsule may grow is part of its seal. [docs/SCALING.md](docs/SCALING.md) |
+
+**In a large company** it is a way to prove what runs: each start is tied
+to a signature and a log, separation of duties is in the release and not in
+a pipeline someone can edit, there is no new central system that holds the
+keys to every machine, and hosts keep working when nothing central can be
+reached.
+
+**In a startup** it is something one person can run: no platform team, the
+storage you already have, the same capsule from one machine to a fleet, and
+the security you would otherwise add later there from the first run.
+
+What it is not: audited by anyone independent, old, or the work of many.
+[Why capsule](#why-capsule) below says where something else fits better.
+
 **New here? Start with [docs/GUIDE.md](docs/GUIDE.md)**, a step-by-step
 walkthrough. Then:
 
@@ -39,6 +62,7 @@ walkthrough. Then:
 |---|---|
 | [docs/INSTALL.md](docs/INSTALL.md) | Requirements, installing, upgrading, removing |
 | [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |
+| [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |
 | [docs/CLI.md](docs/CLI.md) | Every command and option |
 | [examples/](examples/README.md) | Python and Java applications to build and run |
 
@@ -292,7 +316,7 @@ The dashboard on telemetry recorded from ten capsules, what each key level
 still holds when a kind of mathematics falls, and capsule's own cipher,
 computed in the page and checked against this code's answers.
 
-On a Linux host with capsule and `busybox`: three scripts in [`demo/`](demo/)
+On a Linux host with capsule and `busybox`: four scripts in [`demo/`](demo/)
 that make their own capsules in a temporary folder, show each command as it
 runs, and remove everything when they end.
 
@@ -301,6 +325,7 @@ runs, and remove everything when they end.
 | `sh demo/first.sh` | Sealed, trusted, allowed: a capsule runs, then is refused once a file changes or its signer is unknown |
 | `sh demo/encrypted.sh` | A capsule encrypted for one host, with capsule's own cipher over it |
 | `sh demo/dashboard.sh` | Four capsules behaving differently, and the dashboard over them |
+| `sh demo/scale.sh` | Up and out: limits changed while a capsule runs, memory raised in time, one replica becoming three under load |
 
 ![What demo/first.sh prints](demo/first.svg)
 
@@ -682,6 +707,9 @@ Snapshots are kept in `/var/lib/capsule/snapshots/`; copy them off the host
 for a real backup, and back up the host secret with them if they are encrypted.
 
 ## Scaling
+
+[docs/SCALING.md](docs/SCALING.md) is the way in: both directions, what each
+needs and its limits, with a demo. This section is the reference.
 
 **By hand.** `capsule resize -memory 1G -cpus 2 <id>` changes a running
 capsule's limits. Running more copies, each with its own `-instance` label,

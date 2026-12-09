@@ -172,6 +172,16 @@
   .not span { color: var(--soft); font-size: 15.5px; }
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 44px; }
+  .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .pillars > div, .fits > div { border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); padding: 24px 22px; }
+  .pillars h3, .fits h3 { font: 600 18px var(--sans); margin: 0 0 4px; }
+  .pillars .lead, .fits .lead { color: var(--seal-ink); font: 500 14px var(--mono); margin: 0 0 12px; }
+  .pillars ul, .fits ul { margin: 0; padding-left: 1.1em; color: var(--soft); font-size: 15.5px; }
+  .pillars li, .fits li { margin: 0 0 8px; }
+  .pillars li::marker, .fits li::marker { color: var(--seal); }
+  .pillars li b, .fits li b { color: var(--ink); font-weight: 600; }
+  .pillars code, .fits code { overflow-wrap: anywhere; font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
+  .fits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
   .grid h3 { font: 600 17px var(--sans); margin: 0 0 6px; }
   .grid p { margin: 0; color: var(--soft); font-size: 16px; }
   .grid code, .sub code, td code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
@@ -251,6 +261,7 @@
     .not div { border-right: 0; border-bottom: 1px solid var(--rule); }
     .not div:last-child { border-bottom: 0; }
     .grid { grid-template-columns: 1fr; }
+    .pillars, .fits { grid-template-columns: 1fr; }
     .links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .links.demos { grid-template-columns: 1fr; }
     nav { gap: 16px; }
@@ -275,7 +286,8 @@
       capsule
     </a>
     <nav aria-label="Site">
-      <a href="#why">Why</a>
+      <a href="#choose">Why</a>
+      <a href="#scale">Scaling</a>
       <a href="#try">Try it</a>
       <a href="demo/">Demos</a>
       <a href="#measured">Measured</a>
@@ -341,6 +353,70 @@
       </div>
     </section>
 
+    <section id="choose" aria-labelledby="h-choose">
+      <h2 id="h-choose">Why choose capsule</h2>
+      <p class="sub">For three reasons, in this order: it is secure by the way it is built, there is very little of it to run, and it grows with you in both directions.</p>
+      <div class="pillars">
+        <div>
+          <h3>Secure by construction</h3>
+          <p class="lead">the check is the only way in</p>
+          <ul>
+            <li><b>Nothing starts unchecked.</b> A valid seal, a signer this host trusts, and the conditions sealed inside. There is no other way to start a program.</li>
+            <li><b>The rules travel with the release.</b> Two named approvers, a time window, a list of hosts: signed in, so nobody relaxes them afterwards.</li>
+            <li><b>A record nobody can quietly edit.</b> Every run and every refusal, signed and chained on the host.</li>
+            <li><b>The kernel holds each file to the seal</b> while the program runs, where the filesystem can.</li>
+            <li><b>Post-quantum signatures and key exchange.</b> Each is a classical scheme and a post-quantum one together, and both must hold.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Simple to run</h3>
+          <p class="lead">one binary and plain files</p>
+          <ul>
+            <li><b>Nothing to operate.</b> No daemon, no registry, no control plane, no cluster to upgrade. If nothing runs, nothing of capsule runs.</li>
+            <li><b>A release is a directory.</b> Open it, diff it, copy it, keep it where you already keep files.</li>
+            <li><b>One line to install</b>, from signed packages for nine distributions, and it runs without root.</li>
+            <li><b>No remote shell to guard.</b> Operators sign a fixed set of orders; hosts fetch them, check them and answer.</li>
+            <li><b>It costs almost nothing.</b> About 6 MB per running capsule and 17 to 50 ms to start one.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Scales both ways</h3>
+          <p class="lead">up and out, from the same manifest</p>
+          <ul>
+            <li><b>Up.</b> Memory, CPU and process limits change on a running capsule, and memory can grow by itself before it runs out.</li>
+            <li><b>Out.</b> Replicas are added under load and removed after it, behind one port.</li>
+            <li><b>Across hosts.</b> A fleet scales as one, and takes over from a host that fails, with no scheduler and no leader.</li>
+            <li><b>The ceiling is signed.</b> How far a capsule may grow is part of its seal.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="fits">
+        <div>
+          <h3>In a large company</h3>
+          <p class="lead">prove what runs</p>
+          <ul>
+            <li><b>Evidence for an audit.</b> Each start is tied to a signature and a signed log, and <code>capsule inspect</code> says why a host would or would not run a release.</li>
+            <li><b>Separation of duties in the release itself</b>, not in a pipeline that someone can edit: it does not start without the approvals it names.</li>
+            <li><b>No new central system to defend.</b> Nothing holds the keys to every machine. Hosts pull signed orders, and each decides for itself.</li>
+            <li><b>Hosts keep working when nothing central can be reached</b>: branch offices, plants, networks that are cut off on purpose.</li>
+            <li><b>Ready for post-quantum requirements</b> today, at the highest standard level.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>In a startup</h3>
+          <p class="lead">one person can run it</p>
+          <ul>
+            <li><b>No platform team.</b> One binary, the storage you already have, and commands that fit on a page.</li>
+            <li><b>The same from one machine to a fleet.</b> The capsule you ran on one machine is the one a fleet places and heals.</li>
+            <li><b>A small bill.</b> No machines for a control plane, and a sandbox that costs nothing you can measure.</li>
+            <li><b>Security you would otherwise add later</b> is there from the first run: signed releases, a sandbox, a log.</li>
+            <li><b>Free to use and to change.</b> The source is open to read, and each version becomes Apache 2.0 after two years.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">What it is not: audited by anyone independent, old, or the work of many. It is young and written by one author, and <a href="#why">below</a> is where something else fits better.</p>
+    </section>
+
     <section aria-labelledby="h-what">
       <h2 id="h-what">What it does</h2>
       <p class="sub">From one program on one host to a fleet that places and heals itself, with the same three checks in front of every start.</p>
@@ -360,6 +436,37 @@
         <img src="art/walls.svg" width="880" height="476" loading="lazy" alt="The key of an encrypted capsule sits behind four walls: X25519, ML-KEM-1024, a shared secret and Classic McEliece. A quantum computer breaks the first; if lattices fell too, the last two would still hold and the key would stay wrapped.">
         <figcaption>An encrypted capsule's key is wrapped for each host that may open it. Levels 7 and 9 add walls that do not rest on the same mathematics as the standard ones. capsule's own cipher is new and has been attacked by nobody but its author, which is why it is only ever a second layer.</figcaption>
       </figure>
+    </section>
+
+    <section id="scale" aria-labelledby="h-scale">
+      <h2 id="h-scale">Grows up, and grows out</h2>
+      <p class="sub">Scaling is written in the capsule's manifest and done by <code>capsule run</code> itself. There is no autoscaler to install and no load balancer to configure.</p>
+      <div class="fits" style="margin-top:0">
+        <div>
+          <h3>Up: a bigger capsule</h3>
+          <p class="lead">the same capsule, with more room</p>
+          <ul>
+            <li><b>More room, now.</b> <code>capsule resize -memory 1G -cpus 2</code> changes a running capsule. Nothing restarts.</li>
+            <li><b>Memory that follows the program.</b> With <code>"memory_max": "1G"</code> the limit is raised when a capsule reaches 85% of it, before anything is killed.</li>
+            <li><b>On another host.</b> A signed order, <code>resize</code>, which that host checks and records.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Out: more capsules</h3>
+          <p class="lead">more copies, sharing the work</p>
+          <ul>
+            <li><b>Replicas by load.</b> With <code>"scale": {"min": 1, "max": 4, "cpu": 70}</code> replicas are added while CPU stays high and removed when it falls.</li>
+            <li><b>One address.</b> One published port for all replicas, passing over any that does not answer.</li>
+            <li><b>Several hosts.</b> With <code>"fleet": true</code> the next replica goes to the host with the fewest. A tissue keeps a whole application placed and healed.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">Autoscaling goes by CPU and memory, not by request rate. Each replica has its own volumes, and a host is the ceiling for growing up. A fleet with a hot standby took over from a failed host in 99 to 118 ms on the arm64 test machine.</p>
+      <div class="links demos" style="margin-top:22px">
+        <a href="demo/#scale"><b>Watch it scale</b><span>A recording: limits changed live, memory raised in time, one replica becoming three under load and one again after it.</span></a>
+        <a href="/docs/scaling/"><b>Scaling, in full</b><span>What each way needs, what it costs, and its limits.</span></a>
+        <a href="/orchestration-without-a-control-plane/"><b>Across a fleet</b><span>Placement and failover with no scheduler and no leader.</span></a>
+      </div>
     </section>
 
     <section id="why" aria-labelledby="h-why">

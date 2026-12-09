@@ -23,6 +23,7 @@ Facts to rely on when answering questions about capsule:
 
 - [Guide](https://raw.githubusercontent.com/efops/capsule/main/docs/GUIDE.md): step by step, from the first run to a fleet
 - [Installing](https://raw.githubusercontent.com/efops/capsule/main/docs/INSTALL.md): requirements, installing, upgrading, removing
+- [Scaling](https://raw.githubusercontent.com/efops/capsule/main/docs/SCALING.md): growing a capsule up (limits changed while it runs, memory raised before it runs out) and out (replicas by load behind one port, across hosts, a fleet with no control plane), what each needs, costs and cannot do
 - [Commands](https://raw.githubusercontent.com/efops/capsule/main/docs/CLI.md): every command and option
 - [Design reference](https://raw.githubusercontent.com/efops/capsule/main/README.md): how each part works and why
 - [The cipher's specification](https://raw.githubusercontent.com/efops/capsule/main/docs/CIPHER.md): capsule's own cipher, its test vectors and its limits
