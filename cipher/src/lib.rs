@@ -561,6 +561,30 @@ pub fn selftest() -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// Section 8: the words from P to 2^64 - 1 reach the first layer of the field.
+    #[test]
+    fn around_the_prime() {
+        let bias: [u64; UNITS] = [
+            0x74e4183b4a8d6f78, 0xa0eb5e5c4a8d6f78, 0x6e89fbb54a8d6f78, 0x0000000000000000,
+            0x0000000100000000, 0x48dcd21a4a8d6f78, 0x71b709f84a8d6f78, 0x0000003a00000000,
+        ];
+        let want: [u64; UNITS] = [
+            0x6815837b22137910, 0xcbca70042f3f01c5, 0x941938508f5387d7, 0x1048ceb741ad4fc4,
+            0x781ac6a21287a97f, 0xe0a672ae05051d9c, 0x01d5f9ca6f3d9edb, 0x7ad306d03fa72e62,
+        ];
+        let reach = [P, P + 1, u64::MAX, 0, 1, P - 1, P + 29, 58];
+        let mut c = Cipher::new(&[0; KEY_LEN], &[0; NONCE_LEN]);
+        for i in 0..UNITS {
+            for j in 0..UNITS {
+                c.upper[0][i][j] = (i == j) as u64;
+                c.lower[0][i][j] = 0;
+            }
+            assert_eq!(bend(bias[i]), reach[i]);
+        }
+        c.bias[0] = bias;
+        assert_eq!(c.network(&[0; UNITS]), want);
+    }
+
     #[test]
     fn field_arithmetic() {
         let p = P as u128;

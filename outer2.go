@@ -93,10 +93,8 @@ func newOuter2Cipher(key, nonce []byte) *outer2Cipher {
 		return binary.LittleEndian.Uint64(b[:])
 	}
 	nonZero := func(v uint64) uint64 {
-		if v = fieldElement(v); v == 0 {
-			return 1
-		}
-		return v
+		v = fieldElement(v)
+		return v | ((v|-v)>>63 ^ 1) // 1 in place of 0, without a branch on it
 	}
 	for l := 0; l < outer2Layers; l++ {
 		field := l%2 == 1
