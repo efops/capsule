@@ -7,6 +7,10 @@
 - **Scaling, written down and shown** (#101). [docs/SCALING.md](docs/SCALING.md) says how a capsule grows up (limits changed while it runs, memory raised before it runs out) and out (replicas by load behind one port, across hosts, a fleet with no control plane), what each way needs, what it costs, why the ceiling is part of the seal, and its limits. `sh demo/scale.sh` shows both on one machine without root, and [the recording of it](https://runcapsule.io/demo/#scale) is on the demo page. Nothing in the program changed: all of it was there and tested.
 - **Why choose capsule, said plainly**: the page and the README now open with the case in three parts (secure by construction, simple to run, scales both ways), for a large company and for a startup, with what capsule is not beside it.
 
+### Fixed
+
+- **The one-line installer upgrades capsule on Alpine** (#104). Run on a host that already had the package, it left the old version in place and reported that one as installed, since `apk add` does not upgrade a package that is present. It now asks for the upgrade. `apk upgrade` always did the right thing.
+
 ## 0.21.0
 
 How capsule is released and packaged; the program itself is the one 0.20.0 has. Releases are now built in CI, with a record of where each file came from (#98), and the Arch Linux package in capsule's repository is named `capsule` (#96).
@@ -18,6 +22,16 @@ How capsule is released and packaged; the program itself is the one 0.20.0 has. 
 ### Changed
 
 - **On Arch Linux the package in capsule's repository is named `capsule`** (#96), as it is on every other distribution: `pacman -Sy capsule`. For its first two days the repository named it `runcapsule-bin`, a name chosen for the AUR, where `capsule-bin` is another program; in capsule's own repository nothing is in the way of the plain name. The packages of 0.20.0 were published again under it. `capsule` replaces `runcapsule-bin`: `pacman -Syu` asks and moves a host over, and so does the one-line installer, which also turns the helper on again where removing the old package turned it off. The recipe attached to each release for the AUR keeps the name `runcapsule-bin`.
+
+### Tested on
+
+The files tested are the files of this release: the archives the Release workflow built and attested, taken from the draft.
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 31 runs of a suite on each, none failed. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04, which makes 54 runs on each of those two, none failed. On Alpine 3.23 (OpenRC): 31, none failed. On Arch Linux (btrfs), installed in `/usr/bin`: 29.
+
+Two of the runs on Arch failed the first time and passed when run again: the smoke suite as root and without root, at its time-lock step, where the beacon had not yet published the round the test asked for, just after the machine had started. The smoke suite then passed four times out of four. Nothing in what it tests changed in this release.
+
+The three files of the release were checked with `gh attestation verify`.
 
 ### Known issues and limits
 
