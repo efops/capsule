@@ -169,6 +169,78 @@ else
   echo "no release has an Arch package yet: no pacman repository is built"
 fi
 
+# A page at each repository's address, for whoever opens it in a browser:
+# what it is and the lines that use it. Not for search engines (robots.txt
+# keeps them from the data; the page itself asks not to be indexed).
+page() { # page FOLDER TITLE WHAT, the commands on standard input
+  [ -d "$1" ] || return 0
+  {
+    cat <<HTML
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$2 · capsule</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/docs.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/" aria-label="capsule, the project page">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
+      <span>capsule</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/docs/">Docs</a>
+      <a href="/docs/install/">Installing</a>
+      <a href="https://github.com/efops/capsule">GitHub</a>
+    </nav>
+  </header>
+  <main id="main" style="padding:56px 0 80px">
+    <article class="doc">
+      <h1>$2</h1>
+      <p>$3 It is read by the package manager, not in a browser. The one-line installer sets it up by itself:</p>
+      <pre><code>curl -fsSL $URL/install.sh | sudo sh</code></pre>
+      <p>By hand:</p>
+      <pre><code>$(sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')</code></pre>
+      <p>The packages are signed, and the package manager checks them. <a href="/docs/install/">Installing capsule</a> has the rest: what each distribution needs, how to check the installation, and how to upgrade or remove it.</p>
+    </article>
+  </main>
+</div>
+</body>
+</html>
+HTML
+  } > "$1/index.html"
+}
+page "$apt" "capsule's apt repository" "This address is capsule's package repository for Debian and Ubuntu." <<LINES
+sudo curl -fsSL -o /usr/share/keyrings/capsule.gpg $URL/apt/capsule.gpg
+echo "deb [signed-by=/usr/share/keyrings/capsule.gpg] $URL/apt stable main" | sudo tee /etc/apt/sources.list.d/capsule.list
+sudo apt update && sudo apt install capsule
+LINES
+page "$rpm" "capsule's rpm repository" "This address is capsule's package repository for Fedora, RHEL and its relatives, and openSUSE." <<LINES
+sudo curl -fsSL -o /etc/yum.repos.d/capsule.repo $URL/rpm/capsule.repo
+sudo dnf install capsule
+
+# openSUSE
+sudo zypper addrepo $URL/rpm/capsule.repo
+sudo zypper install capsule
+LINES
+page "$apk" "capsule's apk repository" "This address is capsule's package repository for Alpine Linux." <<LINES
+wget -qO /etc/apk/keys/capsule.rsa.pub $URL/apk/capsule.rsa.pub
+echo $URL/apk >> /etc/apk/repositories
+apk update && apk add capsule
+LINES
+page "$arch" "capsule's pacman repository" "This address is capsule's package repository for Arch Linux." <<LINES
+# capsule's key ($URL/arch/capsule.asc) is added and signed for the host first:
+# the installer does that, and the install guide has the lines.
+printf '\n[capsule]\nServer = $URL/arch/\$arch\n' >> /etc/pacman.conf
+pacman -Sy capsule
+LINES
+
 echo "repositories built from $n release(s):"
 du -sh "$apt" "$rpm" "$apk"
 [ ! -d "$arch" ] || du -sh "$arch"

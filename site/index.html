@@ -812,7 +812,7 @@ apk add capsule</pre>
   // ---- the gate, to try ----
   (function () {
     if (!window.crypto || !crypto.subtle || !$("p-manifest")) return;
-    var M0 = '{\n  "name": "vault",\n  "command": ["/bin/cat", "/etc/motd"],\n  "limits": {"memory": "64M", "pids": 16},\n  "policy": {"approvals": {"required": 2, "signers": ["alice", "bob"]}}\n}';
+    var M0 = '{\n  "name": "vault",\n  "command": ["\/bin\/cat", "\/etc\/motd"],\n  "limits": {"memory": "64M", "pids": 16},\n  "policy": {"approvals": {"required": 2, "signers": ["alice", "bob"]}}\n}';
     var F0 = "opened";
     var seal = null, approved = {};
     function sha(text) {

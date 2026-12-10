@@ -13,6 +13,8 @@
 
 - **The one-line installer upgrades capsule on Alpine** (#104). Run on a host that already had the package, it left the old version in place and reported that one as installed, since `apk add` does not upgrade a package that is present. It now asks for the upgrade. `apk upgrade` always did the right thing.
 
+- **The package repositories' addresses answer a browser, and crawlers leave their data alone** (#107). `runcapsule.io/apt/`, `/rpm/`, `/apk/` and `/arch/` each have a short page saying what the address is and the lines that use it; before, they answered "not found". `robots.txt` keeps crawlers from the keys, indexes and packages, which a search engine reported as pages it could not index.
+
 ## 0.21.0
 
 How capsule is released and packaged; the program itself is the one 0.20.0 has. Releases are now built in CI, with a record of where each file came from (#98), and the Arch Linux package in capsule's repository is named `capsule` (#96).
