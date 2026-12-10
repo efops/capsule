@@ -1,19 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.22.0
+
+*In candidate: 0.22.0 is not released yet. 0.22.0-rc.1 is the first candidate of it.*
+
+How capsule is explained and released; capsules run as they do in 0.21.0. The page and the repository now say what capsule is for and how it scales, with a recorded demonstration (#101). Releases get candidates and the version number a written meaning (#102). Two faults outside the program are fixed: the installer on Alpine (#104) and the repositories' addresses in a browser (#107).
+
+By the rule this release introduces it would need no candidate, since nothing in how capsules run changes. It has one all the same, so that the first candidate is cut on a release where nothing depends on it.
+
 
 ### Added
 
 - **Scaling, written down and shown** (#101). [docs/SCALING.md](docs/SCALING.md) says how a capsule grows up (limits changed while it runs, memory raised before it runs out) and out (replicas by load behind one port, across hosts, a fleet with no control plane), what each way needs, what it costs, why the ceiling is part of the seal, and its limits. `sh demo/scale.sh` shows both on one machine without root, and [the recording of it](https://runcapsule.io/demo/#scale) is on the demo page. Nothing in the program changed: all of it was there and tested.
-- **Why choose capsule, said plainly**: the page and the README now open with the case in three parts (secure by construction, simple to run, scales both ways), for a large company and for a startup, with what capsule is not beside it.
-
+- **Why choose capsule, said plainly** (#101): the page and the README now open with the case in three parts (secure by construction, simple to run, scales both ways), for a large company and for a startup, with what capsule is not beside it.
 - **Release candidates, and a written version policy** (#102). The Release workflow builds `0.22.0-rc.1` like a release, from the source the release will be built from, attests it and makes it a pre-release on GitHub: never the latest, with no packages and in no repository. The program reports `capsule 0.22.0-rc.1`. `CAPSULE_VERSION=0.22.0-rc.1` with the one-line installer installs it from its archive. [docs/RELEASING.md](docs/RELEASING.md) says what a release, a patch release and a candidate each promise, when a release gets a candidate, how a download is checked, and how releases and patch releases (from a `release/0.N` branch once main has moved on) are made. The README and the security policy carry the short form.
 
 ### Fixed
 
 - **The one-line installer upgrades capsule on Alpine** (#104). Run on a host that already had the package, it left the old version in place and reported that one as installed, since `apk add` does not upgrade a package that is present. It now asks for the upgrade. `apk upgrade` always did the right thing.
-
 - **The package repositories' addresses answer a browser, and crawlers leave their data alone** (#107). `runcapsule.io/apt/`, `/rpm/`, `/apk/` and `/arch/` each have a short page saying what the address is and the lines that use it; before, they answered "not found". `robots.txt` keeps crawlers from the keys, indexes and packages, which a search engine reported as pages it could not index.
+
+### Known issues and limits
+
+- **A candidate does not install over a package.** It comes from its archive, and the installer stops where capsule is installed as a package: take the package off first (`... | sudo sh -s -- remove`, which keeps settings and data). Running the installer again without `CAPSULE_VERSION` goes back to the package.
+- **A candidate has not been through the test matrix.** The unit tests and a trial on a host are what it has had. The matrix runs on the release, which is a build of its own.
+- **The version policy is a statement of intent for 0.x**, kept by the maintainer and not enforced by a tool: nothing checks that a patch release contains only fixes.
+- **Search engines forget slowly.** The addresses a search engine already reported as not found or not indexable leave its report when it next visits them, which can take weeks.
+- The known issues of 0.18.0 to 0.21.0 stand.
 
 ## 0.21.0
 
