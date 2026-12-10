@@ -1,6 +1,16 @@
-# capsule's project page. Everything here is meant to be read, by people,
-# search engines and assistants alike.
+# capsule's project page. Its pages are meant to be read, by people, search
+# engines and assistants alike.
 User-agent: *
 Allow: /
+# The package repositories are data for package managers, not pages: keys,
+# indexes and packages. The page at each repository's address says what it is.
+Disallow: /apt/
+Disallow: /rpm/
+Disallow: /apk/
+Disallow: /arch/
+Allow: /apt/$
+Allow: /rpm/$
+Allow: /apk/$
+Allow: /arch/$
 
 Sitemap: https://runcapsule.io/sitemap.xml
