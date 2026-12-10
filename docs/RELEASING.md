@@ -95,13 +95,17 @@ Nothing of a release is built on anybody's own machine.
 1. **Plan.** The release is a milestone; what goes into it is agreed before
    it is built. Each piece is an issue, a branch and a pull request to main.
 2. **Set the version.** One pull request sets the version (`scaffold.go`,
-   `cipher/Cargo.toml`, the documents that name it) and turns the
-   changelog's *Unreleased* section into the release's.
+   `cipher/Cargo.toml`) and turns the changelog's *Unreleased* section into
+   the release's. While the release is in candidate, the section says so in
+   its first line, and the pages that name the latest release (the project
+   page, the install guide) still name the one that is out.
 3. **Candidate, if the release has one.** Run the Release workflow from main
    with `0.22.0-rc.1`. It builds and attests the archives and makes a draft
    pre-release. Try the draft's files on a host, then publish the draft.
    Fixes go to main by pull request; the next candidate is `rc.2`.
-4. **Build the release.** Run the Release workflow from main with `0.22.0`.
+4. **Build the release.** A pull request takes the "in candidate" line out
+   of the changelog and puts the new version into the pages that name the
+   latest release. Then run the Release workflow from main with `0.22.0`.
    It makes a draft release.
 5. **Test the draft's files.** The full matrix, as root and without root, on
    every supported distribution, with the very files of the draft. The

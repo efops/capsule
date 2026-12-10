@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.21.0"
+const version = "0.22.0"
 
 // candidate is set by the release build of a release candidate ("rc.1") and
 // is empty in every other build: a candidate of 0.22.0 reports 0.22.0-rc.1,
