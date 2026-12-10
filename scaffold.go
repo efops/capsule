@@ -18,6 +18,19 @@ import (
 
 const version = "0.21.0"
 
+// candidate is set by the release build of a release candidate ("rc.1") and
+// is empty in every other build: a candidate of 0.22.0 reports 0.22.0-rc.1,
+// and the release that follows it, built from the same source, 0.22.0.
+var candidate string
+
+// versionString is the version this program reports.
+func versionString() string {
+	if candidate != "" {
+		return version + "-" + candidate
+	}
+	return version
+}
+
 var notNameChar = regexp.MustCompile(`[^a-z0-9-]+`)
 
 // cmdInit creates a capsule directory: a starter manifest and a rootfs,

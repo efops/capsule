@@ -28,6 +28,8 @@ DOCS = [
      "Install capsule on Linux in one line, see what each distribution needs, check the installation, and upgrade or remove it."),
     ("docs/SCALING.md", "docs/scaling", "Scaling", "Scaling with capsule: up and out",
      "How a capsule scales: limits changed while it runs, memory that grows before it runs out, replicas added under load behind one port, and fleets that scale and heal with no control plane."),
+    ("docs/RELEASING.md", "docs/releases", "Releases", "capsule versions, release candidates and how releases are made",
+     "What a capsule version number promises, what a release candidate is and how to try one, how to check a download, and how a release is built, tested and published."),
     ("docs/CLI.md", "docs/cli", "Commands", "capsule commands and options",
      "Every capsule command and option: keygen, init, build, seal, approve, run, inspect, host, mesh, orders, tissue, log and the rest."),
     ("README.md", "docs/design", "Design reference", "How capsule works: the design reference",
@@ -41,7 +43,7 @@ DOCS = [
     ("ACCESSIBILITY.md", "accessibility", "Accessibility", "Accessibility of runcapsule.io",
      "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
 ]
-MENU = ["docs/guide", "docs/install", "docs/scaling", "docs/cli", "docs/design", "docs/cipher", "changelog"]
+MENU = ["docs/guide", "docs/install", "docs/scaling", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
 STATIC = [("", None), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
 

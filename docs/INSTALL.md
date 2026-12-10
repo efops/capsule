@@ -25,6 +25,7 @@ upgrade.
 | To | Run |
 |---|---|
 | Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.21.0 sh` |
+| Try a release candidate ([what that is](RELEASING.md#release-candidates)) | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.22.0-rc.1 sh` |
 | Use the archive even where there is a package | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive sh` |
 | With the archive, leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive CAPSULE_DEPS=no sh` |
 | Remove capsule, keeping settings and data | `curl -fsSL https://runcapsule.io/install.sh \| sudo sh -s -- remove` |

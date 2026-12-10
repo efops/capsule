@@ -189,7 +189,7 @@ func main() {
 	case "receipt":
 		err = cmdReceipt(args)
 	case "version":
-		fmt.Println("capsule", version)
+		fmt.Println("capsule", versionString())
 	case "init":
 		err = cmdInit(args)
 	case "build":

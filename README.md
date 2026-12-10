@@ -63,6 +63,7 @@ walkthrough. Then:
 | [docs/INSTALL.md](docs/INSTALL.md) | Requirements, installing, upgrading, removing |
 | [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |
 | [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |
+| [docs/RELEASING.md](docs/RELEASING.md) | What a version number promises, release candidates, and how a release is made and checked |
 | [docs/CLI.md](docs/CLI.md) | Every command and option |
 | [examples/](examples/README.md) | Python and Java applications to build and run |
 
@@ -1128,6 +1129,22 @@ guide's commands in order, `test/examples.sh` builds and runs the examples,
 servers (it downloads them). `test/mesh.sh`
 covers the mesh. `test/e2e.sh` builds a capsule from an Alpine rootfs and runs
 it as a systemd service.
+
+## Versions and releases
+
+| | Looks like | What it is |
+|---|---|---|
+| Release | `0.22.0` | New features and changes; tested on every supported distribution before it is published |
+| Patch release | `0.22.1` | Fixes only, for the latest release; the system's updates bring it |
+| Release candidate | `0.22.0-rc.1` | The next release, for trying out; a pre-release on GitHub, never in the package repositories |
+
+While the version starts with 0, a release may change how something behaves,
+and says so in the [changelog](CHANGELOG.md) under *Changed*; a patch release
+never does. Only the latest release gets patch releases. Releases that change
+how capsules run are published as a candidate first, for about a week.
+Every file of a release is built in CI and can be checked with
+`gh attestation verify <file> --repo efops/capsule`.
+[docs/RELEASING.md](docs/RELEASING.md) has all of it.
 
 ## License
 

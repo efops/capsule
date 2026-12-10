@@ -33,7 +33,7 @@ permissions:
 jobs:
   build:
     needs: arch
-    if: ${{ !inputs.arch_only }}
+    if: ${{ !inputs.arch_only && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -131,6 +131,8 @@ jobs:
           name: repositories
           path: try/
   arch:
+    # A release candidate gets no packages: the repositories carry releases only.
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

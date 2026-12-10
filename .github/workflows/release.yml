@@ -11,18 +11,30 @@
 #   4. Publishing the draft is the release. The Packages and Nix workflows
 #      start from that, as before.
 #
+# A release candidate (version 0.22.0-rc.1) is built the same way from the
+# same source, with main already at 0.22.0. Its draft is a pre-release: when
+# published it is never "latest", gets no packages and goes into no
+# repository. The release after it is a build of its own, since the program
+# reports its version, and it is that build the test matrix runs on.
+#
+# A patch release (0.21.1) is built from main while main is still at that
+# minor version, and from the branch release/0.21 once main has moved on.
+# From a branch release/X.Y only versions X.Y.* are built.
+#
+# The whole procedure is in docs/RELEASING.md.
+#
 # Anyone can check where a file of a release came from:
 #   gh attestation verify capsule-<version>-linux-amd64.tar.gz --repo efops/capsule
 #
 # On a pull request that touches this workflow or the build script the same
-# is built and kept as an artifact of the run; no release is made and
-# nothing is attested.
+# is built and kept as an artifact of the run, once as the release and once
+# as a candidate of it; no release is made and nothing is attested.
 name: Release
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: The version to release, for example 0.21.0. It must be the one main is at.
+        description: The version, for example 0.22.0, or a candidate of it, 0.22.0-rc.1. The branch it is run from must be at that version.
         required: true
   pull_request:
     paths: ["tools/release/**", ".github/workflows/release.yml"]
@@ -48,19 +60,37 @@ jobs:
         run: |
           VERSION=$WANT
           if [ -z "$VERSION" ]; then VERSION=$(sed -n 's/^const version = "\(.*\)"$/\1/p' scaffold.go); fi
-          case "$VERSION" in *[!0-9.]*|"") echo "::error::$VERSION is not a version"; exit 1 ;; esac
+          printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$' || { echo "::error::$VERSION is not a version (0.22.0) or a candidate (0.22.0-rc.1)"; exit 1; }
+          BASE=${VERSION%%-*}
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then
-            [ "${{ github.ref }}" = refs/heads/main ] || { echo "::error::a release is built from main, not from ${{ github.ref }}"; exit 1; }
+            case "${{ github.ref }}" in
+              refs/heads/main) ;;
+              refs/heads/release/*)
+                minor=${{ github.ref_name }}; minor=${minor#release/}
+                case "$BASE" in "$minor".*) ;; *) echo "::error::the branch release/$minor builds $minor.*, not $VERSION"; exit 1 ;; esac ;;
+              *) echo "::error::a release is built from main or from a branch release/X.Y, not from ${{ github.ref }}"; exit 1 ;;
+            esac
             if gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null | grep -q false; then
               echo "::error::v$VERSION is already released"; exit 1
             fi
+            if [ "$BASE" != "$VERSION" ] && gh release view "v$BASE" --json isDraft --jq .isDraft 2>/dev/null | grep -q false; then
+              echo "::error::v$BASE is already released: there is nothing left to be a candidate for"; exit 1
+            fi
           fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           go version && rustc --version
       - name: Build
         run: |
           rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
           sh tools/release/build.sh "$VERSION" out
+      - name: A candidate of the same source builds too
+        if: github.event_name == 'pull_request'
+        run: |
+          sh tools/release/build.sh "$VERSION-rc.1" candidate
+          tar -xzf "candidate/capsule-$VERSION-rc.1-linux-amd64.tar.gz" -C "$RUNNER_TEMP"
+          [ "$("$RUNNER_TEMP/capsule-$VERSION-rc.1-linux-amd64/capsule" version)" = "capsule $VERSION-rc.1" ]
+          head -c 300 candidate/notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: release
@@ -79,6 +109,11 @@ jobs:
         run: |
           # A draft made by an earlier run of this version is replaced: its files are not the ones just attested.
           gh release delete "v$VERSION" --yes 2>/dev/null || true
-          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "capsule $VERSION" --notes-file out/notes.md \
+          kind=""; [ "$BASE" = "$VERSION" ] || kind=--prerelease
+          gh release create "v$VERSION" --draft $kind --target "$GITHUB_SHA" --title "capsule $VERSION" --notes-file out/notes.md \
             out/capsule-"$VERSION"-linux-amd64.tar.gz out/capsule-"$VERSION"-linux-arm64.tar.gz out/SHA256SUMS
-          echo "A draft of v$VERSION is made from $GITHUB_SHA. Test its files, then publish it." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$kind" ]; then
+            echo "A draft of the candidate v$VERSION is made from $GITHUB_SHA. Try its files, then publish it as a pre-release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "A draft of v$VERSION is made from $GITHUB_SHA. Test its files, then publish it." >> "$GITHUB_STEP_SUMMARY"
+          fi

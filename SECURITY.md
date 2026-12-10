@@ -6,10 +6,11 @@ capsule is a security tool: it decides what may run on a host, and confines it. 
 
 | Version | Supported |
 | ------- | --------- |
-| The latest release | Yes |
-| Anything older | No |
+| The latest release (for example 0.22.x) | Yes: fixes come as patch releases (0.22.1) |
+| Earlier releases | No |
+| Release candidates (0.22.0-rc.1) | No: a fault in one is fixed in the next candidate or in the release |
 
-Fixes go into the latest release. Until 1.0 there are no back-ports to older minor versions.
+A security fix is published as a patch release of the latest release, with no candidate before it. Until 1.0 there are no back-ports to earlier releases. [docs/RELEASING.md](docs/RELEASING.md) says what each kind of version is.
 
 ## Reporting a vulnerability
 

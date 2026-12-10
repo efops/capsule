@@ -225,7 +225,7 @@ func (d *dashboard) overview(since time.Duration) (any, error) {
 		return nil, err
 	}
 	now := time.Now()
-	out := dashboardOverview{Now: now.Unix(), Since: now.Add(-since).Unix(), Every: int(settings.every / time.Second), Version: version, Capsules: []dashboardCapsule{}}
+	out := dashboardOverview{Now: now.Unix(), Since: now.Add(-since).Unix(), Every: int(settings.every / time.Second), Version: versionString(), Capsules: []dashboardCapsule{}}
 	if _, err := os.Stat(filepath.Join(configDir(), "host.key")); err == nil { // never the first to make a host's secret
 		out.Host, _ = hostID()
 	}

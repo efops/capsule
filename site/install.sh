@@ -16,6 +16,8 @@
 #
 #   CAPSULE_METHOD=archive   use the archive even where there is a package
 #   CAPSULE_VERSION=0.17.0   a release other than the latest
+#   CAPSULE_VERSION=0.22.0-rc.1   a release candidate; always from its archive,
+#                            since the repositories carry releases only
 #   CAPSULE_DEPS=no          with the archive: leave the distribution's packages alone
 #   CAPSULE_SITE=https://... a copy of capsule's repositories kept elsewhere (a mirror)
 #
@@ -251,7 +253,7 @@ get_archive() { # get_archive VERSION-or-empty
   command -v tar >/dev/null 2>&1 || die "needs tar"
   command -v sha256sum >/dev/null 2>&1 || die "needs sha256sum"
   fetch "$base/SHA256SUMS" SHA256SUMS || die "could not download the release list from $base"
-  line=$(grep "  capsule-[0-9][0-9.]*-linux-$arch\.tar\.gz\$" SHA256SUMS | head -n 1) || true
+  line=$(grep "  capsule-[0-9][0-9a-z.-]*-linux-$arch\.tar\.gz\$" SHA256SUMS | head -n 1) || true
   [ -n "$line" ] || die "the release has no archive for linux-$arch"
   file=${line##*  }
   dir=${file%.tar.gz}
@@ -297,6 +299,16 @@ main() {
   version=${CAPSULE_VERSION:-}; version=${version#v}
   method=${CAPSULE_METHOD:-package}
   case "$method" in package|archive) ;; *) die "CAPSULE_METHOD is package or archive, not $method" ;; esac
+  case "$version" in
+    "") ;;
+    *[!0-9a-z.-]*|[!0-9]*) die "CAPSULE_VERSION=$version is not a version (0.21.0) or a release candidate (0.22.0-rc.1)" ;;
+    *-*)
+      # A candidate is in no repository.
+      if [ "$action" = install ]; then
+        say "$version is a release candidate: it is installed from its archive, and updates do not replace it; run the installer again without CAPSULE_VERSION to move to the release"
+        method=archive
+      fi ;;
+  esac
   pm=$(manager)
 
   tmp=$(mktemp -d)
@@ -319,7 +331,7 @@ main() {
       say "removed capsule's package and its repository"
     fi
     if [ -e /usr/local/bin/capsule ]; then
-      if [ -z "$version" ]; then version=$(/usr/local/bin/capsule version 2>/dev/null | sed -n 's/^capsule \([0-9][0-9.]*\).*/\1/p' | head -n 1); fi
+      if [ -z "$version" ]; then version=$(/usr/local/bin/capsule version 2>/dev/null | sed -n 's/^capsule \([0-9][0-9a-z.-]*\).*/\1/p' | head -n 1); fi
       get_archive "$version"
       sh "$dir/dist/uninstall.sh"
     fi
