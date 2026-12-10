@@ -9,6 +9,7 @@ A runtime that runs nothing unless it is sealed, trusted and allowed.
 
 <p align="center"><img src="site/art/gate.svg" width="880" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check."></p>
 
+<a href="https://www.producthunt.com/products/capsule-21?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-capsule-22"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1354740&amp;theme=light" alt="capsule on Product Hunt: a Linux runtime where the security check is the only way in" width="185" height="40"></a>&nbsp;
 <a href="https://www.buymeacoffee.com/efkanisazade"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="40"></a>
 
 ```sh
