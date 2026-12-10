@@ -1140,8 +1140,15 @@ it as a systemd service.
 
 While the version starts with 0, a release may change how something behaves,
 and says so in the [changelog](CHANGELOG.md) under *Changed*; a patch release
-never does. Only the latest release gets patch releases. Releases that change
+never does. Only the latest release gets patch releases. Releases come about
+every two weeks, fixes as soon as they are ready, and releases that change
 how capsules run are published as a candidate first, for about a week.
+
+**What you sealed keeps opening.** A capsule sealed by a release opens with
+every later 0.x release, unless a release's changelog says otherwise under
+*Breaking*. Capsules sealed by released versions are kept in the repository
+and opened by the tests of every change.
+
 Every file of a release is built in CI and can be checked with
 `gh attestation verify <file> --repo efops/capsule`.
 [docs/RELEASING.md](docs/RELEASING.md) has all of it.
