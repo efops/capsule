@@ -18,6 +18,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   flake:
+    # A release candidate is the source main already built.
+    if: ${{ !github.event.release.prerelease }}
     strategy:
       fail-fast: false
       matrix:

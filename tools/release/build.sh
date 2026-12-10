@@ -11,20 +11,28 @@
 #
 # The version must be the one the program reports and the changelog
 # describes, so that a release cannot be cut from a tree that is not ready.
+#
+# A release candidate is asked for as <version>-rc.<n>, for example
+# 0.22.0-rc.1. It is built from the source of the release it is a candidate
+# for (the tree is at 0.22.0, the changelog has that section), and only the
+# program's report of its version is different: capsule 0.22.0-rc.1.
 set -eu
 [ $# = 2 ] || { echo "usage: sh tools/release/build.sh <version> <output folder>"; exit 1; }
 VERSION=$1; OUT=$2
 cd "$(dirname "$(realpath "$0")")/../.."
-grep -q "^const version = \"$VERSION\"\$" scaffold.go || { echo "scaffold.go is not at $VERSION"; exit 1; }
-grep -q "^version = \"$VERSION\"\$" cipher/Cargo.toml || { echo "cipher/Cargo.toml is not at $VERSION"; exit 1; }
-grep -q "^## $VERSION\$" CHANGELOG.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$' || { echo "$VERSION is not a version (0.22.0) or a candidate (0.22.0-rc.1)"; exit 1; }
+BASE=${VERSION%%-*}
+CANDIDATE=""; [ "$BASE" = "$VERSION" ] || CANDIDATE=${VERSION#*-}
+grep -q "^const version = \"$BASE\"\$" scaffold.go || { echo "scaffold.go is not at $BASE"; exit 1; }
+grep -q "^version = \"$BASE\"\$" cipher/Cargo.toml || { echo "cipher/Cargo.toml is not at $BASE"; exit 1; }
+grep -q "^## $BASE\$" CHANGELOG.md || { echo "CHANGELOG.md has no section for $BASE"; exit 1; }
 mkdir -p "$OUT"
 OUT=$(realpath "$OUT")
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 # -trimpath: the binary does not carry the paths of the machine that built it.
 for arch in amd64 arm64; do
-  GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -trimpath -o "$work/capsule-$arch" .
+  GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -trimpath ${CANDIDATE:+-ldflags "-X main.candidate=$CANDIDATE"} -o "$work/capsule-$arch" .
 done
 RUSTFLAGS="-C linker=rust-lld" cargo build --quiet --release --locked --manifest-path cipher/Cargo.toml \
   --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
@@ -61,6 +69,16 @@ for arch in amd64 arm64; do
   tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="$when" -C "$work" -cf - "$name" | gzip -n -9 > "$OUT/$name.tar.gz"
 done
 (cd "$OUT" && sha256sum capsule-"$VERSION"-linux-amd64.tar.gz capsule-"$VERSION"-linux-arm64.tar.gz > SHA256SUMS && cat SHA256SUMS)
-awk -v v="$VERSION" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$OUT/notes.md"
-[ -s "$OUT/notes.md" ] || { echo "the changelog's section for $VERSION is empty"; exit 1; }
+awk -v v="$BASE" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$work/section.md"
+[ -s "$work/section.md" ] || { echo "the changelog's section for $BASE is empty"; exit 1; }
+if [ -n "$CANDIDATE" ]; then
+  {
+    printf '**This is a release candidate of %s, for trying out before the release.** ' "$BASE"
+    printf 'It is not in the package repositories and the one-line installer does not pick it unless asked: `curl -fsSL https://runcapsule.io/install.sh | sudo CAPSULE_VERSION=%s sh` installs it from its archive. ' "$VERSION"
+    printf 'It has not been through the full test matrix; the release is. What follows is the changelog of %s as it stands, and may change before the release. Problems: https://github.com/efops/capsule/issues\n' "$BASE"
+    cat "$work/section.md"
+  } > "$OUT/notes.md"
+else
+  cp "$work/section.md" "$OUT/notes.md"
+fi
 echo "built capsule $VERSION in $OUT"
