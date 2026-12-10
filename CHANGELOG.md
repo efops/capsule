@@ -8,12 +8,12 @@ How capsule is explained and released; capsules run as they do in 0.21.0. The pa
 
 By the rule this release introduces it would need no candidate, since nothing in how capsules run changes. It has one all the same, so that the first candidate is cut on a release where nothing depends on it.
 
-
 ### Added
 
 - **Scaling, written down and shown** (#101). [docs/SCALING.md](docs/SCALING.md) says how a capsule grows up (limits changed while it runs, memory raised before it runs out) and out (replicas by load behind one port, across hosts, a fleet with no control plane), what each way needs, what it costs, why the ceiling is part of the seal, and its limits. `sh demo/scale.sh` shows both on one machine without root, and [the recording of it](https://runcapsule.io/demo/#scale) is on the demo page. Nothing in the program changed: all of it was there and tested.
 - **Why choose capsule, said plainly** (#101): the page and the README now open with the case in three parts (secure by construction, simple to run, scales both ways), for a large company and for a startup, with what capsule is not beside it.
 - **Release candidates, and a written version policy** (#102). The Release workflow builds `0.22.0-rc.1` like a release, from the source the release will be built from, attests it and makes it a pre-release on GitHub: never the latest, with no packages and in no repository. The program reports `capsule 0.22.0-rc.1`. `CAPSULE_VERSION=0.22.0-rc.1` with the one-line installer installs it from its archive. [docs/RELEASING.md](docs/RELEASING.md) says what a release, a patch release and a candidate each promise, when a release gets a candidate, how a download is checked, and how releases and patch releases (from a `release/0.N` branch once main has moved on) are made. The README and the security policy carry the short form.
+- **A promise about what is already sealed, held by a test** (#110). A capsule sealed by a release opens with every later 0.x release, unless a release's changelog says otherwise under a heading **Breaking**. `testdata/compat/0.21.0` holds capsules sealed by the released 0.21.0 package (signed; encrypted for a host; encrypted with capsule's own cipher over it), and the unit tests verify and open each of them on every pull request. [docs/RELEASING.md](docs/RELEASING.md) also says when releases come (about every two weeks, fixes when ready) and how a release is frozen around a public launch.
 
 ### Fixed
 
@@ -24,7 +24,7 @@ By the rule this release introduces it would need no candidate, since nothing in
 
 - **A candidate does not install over a package.** It comes from its archive, and the installer stops where capsule is installed as a package: take the package off first (`... | sudo sh -s -- remove`, which keeps settings and data). Running the installer again without `CAPSULE_VERSION` goes back to the package.
 - **A candidate has not been through the test matrix.** The unit tests and a trial on a host are what it has had. The matrix runs on the release, which is a build of its own.
-- **The version policy is a statement of intent for 0.x**, kept by the maintainer and not enforced by a tool: nothing checks that a patch release contains only fixes.
+- **The version policy is a statement of intent for 0.x**, kept by the maintainer: nothing checks that a patch release contains only fixes. The one part a tool holds is that sealed capsules keep opening, and that only from 0.21.0 on: there are no fixtures from earlier releases, and none yet for time locks, approvals or key levels 7 and 9.
 - **Search engines forget slowly.** The addresses a search engine already reported as not found or not indexable leave its report when it next visits them, which can take weeks.
 - The known issues of 0.18.0 to 0.21.0 stand.
 

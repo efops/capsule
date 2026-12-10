@@ -18,14 +18,16 @@ capsule; the second for whoever releases it.
 
 capsule's version has three numbers. While the first is 0:
 
-- **The middle number changes with a release** (0.21.0, 0.22.0). A release
-  may add features and may change how something behaves. Every change of
-  behaviour is in the changelog under **Changed**, and whatever needs
-  something done on a host is said at the top of that release's section.
+- **The middle number changes with a release** (0.21.0, 0.22.0), and only
+  for a reason: a new feature, a new format, or a change in how something
+  behaves. Every change of behaviour is in the changelog under **Changed**,
+  and whatever needs something done on a host is said at the top of that
+  release's section.
 - **The last number changes with a patch release** (0.22.1). A patch release
   fixes faults and does nothing else: no new features, no new formats, no
   change to a manifest that worked. It is safe to take without reading more
-  than its few lines of changelog.
+  than its few lines of changelog. A fix does not wait for the next release
+  and is not given a middle number of its own.
 - **Only the latest release gets patch releases.** When 0.23.0 is out, a
   fault in 0.22 is fixed in 0.23. Security fixes follow the same rule; see
   the [security policy](../SECURITY.md).
@@ -35,6 +37,60 @@ known issues and limits.
 
 From 1.0 on, the first number will change when something that worked stops
 working, and the middle number will only add. That promise is not made yet.
+
+## What stays compatible
+
+**A capsule sealed by a release of capsule opens with every later 0.x
+release, unless that release's changelog says otherwise under the heading
+Breaking.** The same holds for a host's keys and the secrets it shares: a
+host that updates keeps opening what was sealed for it.
+
+- It has held since 0.12.0: capsules sealed under the first version of
+  capsule's own cipher still open, and hosts made before the key levels
+  changed keep the keys they have.
+- It is held by a test, not by memory. Capsules sealed by released packages
+  are kept in the repository (`testdata/compat`), and the unit tests of
+  every pull request verify and open each of them. Each release adds its
+  own. They start with 0.21.0.
+- The other direction is not promised: an older release may refuse what a
+  newer one sealed, and says why. Update the hosts before the sealers.
+- **Breaking** is a heading of its own in a release's changelog section,
+  above everything else. A release that has none breaks nothing that the
+  promise covers. A patch release never has one.
+
+What the promise does not cover: the wording of what commands print for
+people (a script should use a `-json` form where a command has one), and
+the unit files and paths inside the packages.
+
+## When releases come
+
+- **A release about every two weeks**, when there is something to release.
+  main moves as fast as the work does in between; what is on main is not a
+  release until it is tested and published as one.
+- **A patch release whenever a fix is ready.** It does not wait for the
+  rhythm.
+- **Candidates and main are the edge.** Whoever wants what is coming takes
+  the candidate (`CAPSULE_VERSION=0.22.0-rc.1`) or builds main. The package
+  repositories and the plain one-line installer only ever give a release.
+- **Each release has a changelog section** that says what was added, what
+  changed, what was fixed, what it was tested on and what is known not to
+  work.
+
+## Freezes
+
+Around a public launch (an announcement, a talk, anything that sends many
+new people to the quick start at once) the release is frozen:
+
+- one release is chosen for it at least a week ahead, and is the one whose
+  quick start, guide and demos have been run from a clean host on every
+  supported distribution;
+- from then until a week after the launch, only patch releases are made,
+  and only for faults that a new user would meet. Features wait on main;
+- the package repositories keep the chosen release and its patches, so the
+  line a newcomer copies gives the same thing all week.
+
+A freeze is written into the milestone of the release it protects, with its
+dates.
 
 ## Release candidates
 
