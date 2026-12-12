@@ -468,7 +468,7 @@ capsule version
 ### host
 
 ```
-capsule host [-export | -secret]
+capsule host [-export | -secret | -gpus [-json]]
 ```
 
 Prints this host's two ids: `id` (used in `policy.hosts` and for permits) and
@@ -487,6 +487,8 @@ not follow.
 | `-export` | Print the host file instead: the public keys someone needs to seal a capsule for this host or grant it a volume. Contains nothing secret |
 | `-secret` | On a host of level 7 or 9: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
 | `-for <name>` | With `-secret`: a secret that is that sealer's own. It can be withdrawn alone |
+| `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPU.md](GPU.md) |
+| `-json` | With `-gpus`: the same as JSON, with every device file and library named |
 
 A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
 (for instance `CAPSULE_LEVEL=7 capsule host` on a new machine). It signs with

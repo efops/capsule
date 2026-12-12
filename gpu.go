@@ -1,0 +1,387 @@
+package main
+
+import (
+	"bufio"
+	"debug/elf"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Gpus is what a capsule asks for of the host's graphics processors. It is
+// part of the manifest and so of the seal: a release cannot take a GPU it
+// was not signed for, and a host without one refuses it with the reason.
+//
+// Exactly one of count, all and ids is set.
+type Gpus struct {
+	Count int      `json:"count,omitempty"` // this many, taken in the host's order
+	All   bool     `json:"all,omitempty"`   // every one the host has
+	IDs   []string `json:"ids,omitempty"`   // these: an index ("0") or a GPU's own id ("GPU-5e3c...")
+	Kind  string   `json:"kind,omitempty"`  // whose driver: "nvidia", which is also what is meant when it is left out
+}
+
+var gpuIDRE = regexp.MustCompile(`^([0-9]{1,3}|GPU-[0-9a-fA-F-]{8,64})$`)
+
+func (g *Gpus) validate() error {
+	set := 0
+	if g.Count != 0 {
+		set++
+	}
+	if g.All {
+		set++
+	}
+	if len(g.IDs) > 0 {
+		set++
+	}
+	switch {
+	case g.Kind != "" && g.Kind != "nvidia":
+		return fmt.Errorf(`gpus: kind %q is not one capsule knows; it knows "nvidia"`, g.Kind)
+	case set != 1:
+		return errors.New("gpus: say how many (count), every one (all) or which (ids), and only one of the three")
+	case g.Count < 0 || g.Count > 64:
+		return errors.New("gpus: count is out of range")
+	case len(g.IDs) > 64:
+		return errors.New("gpus: too many ids")
+	}
+	seen := map[string]bool{}
+	for _, id := range g.IDs {
+		if !gpuIDRE.MatchString(id) {
+			return fmt.Errorf(`gpus: %q is not an index such as "0" or an id such as "GPU-5e3c..."`, id)
+		}
+		if seen[strings.ToLower(id)] {
+			return fmt.Errorf("gpus: %s is named twice", id)
+		}
+		seen[strings.ToLower(id)] = true
+	}
+	return nil
+}
+
+func (g *Gpus) String() string {
+	switch {
+	case g.All:
+		return "every one the host has"
+	case len(g.IDs) > 0:
+		return strings.Join(g.IDs, ", ")
+	case g.Count == 1:
+		return "1"
+	}
+	return strconv.Itoa(g.Count)
+}
+
+// gpuDevice is one graphics processor of the host.
+type gpuDevice struct {
+	Index int    // its place in the host's order, which is the order of its place on the bus
+	Minor int    // /dev/nvidia<Minor>
+	UUID  string // GPU-..., the same on every start
+	Model string
+	Bus   string
+}
+
+// gpuHost is what the host has: the driver that is loaded, its processors,
+// and the files of the driver that a program needs beside it.
+type gpuHost struct {
+	Root    string // "" on a real host; see gpuRoot
+	Version string // of the driver, such as 550.54.14
+	Devices []gpuDevice
+}
+
+// gpuGrant is what one capsule is given, worked out before it starts and
+// carried out by its first process. Paths are the host's.
+type gpuGrant struct {
+	Version string
+	Given   []gpuDevice
+	Devices []string          // device files, as the host names them
+	Root    string            // what the host's names are relative to (the test's stand-in), or ""
+	Libs    []string          // the driver's libraries
+	Links   map[string]string // name a program asks for -> file name in Libs, such as libcuda.so.1 -> libcuda.so.550.54.14
+	Bins    []string          // the driver's own tools
+}
+
+// Where a capsule finds what it was given.
+const (
+	gpuLibDir = "/usr/lib/capsule-gpu"
+	gpuBinDir = "/usr/lib/capsule-gpu/bin"
+)
+
+// gpuRoot is the folder that stands in for the host's / when capsule looks
+// for the driver. It is "" except in capsule's own tests, which have no GPU
+// and build a driver's files in a folder: CAPSULE_GPU_ROOT names it. Whoever
+// can set it can only point capsule at files they could have read anyway.
+func gpuRoot() string {
+	return strings.TrimRight(os.Getenv("CAPSULE_GPU_ROOT"), "/")
+}
+
+var errNoGPU = errors.New("this host has no NVIDIA driver loaded")
+
+// findGPUs reads what the loaded NVIDIA driver says about itself.
+func findGPUs(root string) (*gpuHost, error) {
+	h := &gpuHost{Root: root}
+	if v, err := os.ReadFile(root + "/sys/module/nvidia/version"); err == nil {
+		h.Version = strings.TrimSpace(string(v))
+	} else if v, err := os.ReadFile(root + "/proc/driver/nvidia/version"); err == nil {
+		// NVRM version: NVIDIA UNIX x86_64 Kernel Module  550.54.14  Thu Feb 22 ...
+		// NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build ...
+		if m := regexp.MustCompile(`Kernel Module.*?\s([0-9]+(?:\.[0-9]+)+)\s`).FindStringSubmatch(string(v)); m != nil {
+			h.Version = m[1]
+		}
+	}
+	if !regexp.MustCompile(`^[0-9]+(\.[0-9]+)+$`).MatchString(h.Version) {
+		return nil, errNoGPU
+	}
+	files, _ := filepath.Glob(root + "/proc/driver/nvidia/gpus/*/information")
+	for _, file := range files {
+		f, err := os.Open(file)
+		if err != nil {
+			continue
+		}
+		d := gpuDevice{Minor: -1, Bus: filepath.Base(filepath.Dir(file))}
+		sc := bufio.NewScanner(f)
+		for sc.Scan() {
+			key, value, ok := strings.Cut(sc.Text(), ":")
+			value = strings.TrimSpace(value)
+			if !ok {
+				continue
+			}
+			switch strings.TrimSpace(key) {
+			case "Model":
+				d.Model = value
+			case "GPU UUID":
+				d.UUID = value
+			case "Device Minor":
+				if n, err := strconv.Atoi(value); err == nil && n >= 0 {
+					d.Minor = n
+				}
+			case "Bus Location":
+				d.Bus = value
+			}
+		}
+		f.Close()
+		if d.Minor >= 0 {
+			h.Devices = append(h.Devices, d)
+		}
+	}
+	// The order every tool of the driver uses: by place on the bus.
+	sort.Slice(h.Devices, func(i, j int) bool { return h.Devices[i].Bus < h.Devices[j].Bus })
+	for i := range h.Devices {
+		h.Devices[i].Index = i
+	}
+	return h, nil
+}
+
+// choose picks the processors a manifest asks for, or says why it cannot.
+func (h *gpuHost) choose(g *Gpus) ([]gpuDevice, error) {
+	have := len(h.Devices)
+	switch {
+	case have == 0:
+		return nil, errors.New("gpus: the NVIDIA driver is loaded but reports no GPU")
+	case g.All:
+		return slices.Clone(h.Devices), nil
+	case g.Count > 0:
+		if g.Count > have {
+			return nil, fmt.Errorf("gpus: the capsule asks for %d and this host has %d", g.Count, have)
+		}
+		return slices.Clone(h.Devices[:g.Count]), nil
+	}
+	var out []gpuDevice
+	for _, id := range g.IDs {
+		found := false
+		for _, d := range h.Devices {
+			if id == strconv.Itoa(d.Index) || strings.EqualFold(id, d.UUID) {
+				if slices.ContainsFunc(out, func(o gpuDevice) bool { return o.Minor == d.Minor }) {
+					return nil, fmt.Errorf("gpus: %s names a GPU that is already named", id)
+				}
+				out, found = append(out, d), true
+				break
+			}
+		}
+		if !found {
+			return nil, fmt.Errorf("gpus: this host has no GPU %s (it has %d)", id, have)
+		}
+	}
+	return out, nil
+}
+
+// The folders a distribution keeps a driver's libraries in. What
+// /etc/ld.so.conf.d names is added to them.
+var gpuLibDirs = []string{
+	"/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu", "/usr/lib64", "/usr/lib",
+	"/lib/x86_64-linux-gnu", "/lib/aarch64-linux-gnu", "/lib64",
+	"/usr/lib/x86_64-linux-gnu/nvidia/current", "/usr/lib/aarch64-linux-gnu/nvidia/current",
+	"/usr/lib64/nvidia", "/usr/lib/nvidia", "/usr/lib64-nvidia", "/usr/local/nvidia/lib64", "/opt/nvidia/lib64",
+}
+
+var gpuTools = []string{"nvidia-smi", "nvidia-debugdump", "nvidia-cuda-mps-control", "nvidia-cuda-mps-server"}
+
+// grant works out everything a capsule needs to use the chosen processors:
+// their device files, the driver's control devices, and the driver's
+// libraries, which have to be the host's own because they must be of the
+// version of the driver in the kernel.
+func (h *gpuHost) grant(g *Gpus) (*gpuGrant, error) {
+	given, err := h.choose(g)
+	if err != nil {
+		return nil, err
+	}
+	out := &gpuGrant{Version: h.Version, Given: given, Root: h.Root, Links: map[string]string{}}
+	isDevice := func(path string) bool {
+		st, err := os.Stat(h.Root + path)
+		return err == nil && st.Mode()&os.ModeDevice != 0
+	}
+	if !isDevice("/dev/nvidiactl") {
+		return nil, errors.New("gpus: /dev/nvidiactl is not there; the driver makes it when it is first used (run nvidia-smi once on the host, or nvidia-modprobe -c 0)")
+	}
+	if !isDevice("/dev/nvidia-uvm") {
+		return nil, errors.New("gpus: /dev/nvidia-uvm is not there, and without it no program can compute on a GPU (run nvidia-modprobe -u -c 0 on the host, as its start-up should)")
+	}
+	out.Devices = []string{"/dev/nvidiactl", "/dev/nvidia-uvm"}
+	if isDevice("/dev/nvidia-uvm-tools") {
+		out.Devices = append(out.Devices, "/dev/nvidia-uvm-tools")
+	}
+	for _, d := range given {
+		path := "/dev/nvidia" + strconv.Itoa(d.Minor)
+		if !isDevice(path) {
+			return nil, fmt.Errorf("gpus: %s is not a device on this host", path)
+		}
+		out.Devices = append(out.Devices, path)
+	}
+
+	dirs := slices.Clone(gpuLibDirs)
+	// Where this host's own programs are told to look, which is how some
+	// hosts say where they keep the driver.
+	for _, dir := range filepath.SplitList(os.Getenv("LD_LIBRARY_PATH")) {
+		if strings.HasPrefix(dir, "/") && filepath.Clean(dir) == dir && !slices.Contains(dirs, dir) {
+			dirs = append(dirs, dir)
+		}
+	}
+	confs, _ := filepath.Glob(h.Root + "/etc/ld.so.conf.d/*.conf")
+	for _, conf := range confs {
+		data, err := os.ReadFile(conf)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			if line = strings.TrimSpace(line); strings.HasPrefix(line, "/") && filepath.Clean(line) == line && !slices.Contains(dirs, line) {
+				dirs = append(dirs, line)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for _, dir := range dirs {
+		matches, _ := filepath.Glob(h.Root + dir + "/lib*.so." + h.Version)
+		sort.Strings(matches)
+		for _, file := range matches {
+			name := filepath.Base(file)
+			if seen[name] {
+				continue
+			}
+			soname, ok := hostLibrary(file)
+			if !ok {
+				continue // of another kind of machine (the 32-bit ones live beside these), or not a library
+			}
+			seen[name] = true
+			out.Libs = append(out.Libs, strings.TrimPrefix(file, h.Root))
+			if soname != "" && soname != name && filepath.Base(soname) == soname {
+				out.Links[soname] = name
+			}
+		}
+	}
+	if len(out.Libs) == 0 {
+		return nil, fmt.Errorf("gpus: the driver in the kernel is %s, and no library of that version was found on this host (is the driver's user-space part installed?)", h.Version)
+	}
+	for _, tool := range gpuTools {
+		for _, dir := range []string{"/usr/bin", "/usr/local/bin", "/usr/sbin", "/bin", "/opt/bin"} {
+			if st, err := os.Stat(h.Root + dir + "/" + tool); err == nil && st.Mode().IsRegular() {
+				out.Bins = append(out.Bins, dir+"/"+tool)
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+// hostLibrary reports whether a file is a shared library for this kind of
+// machine, and the name programs ask the loader for it by.
+func hostLibrary(path string) (soname string, ok bool) {
+	f, err := elf.Open(path)
+	if err != nil {
+		return "", false
+	}
+	defer f.Close()
+	want := map[string]elf.Machine{"amd64": elf.EM_X86_64, "arm64": elf.EM_AARCH64}[runtime.GOARCH]
+	if f.Type != elf.ET_DYN || (want != 0 && f.Machine != want) {
+		return "", false
+	}
+	if names, err := f.DynString(elf.DT_SONAME); err == nil && len(names) > 0 {
+		soname = names[0]
+	}
+	return soname, true
+}
+
+// gpuEnv adds to a capsule's environment where the driver's libraries and
+// tools were put. What the manifest set itself stays first.
+func gpuEnv(env map[string]string) {
+	if v := env["LD_LIBRARY_PATH"]; v != "" {
+		env["LD_LIBRARY_PATH"] = v + ":" + gpuLibDir
+	} else {
+		env["LD_LIBRARY_PATH"] = gpuLibDir
+	}
+	env["PATH"] = env["PATH"] + ":" + gpuBinDir
+}
+
+// describe is one line a person can read: what was given.
+func (g *gpuGrant) describe() string {
+	var parts []string
+	for _, d := range g.Given {
+		name := d.Model
+		if name == "" {
+			name = "GPU"
+		}
+		parts = append(parts, fmt.Sprintf("%d: %s (%s)", d.Index, name, d.UUID))
+	}
+	return fmt.Sprintf("driver %s, %s", g.Version, strings.Join(parts, "; "))
+}
+
+// printGPUs is `capsule host -gpus`: what this host has, and what a capsule
+// that asked for every GPU would be given. Nothing is started.
+func printGPUs(asJSON bool) error {
+	host, err := findGPUs(gpuRoot())
+	if err != nil {
+		return err
+	}
+	grant, err := host.grant(&Gpus{All: true})
+	if err != nil {
+		return err
+	}
+	if asJSON {
+		out, _ := json.MarshalIndent(grant, "", "  ")
+		fmt.Println(string(out))
+		return nil
+	}
+	fmt.Printf("driver     %s\n", host.Version)
+	for _, d := range host.Devices {
+		fmt.Printf("gpu %-6d %s  %s  /dev/nvidia%d  bus %s\n", d.Index, d.Model, d.UUID, d.Minor, d.Bus)
+	}
+	fmt.Printf("devices    %s\n", strings.Join(grant.Devices, " "))
+	fmt.Printf("libraries  %d of the driver, from %s\n", len(grant.Libs), strings.Join(libraryDirs(grant.Libs), " "))
+	if len(grant.Bins) > 0 {
+		fmt.Printf("tools      %s\n", strings.Join(grant.Bins, " "))
+	}
+	return nil
+}
+
+func libraryDirs(files []string) []string {
+	var dirs []string
+	for _, f := range files {
+		if d := filepath.Dir(f); !slices.Contains(dirs, d) {
+			dirs = append(dirs, d)
+		}
+	}
+	return dirs
+}

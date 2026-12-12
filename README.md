@@ -64,6 +64,7 @@ walkthrough. Then:
 | [docs/INSTALL.md](docs/INSTALL.md) | Requirements, installing, upgrading, removing |
 | [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |
 | [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |
+| [docs/GPU.md](docs/GPU.md) | Giving a capsule the host's GPUs: how to ask, what it is given, what is not there yet |
 | [docs/RELEASING.md](docs/RELEASING.md) | What a version number promises, release candidates, and how a release is made and checked |
 | [docs/CLI.md](docs/CLI.md) | Every command and option |
 | [examples/](examples/README.md) | Python and Java applications to build and run |
@@ -430,6 +431,7 @@ fields are rejected.
 | `unlock` | Environment variables that apply once their time has come. |
 | `volumes` | Directories that persist between runs. Everything else is read-only or discarded. |
 | `scale` | Run as replicas that grow and shrink with load, and grow memory when needed. |
+| `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`. See [docs/GPU.md](docs/GPU.md). |
 | `syscalls` | An allow list that narrows the default profile. |
 
 ## What the sandbox does
