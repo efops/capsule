@@ -24,7 +24,7 @@ upgrade.
 
 | To | Run |
 |---|---|
-| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.21.0 sh` |
+| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.22.0 sh` |
 | Try a release candidate ([what that is](RELEASING.md#release-candidates)) | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.22.0-rc.1 sh` |
 | Use the archive even where there is a package | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive sh` |
 | With the archive, leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive CAPSULE_DEPS=no sh` |
@@ -86,8 +86,8 @@ its place on a host where capsule is installed: see Known issues in the
 [changelog](../CHANGELOG.md).
 
 Each release also has the `.deb`, `.rpm`, `.apk` and `.pkg.tar.zst` files attached, for a
-host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.21.0-1_amd64.deb`,
-`sudo dnf install ./capsule-0.21.0-1.x86_64.rpm`.
+host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.22.0-1_amd64.deb`,
+`sudo dnf install ./capsule-0.22.0-1.x86_64.rpm`.
 
 ### Arch Linux
 
@@ -225,7 +225,7 @@ signed statement of which workflow built it, from which commit. With the
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify capsule-0.21.0-linux-amd64.tar.gz --repo efops/capsule
+gh attestation verify capsule-0.22.0-linux-amd64.tar.gz --repo efops/capsule
 ```
 
 It says the file is the one that workflow made from that commit. It does
