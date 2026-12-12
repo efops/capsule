@@ -360,9 +360,17 @@ main() {
       fi
       # apk keeps the service script an archive install left in /etc and puts the package's
       # beside it. The one it kept starts the copy in /usr/local, so the package's takes its place.
-      if [ -f /etc/init.d/capsule.apk-new ] && grep -q /usr/local/bin/capsule /etc/init.d/capsule 2>/dev/null; then
-        mv -f /etc/init.d/capsule.apk-new /etc/init.d/capsule
-      fi
+      # The helper and the orders listener are started again from the new script, where they
+      # were running or are set to start with the host: the program the old one names is gone.
+      for script in capsule capsule-helper capsule-orders; do
+        if [ -f "/etc/init.d/$script.apk-new" ] && grep -q /usr/local/bin/capsule "/etc/init.d/$script" 2>/dev/null; then
+          mv -f "/etc/init.d/$script.apk-new" "/etc/init.d/$script"
+          [ "$script" = capsule ] && continue
+          if rc-service "$script" status >/dev/null 2>&1 || rc-update show default 2>/dev/null | grep -q "^ *$script "; then
+            rc-service "$script" restart >/dev/null 2>&1 || say "warning: the service $script did not start again; see /var/log/$script.log"
+          fi
+        fi
+      done
       hash -r 2>/dev/null || true
       say "installed $(/usr/bin/capsule version)"
       next_steps
