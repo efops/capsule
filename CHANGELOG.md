@@ -18,6 +18,14 @@ By the rule this release introduces it would need no candidate, since nothing in
 - **The one-line installer upgrades capsule on Alpine** (#104). Run on a host that already had the package, it left the old version in place and reported that one as installed, since `apk add` does not upgrade a package that is present. It now asks for the upgrade. `apk upgrade` always did the right thing.
 - **The package repositories' addresses answer a browser, and crawlers leave their data alone** (#107). `runcapsule.io/apt/`, `/rpm/`, `/apk/` and `/arch/` each have a short page saying what the address is and the lines that use it; before, they answered "not found". `robots.txt` keeps crawlers from the keys, indexes and packages, which a search engine reported as pages it could not index.
 
+### Tested on
+
+The files tested are the files of this release: the archives the Release workflow built and attested, taken from the draft.
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 31 runs of a suite on each, none failed. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04, which makes 54 runs on each of those two, none failed. On Alpine 3.23 (OpenRC): 31, none failed. On Arch Linux (btrfs), installed in `/usr/bin`: 29, none failed. No run had to be repeated.
+
+The three files of the release were checked with `gh attestation verify`.
+
 ### Known issues and limits
 
 - **A candidate does not install over a package.** It comes from its archive, and the installer stops where capsule is installed as a package: take the package off first (`... | sudo sh -s -- remove`, which keeps settings and data). Running the installer again without `CAPSULE_VERSION` goes back to the package.
