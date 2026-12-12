@@ -94,6 +94,12 @@ const cueSchema = `
 		cpus?:   number & >0
 		pids?:   int & >0
 	}
+	gpus?: {
+		count?: int & >0
+		all?:   bool
+		ids?: [...string]
+		kind?: "nvidia"
+	}
 	latency?: {
 		cores?:       int & >0
 		memory_lock?: bool

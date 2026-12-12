@@ -36,6 +36,8 @@ type initSpec struct {
 	// Hugepages is a mount of the host's huge pages the helper made for a
 	// capsule run without root, which cannot make its own.
 	Hugepages string `json:",omitempty"`
+	// GPU is what the capsule was given of the host's graphics processors.
+	GPU *gpuGrant `json:",omitempty"`
 }
 
 // volumeMount is a host directory to mount at a path inside the capsule.
@@ -328,6 +330,18 @@ func cmdRun(args []string) error {
 		return err
 	}
 	defer cgDir.Close()
+
+	if m.Gpus != nil {
+		// Found before anything is started: a host that cannot give what was
+		// sealed refuses, and the refusal is in the log with its reason.
+		host, err := findGPUs(gpuRoot())
+		if err != nil {
+			return refuse(fmt.Errorf("gpus: %w", err))
+		}
+		if spec.GPU, err = host.grant(m.Gpus); err != nil {
+			return refuse(err)
+		}
+	}
 
 	if m.Latency != nil && m.Latency.Hugepages && rootless {
 		pages, letGo, err := helperHugepages(id)

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **GPUs in the manifest** (#114). `"gpus": {"count": 1}`, `{"all": true}` or `{"ids": ["0", "GPU-..."]}` gives a capsule the host's NVIDIA graphics processors to compute on. It is given the device files of the GPUs it asked for and no others, and the host driver's own libraries, read-only, in `/usr/lib/capsule-gpu`, so one sealed capsule runs on hosts with different driver versions. The request is sealed: a release cannot take a GPU it was not signed for, and a host that cannot give what was sealed refuses and logs why. With root and without, with nothing of the maker's to install beside the driver. `capsule host -gpus` shows what a host has; `capsule inspect` says whether this host could run a release that asks. [docs/GPU.md](docs/GPU.md).
+
+### Known issues and limits
+
+- **A sealed capsule computing on a real GPU from start to finish has not been run.** What capsule does was tested with a stand-in for the driver (`test/gpu.sh`), and what it hands over was shown to be enough on a real Tesla T4, on a host that does not allow capsules to be started. The two were not yet shown together.
+- **A given GPU is shared, not reserved**, and its memory and time are not limited per capsule.
+- **GPU use is not in `capsule metrics` or on the dashboard**, `scale` does not follow it, and a fleet does not place a release by which hosts have a GPU.
+- **NVIDIA only, and not for root filesystems built on musl** (Alpine): the driver's libraries need the GNU C library.
+
 ## 0.22.0
 
 *In candidate: 0.22.0 is not released yet. 0.22.0-rc.1 is the first candidate of it.*
