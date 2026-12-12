@@ -2,11 +2,9 @@
 
 ## 0.22.0
 
-*In candidate: 0.22.0 is not released yet. 0.22.0-rc.1 is the first candidate of it.*
-
 How capsule is explained and released; capsules run as they do in 0.21.0. The page and the repository now say what capsule is for and how it scales, with a recorded demonstration (#101). Releases get candidates and the version number a written meaning (#102). Two faults outside the program are fixed: the installer on Alpine (#104) and the repositories' addresses in a browser (#107).
 
-By the rule this release introduces it would need no candidate, since nothing in how capsules run changes. It has one all the same, so that the first candidate is cut on a release where nothing depends on it.
+By the rule this release introduces it would need no candidate, since nothing in how capsules run changes. It had one all the same, 0.22.0-rc.1, so that the first candidate was cut on a release where nothing depends on it; it stood for two days, not the week a release that changes the runtime gets.
 
 ### Added
 
