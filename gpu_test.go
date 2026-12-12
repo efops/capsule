@@ -1,0 +1,145 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// fakeDriver builds, in a folder, what a host with an NVIDIA driver shows of
+// it: the driver's version, a file for each GPU, and (where this machine has
+// a library to copy) libraries named as the driver names its own. Device
+// files cannot be made without root; a test that needs them asks for them.
+func fakeDriver(t *testing.T, version string, gpus ...string) string {
+	t.Helper()
+	root := t.TempDir()
+	write := func(rel, data string) {
+		t.Helper()
+		must(t, os.MkdirAll(filepath.Dir(filepath.Join(root, rel)), 0o755))
+		must(t, os.WriteFile(filepath.Join(root, rel), []byte(data), 0o644))
+	}
+	write("sys/module/nvidia/version", version+"\n")
+	for minor, bus := range gpus {
+		write("proc/driver/nvidia/gpus/"+bus+"/information", fmt.Sprintf(
+			"Model: \t\t Tesla T4\nIRQ:   \t\t 11\nGPU UUID: \t GPU-0000000%d-5936-4e8c-b7b8-859f344d1c79\nBus Type: \t PCI\nBus Location: \t %s\nDevice Minor: \t %d\nGPU Excluded:\t No\n",
+			minor, bus, minor))
+	}
+	return root
+}
+
+func TestGpusInTheManifest(t *testing.T) {
+	for manifest, want := range map[string]string{
+		`{"name":"a","command":["/x"],"gpus":{"count":1}}`:                       "",
+		`{"name":"a","command":["/x"],"gpus":{"all":true}}`:                      "",
+		`{"name":"a","command":["/x"],"gpus":{"ids":["0","GPU-951802d6-5936"]}}`: "",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"kind":"nvidia"}}`:       "",
+		`{"name":"a","command":["/x"],"gpus":{}}`:                                "only one of the three",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"all":true}}`:            "only one of the three",
+		`{"name":"a","command":["/x"],"gpus":{"count":-1}}`:                      "out of range",
+		`{"name":"a","command":["/x"],"gpus":{"count":65}}`:                      "out of range",
+		`{"name":"a","command":["/x"],"gpus":{"ids":["../dev/sda"]}}`:            "is not an index",
+		`{"name":"a","command":["/x"],"gpus":{"ids":["0","0"]}}`:                 "named twice",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"kind":"other"}}`:        "is not one capsule knows",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"x"}}`:          "unknown field",
+	} {
+		_, err := parseManifest([]byte(manifest))
+		if want == "" {
+			if err != nil {
+				t.Errorf("%s: %v", manifest, err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: got %v, want an error with %q", manifest, err, want)
+		}
+	}
+}
+
+func TestFindGPUs(t *testing.T) {
+	if _, err := findGPUs(t.TempDir()); err != errNoGPU {
+		t.Fatalf("a host with no driver: %v", err)
+	}
+	// Given out of order on purpose: the order is the order on the bus.
+	root := fakeDriver(t, "580.82.07", "0000:81:00.0", "0000:01:00.0", "0000:41:00.0")
+	host, err := findGPUs(root)
+	must(t, err)
+	if host.Version != "580.82.07" || len(host.Devices) != 3 {
+		t.Fatalf("found %+v", host)
+	}
+	var minors []int
+	for i, d := range host.Devices {
+		if d.Index != i || d.Model != "Tesla T4" || !strings.HasPrefix(d.UUID, "GPU-") {
+			t.Fatalf("device %d reads %+v", i, d)
+		}
+		minors = append(minors, d.Minor)
+	}
+	if !slices.Equal(minors, []int{1, 2, 0}) {
+		t.Fatalf("the order on the bus gives minors %v", minors)
+	}
+
+	// The older place for the version, as the driver's own line has it.
+	must(t, os.Remove(filepath.Join(root, "sys/module/nvidia/version")))
+	must(t, os.WriteFile(filepath.Join(root, "proc/driver/nvidia/version"),
+		[]byte("NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.82.07  Release Build  (builder@x)  Thu Oct 22 03:48:14 UTC 2026\nGCC version:  x\n"), 0o644))
+	host, err = findGPUs(root)
+	must(t, err)
+	if host.Version != "580.82.07" {
+		t.Fatalf("version from the driver's line: %q", host.Version)
+	}
+	// A version that is not one is no driver: it would become part of a file name.
+	must(t, os.WriteFile(filepath.Join(root, "proc/driver/nvidia/version"), []byte("Kernel Module  ../../etc\n"), 0o644))
+	if _, err := findGPUs(root); err != errNoGPU {
+		t.Fatalf("a version that is not a version: %v", err)
+	}
+}
+
+func TestChooseGPUs(t *testing.T) {
+	host, err := findGPUs(fakeDriver(t, "580.82.07", "0000:01:00.0", "0000:41:00.0", "0000:81:00.0"))
+	must(t, err)
+	indexes := func(g Gpus) string {
+		got, err := host.choose(&g)
+		if err != nil {
+			return err.Error()
+		}
+		var out []string
+		for _, d := range got {
+			out = append(out, fmt.Sprint(d.Index))
+		}
+		return strings.Join(out, ",")
+	}
+	second := host.Devices[1].UUID
+	for want, g := range map[string]Gpus{
+		"0":     {Count: 1},
+		"0,1":   {Count: 2},
+		"0,1,2": {All: true},
+		"2,0":   {IDs: []string{"2", "0"}},
+		"1":     {IDs: []string{strings.ToLower(second)}},
+		"gpus: the capsule asks for 4 and this host has 3":       {Count: 4},
+		"gpus: this host has no GPU 7 (it has 3)":                {IDs: []string{"7"}},
+		"gpus: " + second + " names a GPU that is already named": {IDs: []string{"1", second}},
+	} {
+		if got := indexes(g); got != want {
+			t.Errorf("%+v: got %q, want %q", g, got, want)
+		}
+	}
+	empty, err := findGPUs(fakeDriver(t, "580.82.07"))
+	must(t, err)
+	if _, err := empty.choose(&Gpus{Count: 1}); err == nil || !strings.Contains(err.Error(), "reports no GPU") {
+		t.Fatalf("a driver with no GPU: %v", err)
+	}
+}
+
+func TestGpuEnv(t *testing.T) {
+	env := map[string]string{"PATH": "/bin"}
+	gpuEnv(env)
+	if env["LD_LIBRARY_PATH"] != gpuLibDir || env["PATH"] != "/bin:"+gpuBinDir {
+		t.Fatalf("env is %v", env)
+	}
+	// What the manifest set is looked in first.
+	env = map[string]string{"PATH": "/bin", "LD_LIBRARY_PATH": "/app/lib"}
+	gpuEnv(env)
+	if env["LD_LIBRARY_PATH"] != "/app/lib:"+gpuLibDir {
+		t.Fatalf("env is %v", env)
+	}
+}

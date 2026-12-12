@@ -35,6 +35,7 @@ type Manifest struct {
 	Syscalls []string          `json:"syscalls,omitempty"` // allow list; omitted means the default profile
 	Limits   Limits            `json:"limits,omitempty"`
 	Latency  *Latency          `json:"latency,omitempty"` // for programs where microseconds matter
+	Gpus     *Gpus             `json:"gpus,omitempty"`    // graphics processors of the host it may compute on
 }
 
 // Latency asks capsule to stay out of the program's way once it has started.
@@ -293,6 +294,11 @@ func (m Manifest) validate() error {
 			}
 		}
 		seenName[v.Name], seenPath[clean] = true, true
+	}
+	if m.Gpus != nil {
+		if err := m.Gpus.validate(); err != nil {
+			return err
+		}
 	}
 	if l := m.Latency; l != nil {
 		switch {

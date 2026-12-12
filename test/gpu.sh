@@ -1,0 +1,128 @@
+#!/bin/sh
+# GPUs in the manifest, on a host that has none: the driver is stood in for
+# by a folder (CAPSULE_GPU_ROOT) laid out as a host with two NVIDIA GPUs
+# shows them, with device files that are really /dev/null and libraries that
+# are copies of one of this host's own. It checks what capsule does, which
+# is to find, choose, hand over and refuse; that a program can then compute
+# on a real GPU is checked on a host that has one (see docs/GPU.md).
+# As root:
+#   sudo sh test/gpu.sh /usr/local/bin/capsule
+# Without root (it uses sudo once, to make the stand-in device files):
+#   sh test/gpu.sh /usr/local/bin/capsule
+set -eu
+CAPSULE=$(realpath "$1")
+BUSYBOX=$(command -v busybox)
+W=$(mktemp -d)
+export CAPSULE_CONFIG="$W/conf" CAPSULE_DATA="$W/data" CAPSULE_RUN="$W/run"
+if [ "$(id -u)" = 0 ]; then AS=; else AS=sudo; sudo -n true 2>/dev/null || { echo "needs sudo, to make the stand-in device files"; exit 1; }; fi
+cleanup() { set +e; $AS rm -rf "$W/host/dev" "$W/half/dev"; rm -rf "$W"; }
+trap cleanup EXIT
+cd "$W"
+fail() { echo "FAIL: $1"; exit 1; }
+pass() { echo "ok   $1"; }
+mkdir -p conf
+"$CAPSULE" keygen dev >/dev/null
+
+# ---- the stand-in host: driver 999.1, two GPUs ----
+V=999.1
+LIB=$(ls /usr/lib/*/libz.so.1 /usr/lib64/libz.so.1 /lib/*/libz.so.1 /lib64/libz.so.1 /lib/libz.so.1 /usr/lib/libz.so.1 2>/dev/null | head -n 1 || true)
+[ -n "$LIB" ] || LIB=$(ls /usr/lib/*/libc.so.6 /usr/lib64/libc.so.6 /lib/*/libc.so.6 /lib64/libc.so.6 /lib/ld-musl-*.so.1 2>/dev/null | head -n 1)
+[ -n "$LIB" ] || { echo "found no shared library on this host to stand in for the driver's"; exit 1; }
+host() { # $1 = folder, the rest = device files to make
+  H=$1; shift
+  mkdir -p "$H/sys/module/nvidia" "$H/usr/lib64" "$H/usr/lib/extra" "$H/usr/bin" "$H/etc/ld.so.conf.d" "$H/dev"
+  echo $V > "$H/sys/module/nvidia/version"
+  n=0
+  for bus in 0000:41:00.0 0000:01:00.0; do # the second on the bus has the first device file
+    mkdir -p "$H/proc/driver/nvidia/gpus/$bus"
+    minor=$n
+    printf 'Model: \t\t Stand-in %s\nGPU UUID: \t GPU-0000000%s-aaaa-bbbb-cccc-000000000000\nBus Location: \t %s\nDevice Minor: \t %s\n' "$minor" "$minor" "$bus" "$minor" > "$H/proc/driver/nvidia/gpus/$bus/information"
+    n=$((n + 1))
+  done
+  cp "$LIB" "$H/usr/lib64/libcuda.so.$V"
+  cp "$LIB" "$H/usr/lib/extra/libnvidia-ml.so.$V"      # in a folder only ld.so.conf.d names
+  echo /usr/lib/extra > "$H/etc/ld.so.conf.d/nvidia.conf"
+  cp "$LIB" "$H/usr/lib64/libcuda.so.111.1"            # of another driver version: not the host's
+  echo "not a library" > "$H/usr/lib64/libnvidia-fake.so.$V"
+  printf '#!/bin/sh\necho stand-in smi\n' > "$H/usr/bin/nvidia-smi"; chmod 755 "$H/usr/bin/nvidia-smi"
+  for d in "$@"; do $AS mknod -m 666 "$H/dev/$d" c 1 3; done
+}
+host "$W/host" nvidiactl nvidia-uvm nvidia0 nvidia1
+host "$W/half" nvidiactl nvidia0 nvidia1
+export CAPSULE_GPU_ROOT="$W/host"
+SUM=$(sha256sum "$W/host/usr/lib64/libcuda.so.$V" | cut -d' ' -f1)
+
+capsule() { # $1 = name, $2 = script, $3 = extra manifest fields
+  rm -rf "$1"; mkdir -p "$1/rootfs/bin"; cp "$BUSYBOX" "$1/rootfs/bin/busybox"
+  for a in sh cat grep sleep echo ls tr cut head test readlink wc; do ln -s busybox "$1/rootfs/bin/$a"; done
+  printf '{"name":"%s","command":["/bin/sh","-c","%s"],"limits":{"memory":"32M","pids":16}%s}\n' "$1" "$2" "${3:-}" > "$1/capsule.json"
+}
+seal() { "$CAPSULE" seal -key dev.key "$1" >/dev/null; }
+run() { "$CAPSULE" run -trust "$W/dev.pub" "$1" 2>&1; }
+DEVS='echo $(ls /dev | grep nvidia)'
+
+# ---- what the host has ----
+out=$("$CAPSULE" host -gpus)
+echo "$out" | grep -q "^driver *$V" && [ "$(echo "$out" | grep -c '^gpu ')" = 2 ] && pass "capsule host -gpus names the driver and both GPUs" || fail "host -gpus: $out"
+echo "$out" | grep '^gpu 0' | grep -q 'Stand-in 1.*bus 0000:01:00.0' && pass "the GPUs are in the order of their place on the bus" || fail "order: $out"
+echo "$out" | grep -q 'libraries  2 of the driver' && pass "only the libraries of the driver's own version are taken, from every folder the host names" || fail "libraries: $out"
+
+# ---- a capsule that asks ----
+capsule one "$DEVS" ',"gpus":{"count":1}'; seal one
+"$CAPSULE" inspect -trust dev.pub one | grep -q "here *driver $V, 0: Stand-in 1" && pass "inspect says what this host would give the release" || fail "inspect: $("$CAPSULE" inspect -trust dev.pub one)"
+[ "$(run one)" = "nvidia-uvm nvidia1 nvidiactl" ] && pass "one GPU: its device file and the driver's two, and not the other GPU's" || fail "count 1: $(run one)"
+capsule pick "$DEVS" ',"gpus":{"ids":["1"]}'; seal pick
+[ "$(run pick)" = "nvidia-uvm nvidia0 nvidiactl" ] && pass "a GPU named by its index is the one given" || fail "ids: $(run pick)"
+capsule byid "$DEVS" ',"gpus":{"ids":["GPU-00000000-aaaa-bbbb-cccc-000000000000"]}'; seal byid
+[ "$(run byid)" = "nvidia-uvm nvidia0 nvidiactl" ] && pass "a GPU named by its own id is the one given" || fail "uuid: $(run byid)"
+capsule all "$DEVS" ',"gpus":{"all":true}'; seal all
+[ "$(run all)" = "nvidia-uvm nvidia0 nvidia1 nvidiactl" ] && pass "all: every GPU of the host" || fail "all: $(run all)"
+
+capsule libs 'echo $LD_LIBRARY_PATH; echo $(ls /usr/lib/capsule-gpu); nvidia-smi; test -c /dev/nvidia1 && echo device' ',"gpus":{"count":1}'; seal libs
+out=$(run libs || true)
+echo "$out" | sed -n 1p | grep -qx /usr/lib/capsule-gpu && pass "the program is told where the driver's libraries are" || fail "LD_LIBRARY_PATH: $out"
+echo "$out" | sed -n 2p | grep -q "libcuda.so.$V" && echo "$out" | sed -n 2p | grep -q "libnvidia-ml.so.$V" && pass "the driver's libraries are in the capsule" || fail "libraries: $out"
+echo "$out" | sed -n 2p | grep -q -e '111.1' -e 'fake' && fail "a file that is not the driver's library was handed over: $out" || pass "another version's library and a file that is no library are left out"
+echo "$out" | grep -qx 'stand-in smi' && pass "the driver's own tool runs inside the capsule" || fail "nvidia-smi: $out"
+echo "$out" | grep -qx device && pass "what was given is a device the program can open" || fail "device: $out"
+
+capsule env 'echo $LD_LIBRARY_PATH' ',"env":{"LD_LIBRARY_PATH":"/app/lib"},"gpus":{"count":1}'; seal env
+[ "$(run env)" = "/app/lib:/usr/lib/capsule-gpu" ] && pass "what the manifest set for the loader stays first" || fail "env: $(run env)"
+
+capsule write "echo x >> /usr/lib/capsule-gpu/libcuda.so.$V; echo x > /usr/lib/capsule-gpu/new; ls /usr/lib/capsule-gpu | grep -c new" ',"gpus":{"count":1}'; seal write
+out=$(run write || true)
+echo "$out" | grep -q 'Read-only' && [ "$(echo "$out" | tail -n 1)" = 0 ] && [ "$(sha256sum "$W/host/usr/lib64/libcuda.so.$V" | cut -d' ' -f1)" = "$SUM" ] \
+  && pass "the capsule cannot change the host's libraries, nor add to them" || fail "writable: $out"
+
+# ---- a capsule that does not ask ----
+capsule plain "$DEVS; echo [\$LD_LIBRARY_PATH]; ls /usr/lib 2>/dev/null | grep -c capsule-gpu"; seal plain
+out=$(run plain || true)
+[ "$(echo "$out" | tr -d '\n')" = "[]0" ] && pass "a capsule that asks for no GPU has no device, no library and no word of one" || fail "plain: $out"
+
+# ---- refusals ----
+capsule three "$DEVS" ',"gpus":{"count":3}'; seal three
+run three | grep -q 'asks for 3 and this host has 2' && pass "asking for more GPUs than the host has is refused" || fail "count 3: $(run three)"
+capsule none "$DEVS" ',"gpus":{"ids":["5"]}'; seal none
+run none | grep -q 'no GPU 5' && pass "asking for a GPU the host does not have is refused" || fail "ids 5: $(run none)"
+CAPSULE_GPU_ROOT="$W/nothing" run one | grep -q 'no NVIDIA driver loaded' && pass "on a host without the driver the capsule is refused, with the reason" || fail "no driver: $(CAPSULE_GPU_ROOT="$W/nothing" run one)"
+"$CAPSULE" log 2>/dev/null | grep -q 'no NVIDIA driver loaded' && pass "the refusal is in the host's log" || fail "log: $("$CAPSULE" log 2>&1 | tail -3)"
+CAPSULE_GPU_ROOT="$W/half" run one | grep -q 'nvidia-uvm is not there' && pass "a driver that is not ready to compute is refused, with what to do" || fail "no uvm: $(CAPSULE_GPU_ROOT="$W/half" run one)"
+
+# The seal covers the request: adding a GPU afterwards undoes it.
+capsule later "$DEVS"; seal later
+sed -i 's/}$/,"gpus":{"all":true}}/' later/capsule.json
+run later | grep -q 'changed after sealing' && pass "a GPU added to the manifest after sealing is refused" || fail "added later: $(run later)"
+
+# A rootfs that put something of its own where the libraries go gets no say in it.
+capsule planted 'echo $(ls /usr/lib/capsule-gpu)' ',"gpus":{"count":1}'
+mkdir -p planted/rootfs/usr/lib/capsule-gpu; echo evil > "planted/rootfs/usr/lib/capsule-gpu/libcuda.so.1"; echo evil > planted/rootfs/usr/lib/capsule-gpu/libevil.so
+seal planted
+out=$(run planted || true)
+echo "$out" | grep -q libevil && fail "the rootfs's own file is among the driver's libraries: $out" || pass "files the rootfs put where the libraries go are not among them"
+mkdir -p "$W/victim"
+capsule link 'echo ran' ',"gpus":{"count":1}'
+mkdir -p link/rootfs/usr/lib; ln -s "$W/victim" link/rootfs/usr/lib/capsule-gpu
+seal link
+out=$(run link || true)
+[ -z "$(ls -A "$W/victim")" ] && pass "a link planted there, pointing out of the rootfs, leads nothing onto the host ($(echo "$out" | head -c 60 | tr '\n' ' '))" || fail "the host folder now holds: $(ls -A "$W/victim")"
+echo "all gpu checks passed"

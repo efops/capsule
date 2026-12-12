@@ -153,6 +153,18 @@ func cmdInspect(args []string) error {
 	if m.Syscalls != nil {
 		row("syscalls", "%d allowed", len(m.Syscalls))
 	}
+	if m.Gpus != nil {
+		row("gpus", "%s", m.Gpus)
+		// Whether this host could give them is a fact about the host, said
+		// here so that it is known before the release is sent anywhere.
+		if host, err := findGPUs(gpuRoot()); err != nil {
+			row("  here", "%v", err)
+		} else if grant, err := host.grant(m.Gpus); err != nil {
+			row("  here", "%v", strings.TrimPrefix(err.Error(), "gpus: "))
+		} else {
+			row("  here", "%s; %d libraries of the driver", grant.describe(), len(grant.Libs))
+		}
+	}
 	if p := m.Policy; p != nil {
 		if p.NotBefore != nil {
 			row("policy", "not before %s", p.NotBefore.Format(time.RFC3339))

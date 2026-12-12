@@ -52,6 +52,9 @@ func initCapsule() error {
 	for k, v := range m.Env {
 		env[k] = v
 	}
+	if spec.GPU != nil {
+		gpuEnv(env)
+	}
 	var environ []string
 	for k, v := range env {
 		environ = append(environ, k+"="+v)
@@ -252,10 +255,11 @@ func buildRoot(spec initSpec) error {
 	if err := mount("tmpfs", dev+"/shm", "tmpfs", unix.MS_NOSUID|unix.MS_NODEV|unix.MS_NOEXEC, "mode=1777"); err != nil {
 		return err
 	}
-	if spec.Manifest.Latency != nil {
+	if spec.Manifest.Latency != nil || spec.GPU != nil {
 		// Programs of this kind lay themselves out by the machine: which
 		// cores share a memory node, where a network card sits. They read
-		// that in /sys, so they get it, read-only.
+		// that in /sys, so they get it, read-only. A GPU driver's libraries
+		// look there for the card as well.
 		sys, err := at("sys")
 		if err != nil {
 			return err
@@ -270,7 +274,84 @@ func buildRoot(spec initSpec) error {
 			err = nil // without root the kernel refuses this to a capsule that shares the host's network; such a capsule goes without
 		}
 		if err != nil {
-			return fmt.Errorf("latency: /sys: %w", err)
+			return fmt.Errorf("/sys for latency or gpus: %w", err)
+		}
+	}
+	if g := spec.GPU; g != nil {
+		// What stays as the host has it once it is in the capsule: without
+		// root, a remount has to keep the settings the host mounted with.
+		readOnly := func(target string, more uintptr) error {
+			flags := uintptr(unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|unix.MS_NOSUID|unix.MS_NODEV) | more
+			var st unix.Statfs_t
+			if err := unix.Statfs(target, &st); err == nil {
+				for have, keep := range map[int64]uintptr{unix.ST_NOATIME: unix.MS_NOATIME, unix.ST_NODIRATIME: unix.MS_NODIRATIME, unix.ST_RELATIME: unix.MS_RELATIME, unix.ST_NOEXEC: unix.MS_NOEXEC} {
+					if int64(st.Flags)&have != 0 {
+						flags |= keep
+					}
+				}
+			}
+			return mount("", target, "", flags, "")
+		}
+		// The device files: the driver's two control devices and the chosen
+		// processors, and no other. A GPU that was not given has no file here.
+		for _, d := range g.Devices {
+			target := dev + strings.TrimPrefix(d, "/dev")
+			if err := os.WriteFile(target, nil, 0o644); err != nil {
+				return err
+			}
+			if err := mount(g.Root+d, target, "", unix.MS_BIND, ""); err != nil {
+				return fmt.Errorf("gpus: %w", err)
+			}
+		}
+		// The driver's libraries, each the host's own file, read-only, in a
+		// folder of their own. The folder is a new filesystem laid over
+		// whatever the rootfs had at that place, so nothing the rootfs put
+		// there is written through or left among them.
+		for _, part := range []struct {
+			dir   string
+			files []string
+			links map[string]string
+		}{{gpuLibDir, g.Libs, g.Links}, {gpuBinDir, g.Bins, nil}} {
+			rel := strings.TrimPrefix(part.dir, "/")
+			lib, err := at(rel)
+			if err != nil {
+				return err
+			}
+			if part.dir == gpuLibDir {
+				if err := mount("tmpfs", lib, "tmpfs", unix.MS_NOSUID|unix.MS_NODEV, "mode=0755,size=256k"); err != nil {
+					return err
+				}
+				if lib, err = at(rel); err != nil {
+					return err
+				}
+				if err := os.Mkdir(lib+"/bin", 0o755); err != nil {
+					return err
+				}
+			}
+			for _, file := range part.files {
+				target := lib + "/" + filepath.Base(file)
+				if err := os.WriteFile(target, nil, 0o755); err != nil {
+					return err
+				}
+				if err := mount(g.Root+file, target, "", unix.MS_BIND, ""); err != nil {
+					return fmt.Errorf("gpus: %w", err)
+				}
+				if err := readOnly(target, 0); err != nil {
+					return fmt.Errorf("gpus: %w", err)
+				}
+			}
+			for name, file := range part.links {
+				if err := os.Symlink(file, lib+"/"+name); err != nil {
+					return err
+				}
+			}
+		}
+		lib, err := at(strings.TrimPrefix(gpuLibDir, "/"))
+		if err != nil {
+			return err
+		}
+		if err := mount("", lib, "", unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|unix.MS_NOSUID|unix.MS_NODEV, ""); err != nil {
+			return fmt.Errorf("gpus: %w", err)
 		}
 	}
 	if l := spec.Manifest.Latency; l != nil {
