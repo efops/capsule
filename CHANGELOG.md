@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **On Alpine, a host moved from an archive install to the package keeps its helper after a restart** (#137). The one-line installer replaced the service script of `capsule` with the package's but left those of `capsule-helper` and `capsule-orders`, which went on naming the copy in `/usr/local/bin` that the installer had just removed: the helper ran until the host was next restarted and then did not start, so capsules without root lost their limits. The installer now replaces all three and starts the two services again. A host already in that state is put right by `mv /etc/init.d/capsule-helper.apk-new /etc/init.d/capsule-helper` (the same for `capsule-orders`) and `rc-service capsule-helper restart`, as root. The installer is served from the project page, so the fix is in use from the day it was merged; hosts that installed the package from the start were never affected.
+
 ## 0.22.0
 
 How capsule is explained and released; capsules run as they do in 0.21.0. The page and the repository now say what capsule is for and how it scales, with a recorded demonstration (#101). Releases get candidates and the version number a written meaning (#102). Two faults outside the program are fixed: the installer on Alpine (#104) and the repositories' addresses in a browser (#107).
