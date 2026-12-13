@@ -207,6 +207,32 @@ func cmdInspect(args []string) error {
 			row("rootfs", "matches the seal")
 		}
 	}
+	if seal.Encrypted {
+		enc := filepath.Join(dir, "rootfs.enc")
+		switch f, err := os.Open(enc); {
+		case err != nil:
+			row("archive", "%v", err)
+			changed = err
+		case seal.Archive != "":
+			got, err := archiveSum(f)
+			f.Close()
+			switch {
+			case err != nil:
+				row("archive", "%v", err)
+				changed = err
+			case got != seal.Archive:
+				row("archive", "changed since sealing")
+				changed = errArchiveChanged
+			default:
+				row("archive", "matches the seal")
+			}
+		default:
+			f.Close()
+			if underOwnCipher(archiveMark(enc)) {
+				row("archive", "not named by its seal (sealed before 0.23.0): capsule's own cipher is the first to read it")
+			}
+		}
+	}
 	if a := m.Policy; a != nil && a.Approvals != nil {
 		row("approvals", "%d of %d required", countApprovals(dir, seal.id(), a.Approvals, time.Now()), a.Approvals.Required)
 	}

@@ -1,11 +1,14 @@
 #!/bin/sh
 # capsule's own cipher, laid over the standard one. As root or without:
-#   sudo sh test/outer.sh /usr/local/bin/capsule [a capsule binary older than 0.12.0] [one of 0.12.0 to 0.14.1]
+#   sudo sh test/outer.sh /usr/local/bin/capsule [a capsule binary older than 0.12.0] [one of 0.12.0 to 0.14.1] [one of 0.15.0 to 0.22.0]
 # The third binary is one that writes version 1 of the cipher: what it sealed must go on opening.
+# The fourth is one whose seals do not yet name the archive: what it sealed must go on opening too,
+# and there the cipher's own tag is still what notices a change to it.
 set -eu
 CAPSULE=$(realpath "$1")
 OLD=${2:+$(realpath "$2")}
 V1=${3:+$(realpath "$3")}
+UNNAMED=${4:+$(realpath "$4")}
 BUSYBOX=$(command -v busybox)
 W=$(mktemp -d)
 trap 'chmod -R u+rwx "$W" 2>/dev/null; rm -rf "$W"' EXIT
@@ -44,18 +47,33 @@ capsule layered; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/n
 cp app/rootfs.enc first.enc; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
 [ "$(cmp -l first.enc app/rootfs.enc | wc -l)" -gt $((size * 99 / 100)) ] && pass "sealed twice, the archive is another one from its first byte to its last" || fail "two seals of one capsule share $((size - $(cmp -l first.enc app/rootfs.enc | wc -l))) bytes"
 
-# One byte changed, anywhere after the mark: the inner cipher's check refuses it.
+# The seal names the archive, under the signature: its SHA-512.
+capsule named; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+named=$(sed -n 's/.*"archive": *"sha512:\([0-9a-f]*\)".*/\1/p' app/capsule.seal)
+[ -n "$named" ] && [ "$named" = "$(sha512sum app/rootfs.enc | cut -d' ' -f1)" ] && pass "the seal names the archive by its SHA-512" || fail "the seal names '$named', the archive is $(sha512sum app/rootfs.enc | cut -d' ' -f1)"
+"$CAPSULE" inspect app 2>&1 | grep -q '^archive  *matches the seal' && pass "inspect says the archive is the one the seal names" || fail "inspect: $("$CAPSULE" inspect app 2>&1 | grep -i archive)"
+cp app/capsule.seal named.seal
+grep -v '"archive"' named.seal > app/capsule.seal
+out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+echo "$out" | grep -q '^named$' && fail "a capsule ran with the archive's name taken out of its seal"
+echo "$out" | grep -q "seal signature is invalid" && pass "the name cannot be taken out of the seal: the signature covers it" || fail "the refusal is not the signature's: $out"
+cp named.seal app/capsule.seal
+[ "$(run)" = named ] || fail "test: the capsule did not run with its seal put back"
+# One byte changed, anywhere after the mark: the archive is not the one the
+# seal names, and that is found before capsule's own cipher is given any of it.
 capsule changed; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
 flip app/rootfs.enc
-"$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^changed$' && fail "a capsule whose archive was changed still ran"
-pass "an archive changed under the outer cipher is refused"
+out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+echo "$out" | grep -q '^changed$' && fail "a capsule whose archive was changed still ran"
+echo "$out" | grep -q "not the archive that was sealed" && pass "an archive changed under the outer cipher is refused by the seal, before the cipher sees it" || fail "the refusal does not come from the seal: $out"
+"$CAPSULE" inspect app 2>&1 | grep -q '^archive  *changed since sealing' && pass "and inspect says it was changed" || fail "inspect on a changed archive: $("$CAPSULE" inspect app 2>&1 | grep -i archive)"
 # The last 32 bytes are the outer cipher's own tag, which AES never sees.
 capsule tagged; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
 last=$(($(wc -c < app/rootfs.enc) - 1)); b=$(tail -c 1 app/rootfs.enc | od -An -tu1 | tr -d ' ')
 printf "\\$(printf %o $((b ^ 1)))" | dd of=app/rootfs.enc bs=1 seek=$last conv=notrunc 2>/dev/null
 out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
 echo "$out" | grep -q '^tagged$' && fail "a capsule ran although the outer cipher's tag had been changed"
-echo "$out" | grep -q "tag of capsule's own cipher does not match" && pass "one bit of the outer cipher's tag changed: refused, and it says which check failed" || fail "the refusal does not name the tag: $out"
+echo "$out" | grep -q "not the archive that was sealed" && pass "one bit of the outer cipher's tag changed: refused by the seal as well" || fail "the refusal does not come from the seal: $out"
 capsule shortened; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
 head -c $(($(wc -c < app/rootfs.enc) - 1)) app/rootfs.enc > short.enc; mv short.enc app/rootfs.enc
 "$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | grep -q '^shortened$' && fail "an archive one byte short was opened"
@@ -144,5 +162,21 @@ if [ -n "$V1" ]; then
   capsule later; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
   "$V1" run -trust "$W/dev.pub" app 2>&1 | grep -q '^later$' && fail "a version that knows only version 1 ran a capsule sealed under version 2"
   pass "a version that knows only version 1 refuses a capsule sealed under version 2"
+fi
+if [ -n "$UNNAMED" ]; then
+  capsule unnamed; "$UNNAMED" seal -key dev.key -host self.host -outer app >/dev/null
+  [ "$(head -c 13 app/rootfs.enc)" = CAPSULE-ENC-3 ] && ! grep -q '"archive"' app/capsule.seal || fail "test: the earlier binary did not write version 2 of the cipher under a seal that names no archive"
+  "$CAPSULE" inspect app 2>&1 | grep -q '^archive  *not named by its seal' || fail "inspect does not say that the seal names no archive: $("$CAPSULE" inspect app 2>&1 | grep -i archive)"
+  [ "$(run)" = unnamed ] && pass "a capsule sealed before seals named their archive still runs" || fail "a capsule whose seal names no archive did not run: $("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 | tail -2)"
+  capsule untagged; "$UNNAMED" seal -key dev.key -host self.host -outer app >/dev/null
+  last=$(($(wc -c < app/rootfs.enc) - 1)); b=$(tail -c 1 app/rootfs.enc | od -An -tu1 | tr -d ' ')
+  printf "\\$(printf %o $((b ^ 1)))" | dd of=app/rootfs.enc bs=1 seek=$last conv=notrunc 2>/dev/null
+  out=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1 || true)
+  echo "$out" | grep -q '^untagged$' && fail "a capsule ran although the outer cipher's tag had been changed"
+  echo "$out" | grep -q "tag of capsule's own cipher does not match" && pass "there, one bit of the outer cipher's tag changed is refused by that tag, and it says so" || fail "the refusal does not name the tag: $out"
+  capsule ahead; "$CAPSULE" seal -key dev.key -host self.host -outer app >/dev/null
+  out=$("$UNNAMED" run -trust "$W/dev.pub" app 2>&1 || true)
+  echo "$out" | grep -q '^ahead$' && fail "a version that does not know the archive's name ran a capsule whose seal carries it"
+  echo "$out" | grep -q "seal signature is invalid" && pass "a version from before refuses a seal that names its archive, as one it cannot check" || fail "the earlier version's refusal: $out"
 fi
 echo "all outer cipher checks passed"

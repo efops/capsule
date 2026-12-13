@@ -174,14 +174,21 @@ The archive has a content key of 64 bytes. From it
 archive without this cipher holds after its mark `CAPSULE-ENC-1\n`, under
 the AES key.
 
-On opening, the keystream is taken off first, since this is the outer
-layer: the code of this cipher is the first to handle the archive's bytes,
-before anything has checked them. It reads the nonce and XORs the keystream,
-which does not depend on the data, and reads no structure out of the body.
-AES-GCM then checks each chunk as it is read, and this cipher's tag is
-checked once the last chunk has been; nothing of the capsule runs before
-both have passed, and before the unpacked files have been compared with the
-signed seal. The signed seal does not cover the archive itself (#139).
+On opening, this layer comes off before AES-GCM has checked anything, so
+since 0.23.0 a standard hash stands in front of it: the seal of such an
+archive carries `"archive": "sha512:<hex>"`, the SHA-512 of the whole file,
+and signs it (the signed message is then `capsule-seal-v2`, a newline, the
+hash of the files, a newline, the hash of the manifest, a newline, the
+archive's hash, a newline). The whole archive is hashed and compared with
+that before this cipher reads any of it, and hashed once more while it is
+opened. Then the keystream is taken off, which reads the nonce, does not
+depend on the data and reads no structure out of the body; AES-GCM checks
+each chunk as it is read, and this cipher's tag is checked once the last
+chunk has been; nothing of the capsule runs before all have passed, and
+before the unpacked files have been compared with the signed seal.
+
+An archive sealed by 0.15.0 to 0.22.0 has no such hash in its seal. It
+opens as it did then: this cipher's code is the first to handle its bytes.
 
 ## 8. Test vectors
 
@@ -258,8 +265,8 @@ strong as AES-256: about 2^128 steps of Grover's algorithm.
 
 **The tag.** Two archives of `n` pieces agree in all four hashes with a
 chance of at most (n / P)^4: about 2^-123 for 64 GiB. The tag is 256 bits.
-Today it is redundant: AES-GCM underneath is the first to refuse a changed chunk
-(after the keystream has been taken off; see section 7).
+Today it is redundant: the seal's hash of the archive refuses any change first,
+and AES-GCM underneath refuses every changed chunk (see section 7).
 It is there so that the layer is whole in itself.
 
 **What was measured.** With the cipher cut down to its first layers
