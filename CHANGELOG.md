@@ -16,6 +16,7 @@
 - **A given GPU is shared, not reserved**, and its memory and time are not limited per capsule.
 - **GPU use is not in `capsule metrics` or on the dashboard**, `scale` does not follow it, and a fleet does not place a release by which hosts have a GPU.
 - **NVIDIA only, and not for root filesystems built on musl** (Alpine): the driver's libraries need the GNU C library.
+- **With `seal -outer`, capsule's own cipher is the first code to handle an archive's unchecked bytes** (#140). It always was; the README and the specification now say so exactly, where they read as if AES-GCM came first. It reads a nonce, XORs a keystream that does not depend on the data and reads no structure; AES-GCM checks each chunk after it, before anything is unpacked. The signed seal does not cover the encrypted archive, so no standard check stands in front of that step. Checking the archive against the seal first is planned (#139).
 
 ## 0.22.0
 
