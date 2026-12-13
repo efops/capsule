@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -463,7 +464,39 @@ func decryptRootfs(path string, sc sealedCapsule, dst string) error {
 		return err
 	}
 	defer f.Close()
-	return decryptTree(f, sealingKey(hostPart, timePart, archiveMark(path) == encMagicOuter2), dst)
+	if seal.Archive == "" {
+		return decryptTree(f, sealingKey(hostPart, timePart, archiveMark(path) == encMagicOuter2), dst)
+	}
+	// The seal names its archive: the whole of it is compared with the
+	// signed hash before anything else reads it, capsule's own cipher
+	// included. It is hashed again as it is opened, from the same open file,
+	// so that one changed between the two readings is refused as well.
+	if sum, err := archiveSum(f); err != nil {
+		return err
+	} else if sum != seal.Archive {
+		return errArchiveChanged
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	mark := make([]byte, len(encMagic))
+	if _, err := io.ReadFull(f, mark); err != nil {
+		return errors.New("rootfs.enc is not an encrypted rootfs")
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	again := sha512.New()
+	if err := decryptTree(io.TeeReader(f, again), sealingKey(hostPart, timePart, string(mark) == encMagicOuter2), dst); err != nil {
+		return err
+	}
+	if _, err := io.Copy(again, f); err != nil {
+		return err
+	}
+	if "sha512:"+hex.EncodeToString(again.Sum(nil)) != seal.Archive {
+		return errArchiveChanged
+	}
+	return nil
 }
 
 // cmdPrune deletes stored rootfs copies that no running capsule uses.

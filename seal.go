@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,13 +21,23 @@ const trustDir = "/etc/capsule/trust.d"
 
 var digestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
+// archiveRE is the form of Seal.Archive.
+var archiveRE = regexp.MustCompile(`^sha512:[0-9a-f]{128}$`)
+
 // Seal is capsule.seal: the two hashes and a signature over them. The
 // recipients are outside the signature: changing them can only stop the
 // rootfs decrypting, and what does decrypt is still checked against Rootfs.
+//
+// Archive is the SHA-512 of rootfs.enc, for an archive that carries
+// capsule's own cipher (seal -outer), and is under the signature: such an
+// archive is compared with it before that cipher is given a byte of it, so
+// that the first code to handle what nobody has vouched for is a standard
+// hash. Seals made before 0.23.0 have none and open as they always did.
 type Seal struct {
 	Version    int         `json:"version"`
 	Rootfs     string      `json:"rootfs"`
 	Manifest   string      `json:"manifest"`
+	Archive    string      `json:"archive,omitempty"`
 	PublicKey  string      `json:"public_key"`
 	Signature  string      `json:"signature"`
 	Encrypted  bool        `json:"encrypted,omitempty"` // rootfs is shipped as rootfs.enc
@@ -34,12 +45,35 @@ type Seal struct {
 	Timelock   *timelock   `json:"timelock,omitempty"`
 }
 
+// message is what the signature is over. A seal that names its archive is
+// signed under another heading, so the name cannot be taken out of it, nor
+// put into one that was signed without.
 func (s Seal) message() []byte {
+	if s.Archive != "" {
+		return []byte("capsule-seal-v2\n" + s.Rootfs + "\n" + s.Manifest + "\n" + s.Archive + "\n")
+	}
+	return s.content()
+}
+
+func (s Seal) content() []byte {
 	return []byte("capsule-seal-v1\n" + s.Rootfs + "\n" + s.Manifest + "\n")
 }
 
-// id names one exact sealed capsule: approvals, revocations and run counts refer to it.
-func (s Seal) id() string { return digest(s.message()) }
+// id names one exact sealed capsule: approvals, revocations and run counts
+// refer to it. It is the files and the manifest, not the archive: the same
+// capsule sealed again, for other hosts, is the same capsule.
+func (s Seal) id() string { return digest(s.content()) }
+
+var errArchiveChanged = errors.New("rootfs.enc is not the archive that was sealed")
+
+// archiveSum is the SHA-512 of everything r holds, in the form of Seal.Archive.
+func archiveSum(r io.Reader) (string, error) {
+	h := sha512.New()
+	if _, err := io.Copy(h, r); err != nil {
+		return "", err
+	}
+	return "sha512:" + hex.EncodeToString(h.Sum(nil)), nil
+}
 
 func readSeal(dir string) (Seal, error) {
 	var s Seal
@@ -49,7 +83,7 @@ func readSeal(dir string) (Seal, error) {
 	} else if err != nil {
 		return s, err
 	}
-	if err := json.Unmarshal(raw, &s); err != nil || s.Version != 1 || !digestRE.MatchString(s.Rootfs) {
+	if err := json.Unmarshal(raw, &s); err != nil || s.Version != 1 || !digestRE.MatchString(s.Rootfs) || (s.Archive != "" && !archiveRE.MatchString(s.Archive)) {
 		return s, errors.New("capsule.seal is malformed")
 	}
 	return s, nil
@@ -306,7 +340,9 @@ func sealCapsule(dir, keyPath string, hostFiles []string) (Seal, error) {
 		if err != nil {
 			return s, err
 		}
-		if err := encryptTreeUnder(filepath.Join(dir, "rootfs"), out, sealingKey(hostPart, timePart, outerLayer), outerLayer); err != nil {
+		// Under capsule's own cipher the archive itself goes under the signature.
+		whole := sha512.New()
+		if err := encryptTreeUnder(filepath.Join(dir, "rootfs"), io.MultiWriter(out, whole), sealingKey(hostPart, timePart, outerLayer), outerLayer); err != nil {
 			out.Close()
 			return s, err
 		}
@@ -314,6 +350,9 @@ func sealCapsule(dir, keyPath string, hostFiles []string) (Seal, error) {
 			return s, err
 		}
 		s.Encrypted = true
+		if outerLayer {
+			s.Archive = "sha512:" + hex.EncodeToString(whole.Sum(nil))
+		}
 	}
 	s.PublicKey = key.pub
 	s.Signature = key.sign(s.message())

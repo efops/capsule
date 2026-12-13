@@ -192,20 +192,27 @@ exactly as before. If the cipher is weak, the capsule is as safe as it was
 without it. If it is not, an attacker who one day breaks AES still has a
 cipher of a quite different design in the way.
 
-**Which code sees unchecked bytes first: this cipher's.** It is the outer
-layer, so on opening it comes off before AES-GCM has checked anything. What
-it does with those bytes is small: it reads a nonce of 16 bytes and XORs a
-keystream onto the rest, a keystream made from the key, the nonce and a
-counter and never from the data. It reads no structure out of them and
-decides nothing by them. AES-GCM then checks each chunk before any of it is
-unpacked, this cipher's tag is checked last, and nothing runs before both
-have passed and the unpacked files match the signed seal. The signature
-covers the files and the manifest, not the encrypted archive, so no
-standard check stands in front of this step: a fault in the code that takes
-the layer off (capsule's Go code, or the Rust program `capsule-cipher`
-where it is installed) would be reached with bytes nobody has vouched for.
-Checking the whole archive against the signed seal before this cipher sees
-it is planned (#139).
+**Which code sees unchecked bytes first: a standard hash.** This cipher is
+the outer layer, so it comes off before AES-GCM has checked anything, and
+code that only its author has reviewed should not be the first to handle
+bytes nobody has vouched for. So a seal made with `-outer` names its
+archive: the SHA-512 of `rootfs.enc` is in the seal, under the signature.
+On opening, the whole archive is hashed and compared with that name before
+this cipher is given a byte of it, and hashed again as it is opened, so
+that an archive exchanged between the two readings is refused as well.
+Only then is the keystream taken off (a nonce of 16 bytes read, a
+keystream XORed that is made from the key, the nonce and a counter and
+never from the data), AES-GCM checks each chunk before any of it is
+unpacked, this cipher's tag is checked last, and nothing runs before all
+of it has passed and the unpacked files match the signed seal. The name
+cannot be taken out of a seal or put into one: a seal with it is signed
+under another heading than one without.
+
+This is so from 0.23.0 (#139). A capsule sealed with `-outer` by 0.15.0 to
+0.22.0 has no such name and opens as it always did, with this cipher the
+first to handle its archive; sealing it again gives it one. Releases before
+0.23.0 refuse a seal that names its archive, as a signature they cannot
+check.
 
 The design is a neural network in whole numbers, and since 0.15.0 it is in
 its second version:
@@ -214,7 +221,7 @@ its second version:
 - **the weights and biases are the key**: 892 numbers drawn out of a 64-byte key and a 16-byte nonce with SHAKE-256. Nothing is trained and there is no model file; another key is another network, and so is another archive under the same key;
 - each layer multiplies by its matrix (a lower and an upper triangle, which can always be undone), adds its biases, and bends every sum: with `mix(v·(2v+1))` modulo 2^64, with the cube modulo the prime. Each layer is a permutation;
 - the input is a counter, the output is the last layer plus the input, and each evaluation gives 64 bytes of keystream, XORed onto the data;
-- a tag of 32 bytes over the whole archive, made by the same network, says whether anything was changed. AES-GCM underneath says so too, and is the first to refuse a changed chunk, though this cipher's keystream is taken off before it looks (see above).
+- a tag of 32 bytes over the whole archive, made by the same network, says whether anything was changed. The seal's hash of the archive says so first (see above), and AES-GCM underneath says so too.
 
 **The key has 512 bits.** Searching for it takes 2^512 tries, and about
 2^256 steps on a quantum computer running Grover's algorithm. For a host of
