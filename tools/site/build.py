@@ -7,6 +7,7 @@
 The Markdown in the repository stays the source: the guide, the install guide,
 the commands, the design reference (README.md), the cipher's specification
 and the changelog are rendered as pages, with the pages in tools/site/pages.
+The project page in other languages is made by i18n.py, beside this file.
 Links between them become links between pages; links to anything else in the
 repository go to GitHub. It also writes sitemap.xml. What it writes is not
 committed (.gitignore): the Pages workflow runs it before publishing.
@@ -14,6 +15,7 @@ committed (.gitignore): the Pages workflow runs it before publishing.
 import datetime, html, json, os, posixpath, re, subprocess, sys
 from markdown_it import MarkdownIt
 from mdit_py_plugins.anchors import anchors_plugin
+import i18n
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
@@ -69,6 +71,7 @@ def changed(path):
 
 md = MarkdownIt("commonmark", {"html": True}).enable("table").enable("strikethrough").use(anchors_plugin, min_level=2, max_level=4, slug_func=slug)
 where = {src: "/" + url + "/" for src, url, *_ in DOCS}
+where.update({f"docs/i18n/README.{code}.md": f"/{code}/" for code, *_ in i18n.LANGUAGES})
 
 
 def relink(target, source):
@@ -250,6 +253,8 @@ def main():
 
     for url, src in STATIC:
         made.append((f"{BASE}/{url}", changed(src or "site/index.html")))
+    for code in i18n.build():
+        made.append((f"{BASE}/{code}/", max(changed("site/index.html"), changed(f"tools/site/i18n/{code}.json"))))
     made.sort()
     with open(os.path.join(SITE, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')

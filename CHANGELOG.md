@@ -5,6 +5,7 @@
 ### Added
 
 - **GPUs in the manifest** (#114). `"gpus": {"count": 1}`, `{"all": true}` or `{"ids": ["0", "GPU-..."]}` gives a capsule the host's NVIDIA graphics processors to compute on. It is given the device files of the GPUs it asked for and no others, and the host driver's own libraries, read-only, in `/usr/lib/capsule-gpu`, so one sealed capsule runs on hosts with different driver versions. The request is sealed: a release cannot take a GPU it was not signed for, and a host that cannot give what was sealed refuses and logs why. With root and without, with nothing of the maker's to install beside the driver. `capsule host -gpus` shows what a host has; `capsule inspect` says whether this host could run a release that asks. [docs/GPU.md](docs/GPU.md).
+- **The project page and the README in nine more languages** (#143): Russian, Simplified Chinese, Turkish, French, Brazilian Portuguese, Spanish, German, Italian and Arabic, at `runcapsule.io/ru/`, `/zh/`, `/tr/`, `/fr/`, `/pt/`, `/es/`, `/de/`, `/it/` and `/ar/`, and in `docs/i18n/`. Nobody is sent to one by their browser's language; there is a menu. Both are made from one set of translated texts by `tools/site/i18n.py`, out of the English page. A text that changes in English is shown in English until it is translated again, and the tests say which those are, so a translation cannot go on saying what the English page no longer says. The documentation, the changelog and capsule's own messages stay in English.
 
 ### Changed
 
@@ -21,6 +22,7 @@
 - **GPU use is not in `capsule metrics` or on the dashboard**, `scale` does not follow it, and a fleet does not place a release by which hosts have a GPU.
 - **NVIDIA only, and not for root filesystems built on musl** (Alpine): the driver's libraries need the GNU C library.
 - **A capsule sealed with `-outer` by 0.23.0 does not open on an earlier release** (#139): its seal names its archive and is signed under another heading, which an earlier release reports as `seal signature is invalid`. Upgrade the hosts before sealing for them with `-outer`; without `-outer` nothing changed. In the other direction nothing breaks: what 0.15.0 to 0.22.0 sealed with `-outer` goes on opening, but with capsule's own cipher the first to handle the archive, as then (the README said "AES-GCM first" where it meant which check refuses first; it now says exactly what happens, #140). Sealing such a capsule again gives it a seal that names its archive. A host cannot yet be told to refuse the ones that have none.
+- **The translations have not been reviewed by native speakers** (#143), and each says so and says that the English text is the one that counts. The words inside the pictures are in English in all of them.
 
 ## 0.22.0
 
