@@ -8,6 +8,17 @@
 <link rel="canonical" href="https://runcapsule.io/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="alternate" type="text/markdown" href="https://runcapsule.io/llms.txt" title="capsule, for language models">
+<link rel="alternate" hreflang="en" href="https://runcapsule.io/">
+<link rel="alternate" hreflang="ru" href="https://runcapsule.io/ru/">
+<link rel="alternate" hreflang="zh-Hans" href="https://runcapsule.io/zh/">
+<link rel="alternate" hreflang="tr" href="https://runcapsule.io/tr/">
+<link rel="alternate" hreflang="fr" href="https://runcapsule.io/fr/">
+<link rel="alternate" hreflang="pt-BR" href="https://runcapsule.io/pt/">
+<link rel="alternate" hreflang="es" href="https://runcapsule.io/es/">
+<link rel="alternate" hreflang="de" href="https://runcapsule.io/de/">
+<link rel="alternate" hreflang="it" href="https://runcapsule.io/it/">
+<link rel="alternate" hreflang="ar" href="https://runcapsule.io/ar/">
+<link rel="alternate" hreflang="x-default" href="https://runcapsule.io/">
 <link rel="sitemap" type="application/xml" href="https://runcapsule.io/sitemap.xml">
 <meta property="og:title" content="capsule: runs nothing unless it is sealed, trusted and allowed">
 <meta property="og:site_name" content="capsule">
@@ -75,6 +86,12 @@
   nav { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; }
   nav a { color: var(--soft); text-decoration: none; }
   nav a:hover { color: var(--ink); }
+
+  .langs { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; margin: 0; padding: 12px 0 0; list-style: none; font-size: 14px; }
+  .langs a { color: var(--soft); text-decoration: none; display: inline-block; padding: 3px 0; }
+  .langs a:hover { color: var(--ink); text-decoration: underline; }
+  .langs a[aria-current] { color: var(--ink); font-weight: 600; }
+  .translated { font-size: 14.5px; color: var(--soft); border: 1px solid var(--rule); background: var(--panel); border-radius: 10px; padding: 10px 16px; margin: 6px 0 0; }
 
   .hero { padding: 56px 0 44px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; align-items: center; }
   .eyebrow { font: 500 13px var(--mono); color: var(--seal-ink); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 18px; }
@@ -240,6 +257,7 @@
   .play .toggle input { width: 17px; height: 17px; accent-color: var(--seal); }
   .checks { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
   .checks li { display: grid; grid-template-columns: 1.5em 5.2em minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 15px; border: 1.5px solid var(--rule); border-radius: 10px; padding: 8px 12px; }
+  html:not([lang="en"]) .checks li { grid-template-columns: 1.5em 8.2em minmax(0, 1fr); }
   .checks li b { font: 600 14px var(--mono); }
   .checks li span.why { color: var(--soft); font-size: 14px; }
   .checks li.yes { border-color: var(--ok); } .checks li.yes .mk { color: var(--ok); }
@@ -274,6 +292,23 @@
     .links { grid-template-columns: 1fr; }
     header.top { flex-direction: column; align-items: flex-start; }
   }
+
+  /* Arabic is read from the right; commands, code and capsule's own messages are not. */
+  [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+  [dir="rtl"] td.num, [dir="rtl"] th.num, [dir="rtl"] .bar .v { text-align: left; }
+  [dir="rtl"] .not div { border-right: 0; border-left: 1px solid var(--rule); }
+  [dir="rtl"] .not div:last-child { border-left: 0; }
+  [dir="rtl"] .pillars ul, [dir="rtl"] .fits ul { padding-left: 0; padding-right: 1.1em; }
+  [dir="rtl"] .gate, [dir="rtl"] pre, [dir="rtl"] .cmd, [dir="rtl"] .play textarea, [dir="rtl"] .art { direction: ltr; text-align: left; }
+  [dir="rtl"] .art figcaption { direction: rtl; text-align: right; margin-left: auto; }
+  [dir="rtl"] code, [dir="rtl"] .num, [dir="rtl"] .bar .v { direction: ltr; unicode-bidi: isolate; }
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] .eyebrow, [dir="rtl"] th { letter-spacing: 0; }
+  [dir="rtl"] h1 em { font-style: normal; }
+  [dir="rtl"] .skip { left: auto; right: 12px; }
+  [dir="rtl"] .eyebrow, [dir="rtl"] .version, [dir="rtl"] .lead, [dir="rtl"] .not b, [dir="rtl"] th, [dir="rtl"] .replay, [dir="rtl"] .checks li b { font-family: var(--sans); }
+  [dir="rtl"] .gate .dim, [dir="rtl"] pre .c { unicode-bidi: plaintext; }
+  @media (max-width: 860px) { [dir="rtl"] .not div { border-left: 0; } }
+  [lang^="zh"] h1 em { font-style: normal; white-space: nowrap; }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "capsule", "description": "A daemonless Linux runtime that runs a program only if it is sealed, trusted and allowed. A capsule is a signed directory; there is no daemon, no image format and no registry.", "url": "https://runcapsule.io/", "image": "https://runcapsule.io/art/card.png", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Application runtime and sandbox", "operatingSystem": "Linux", "processorRequirements": "x86-64 or arm64", "downloadUrl": "https://github.com/efops/capsule/releases/latest", "installUrl": "https://runcapsule.io/install.sh", "license": "https://github.com/efops/capsule/blob/main/LICENSE", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "codeRepository": "https://github.com/efops/capsule", "programmingLanguage": ["Go", "Rust"], "featureList": ["Runs only what is sealed, trusted and allowed", "No daemon, no image format, no registry", "Conditions sealed into the signature: approvals, time windows, host lists, run counts", "Hybrid post-quantum signatures and key exchange (ML-DSA-87, ML-KEM-1024)", "Kernel sandbox: namespaces, system call allow list, cgroup limits", "Orchestration with no scheduler, control plane or leader", "Runs without root"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is capsule?", "acceptedAnswer": {"@type": "Answer", "text": "capsule is a runtime for Linux that starts a program only after three checks: it is sealed (nothing changed since it was signed), trusted (signed by a key this host trusts) and allowed (the conditions sealed inside it hold). A capsule is a plain directory with a manifest, a root filesystem and a signature. There is no daemon, no image format and no registry."}}, {"@type": "Question", "name": "Is capsule a container runtime?", "acceptedAnswer": {"@type": "Answer", "text": "It confines programs with the same kernel features containers use: its own process, mount, network, IPC and hostname namespaces, a read-only root filesystem, no capabilities, a system call allow list and cgroup limits. What differs is everything around that: nothing runs in the background, a release is a signed directory and not an image, and a host refuses whatever is not sealed, trusted and allowed."}}, {"@type": "Question", "name": "How is it different from an engine that runs images, or from a cluster orchestrator?", "acceptedAnswer": {"@type": "Answer", "text": "An engine that runs images will start whatever it is handed, and signing is an extra. A cluster orchestrator needs a control plane that must stay up and be secured. capsule has neither: the check is in the only path to starting a program, the rules are part of what is signed, and hosts place and take over work from one signed file and a public random beacon, with no scheduler and no leader."}}, {"@type": "Question", "name": "How do I install capsule?", "acceptedAnswer": {"@type": "Answer", "text": "One line on the Linux host: curl -fsSL https://runcapsule.io/install.sh | sudo sh. On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux it adds capsule's signed repository and installs the package with apt, dnf, yum, zypper or apk, so capsule is upgraded with the rest of the system. On other distributions it downloads the latest release's archive and checks it against the release's SHA-256 list. The repositories can also be added by hand."}}, {"@type": "Question", "name": "Which Linux distributions does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Every test suite is run on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2."}}, {"@type": "Question", "name": "Does capsule need root?", "acceptedAnswer": {"@type": "Answer", "text": "No. Capsules run in a user namespace. A small helper adds what only root can do, such as fast tunnels, sized volumes and ports below 1024, to members of one group and as far as the operator allows. That holds on hosts without systemd too, such as Alpine: there the helper also gives a user's capsule its cgroup."}}, {"@type": "Question", "name": "Does the Linux kernel itself hold a capsule to its seal?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, where the filesystem can. Every file of the copy a host runs is put under fs-verity, a part of Linux since 5.4: the kernel then refuses any write to those files, root's included, and checks every block it reads from the disk against a hash tree. A start compares the digests the kernel names with the ones recorded when the copy was read against the seal. On btrfs this needs nothing; on ext4, sudo capsule guard on turns the feature on; on XFS, which has no fs-verity, each capsule is kept in a small ext4 filesystem of its own. A host can refuse to run anything the kernel does not hold. fs-verity guards a file's contents, not the folder it is in: root can still replace a whole file, which the next start notices."}}, {"@type": "Question", "name": "Can I use the software I already package as images?", "acceptedAnswer": {"@type": "Answer", "text": "capsule does not read image formats or pull from registries. A capsule is built from any root filesystem as a tar archive or a directory, for example a distribution's minimal root filesystem with your program added, and can be declared in CUE."}}, {"@type": "Question", "name": "Is capsule ready for post-quantum cryptography?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Everything is hybrid, a classical scheme together with a post-quantum one, so an attacker must break both: Ed25519 with ML-DSA-87 for signatures and X25519 with ML-KEM-1024 for wrapping keys and for tunnels. Higher key levels add SLH-DSA, a shared secret and Classic McEliece."}}, {"@type": "Question", "name": "Is capsule open source?", "acceptedAnswer": {"@type": "Answer", "text": "It is source available under the Functional Source License: free to use, change and run, but not to resell as a competing product. Each version becomes Apache 2.0 two years after its release."}}, {"@type": "Question", "name": "Has capsule been audited?", "acceptedAnswer": {"@type": "Answer", "text": "No. capsule is young and written by one author, and it has not had an independent security audit. Its tests run on eight Linux distributions before every release, and its own cipher, which is only ever a second layer over AES-256-GCM, has an open challenge for anyone to break."}}]}</script>
@@ -282,6 +317,18 @@
 <body>
 <a class="skip" href="#top">Skip to the content</a>
 <div class="wrap">
+  <ul class="langs" aria-label="Language">
+    <li><a href="/" lang="en" hreflang="en" aria-current="page">English</a></li>
+    <li><a href="/ru/" lang="ru" hreflang="ru">Русский</a></li>
+    <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+    <li><a href="/tr/" lang="tr" hreflang="tr">Türkçe</a></li>
+    <li><a href="/fr/" lang="fr" hreflang="fr">Français</a></li>
+    <li><a href="/pt/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
+    <li><a href="/es/" lang="es" hreflang="es">Español</a></li>
+    <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
+    <li><a href="/it/" lang="it" hreflang="it">Italiano</a></li>
+    <li><a href="/ar/" lang="ar" hreflang="ar">العربية</a></li>
+  </ul>
   <header class="top">
     <a class="mark" href="#top" aria-label="capsule">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
@@ -672,30 +719,34 @@ apk add capsule</pre>
   document.documentElement.classList.add("js");
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
+  // Marks a text for the translated pages (tools/site/i18n.py); here it is the text itself.
+  // What capsule prints is not marked: it is in English everywhere.
+  function T(text) { return text; }
+  function fill(text) { var a = arguments; return text.replace(/\{(\d)\}/g, function (_, n) { return a[+n + 1]; }); }
 
   // ---- the terminal: each situation is what capsule really prints ----
   // c = a command, o = output it passes, x = a refusal, n = a comment, "" = a blank line
   var S = {
-    approvals: { note: "Conditions are sealed into the manifest. Two named people must sign before this one runs, and any change undoes the seal.", lines: [
+    approvals: { note: T("Conditions are sealed into the manifest. Two named people must sign before this one runs, and any change undoes the seal."), lines: [
       ["c", "capsule run vault"], ["x", "capsule: refusing to run: has 0 of 2 required approvals"], [""],
-      ["n", "# alice and bob each sign their approval"], ["c", "capsule run vault"], ["o", "opened"], [""],
+      ["n", T("# alice and bob each sign their approval")], ["c", "capsule run vault"], ["o", "opened"], [""],
       ["c", "echo x >> vault/rootfs/etc/motd"], ["c", "capsule run vault"], ["x", "capsule: refusing to run: rootfs was changed after sealing"]] },
-    changed: { note: "The seal covers the manifest too, so limits and conditions cannot be loosened after signing.", lines: [
+    changed: { note: T("The seal covers the manifest too, so limits and conditions cannot be loosened after signing."), lines: [
       ["c", "capsule run vault"], ["o", "opened"], [""],
-      ["n", "# raise its memory limit by editing the manifest"], ["c", "vi vault/capsule.json"], ["c", "capsule run vault"],
+      ["n", T("# raise its memory limit by editing the manifest")], ["c", "vi vault/capsule.json"], ["c", "capsule run vault"],
       ["x", "capsule: refusing to run: capsule.json was changed after sealing"], [""],
-      ["n", "# only someone holding a signing key can make the change stand"], ["c", "capsule seal -key dev.key vault"]] },
-    signer: { note: "A host runs only what a key in its own trust folder has sealed. A valid signature from anyone else is not enough.", lines: [
-      ["n", "# the same capsule, copied to a host that does not know the signer"], ["c", "capsule run vault"],
+      ["n", T("# only someone holding a signing key can make the change stand")], ["c", "capsule seal -key dev.key vault"]] },
+    signer: { note: T("A host runs only what a key in its own trust folder has sealed. A valid signature from anyone else is not enough."), lines: [
+      ["n", T("# the same capsule, copied to a host that does not know the signer")], ["c", "capsule run vault"],
       ["x", "capsule: refusing to run: sealed by a key this host does not trust"], [""],
-      ["n", "# the host's operator decides whom to trust"], ["c", "sudo cp dev.pub /etc/capsule/trust.d/"], ["c", "capsule run vault"], ["o", "opened"]] },
-    early: { note: "A time window is part of the seal. With a time lock, the capsule cannot even be decrypted before its moment.", lines: [
-      ["n", "# sealed with \"not_before\": \"2099-01-01T00:00:00Z\""], ["c", "capsule run vault"],
+      ["n", T("# the host's operator decides whom to trust")], ["c", "sudo cp dev.pub /etc/capsule/trust.d/"], ["c", "capsule run vault"], ["o", "opened"]] },
+    early: { note: T("A time window is part of the seal. With a time lock, the capsule cannot even be decrypted before its moment."), lines: [
+      ["n", T("# sealed with \"not_before\": \"2099-01-01T00:00:00Z\"")], ["c", "capsule run vault"],
       ["x", "capsule: refusing to run: time-locked until 2099-01-01T00:00:00Z"], [""],
-      ["n", "# every refusal is in the host's signed record"], ["c", "capsule log | tail -1"], ["o", "214 entries, chain intact, head sha256:9f2c41d0…"]] },
-    metrics: { note: "Each capsule's supervisor records what it does. No daemon, no collector, no model: a comparison with the capsule's own past.", lines: [
+      ["n", T("# every refusal is in the host's signed record")], ["c", "capsule log | tail -1"], ["o", "214 entries, chain intact, head sha256:9f2c41d0…"]] },
+    metrics: { note: T("Each capsule's supervisor records what it does. No daemon, no collector, no model: a comparison with the capsule's own past."), lines: [
       ["c", "capsule metrics web"],
-      ["n", "# (the table of figures is left out here)"], [""],
+      ["n", T("# (the table of figures is left out here)")], [""],
       ["x", "web: the kernel killed it for memory 1 time(s): its memory"],
       ["x", "     limit is too low for what it does, or it leaks"],
       ["x", "web: memory is far above its usual: 212M now, 78M before"]] }
@@ -744,7 +795,7 @@ apk add capsule</pre>
   var art = [].slice.call(document.querySelectorAll(".art img")), motion = $("motion");
   function setMotion(stop) {
     still = stop; document.documentElement.classList.toggle("still", stop);
-    motion.setAttribute("aria-pressed", String(stop)); motion.textContent = stop ? "Animations paused" : "Pause the animations";
+    motion.setAttribute("aria-pressed", String(stop)); motion.textContent = stop ? T("Animations paused") : T("Pause the animations");
     art.forEach(function (im) { var base = im.getAttribute("src").split("#")[0]; im.setAttribute("src", stop ? base + "#still" : base); });
   }
   if (!still) {
@@ -753,14 +804,14 @@ apk add capsule</pre>
     try { if (localStorage.getItem("capsule-still")) { setMotion(true); play(current); } } catch (e) {}
   }
   function scrollers() { [].forEach.call(document.querySelectorAll(".art"), function (f) {
-    if (f.scrollWidth > f.clientWidth) { f.tabIndex = 0; f.setAttribute("role", "group"); f.setAttribute("aria-label", "A picture wider than the screen: scroll it sideways"); }
+    if (f.scrollWidth > f.clientWidth) { f.tabIndex = 0; f.setAttribute("role", "group"); f.setAttribute("aria-label", T("A picture wider than the screen: scroll it sideways")); }
     else { f.removeAttribute("tabindex"); f.removeAttribute("role"); f.removeAttribute("aria-label"); }
   }); }
   scrollers(); window.addEventListener("resize", scrollers);
   note.textContent = S.approvals.note;
 
   // ---- the benchmark as bars ----
-  var rows = [["Host, isolated core", 23, 20], ["Capsule, latency profile", 20, 14, 1], ["Host, shared core", 11686, 1930], ["Capsule, shared cores", 8001, 2376]];
+  var rows = [[T("Host, isolated core"), 23, 20], [T("Capsule, latency profile"), 20, 14, 1], [T("Host, shared core"), 11686, 1930], [T("Capsule, shared cores"), 8001, 2376]];
   var bars = $("bars"); $("bench").hidden = false;
   rows.forEach(function (r) {
     var d = document.createElement("div"); d.className = "bar" + (r[3] ? " ours" : "");
@@ -772,7 +823,7 @@ apk add capsule</pre>
     [].forEach.call(bars.children, function (d, k) {
       var v = rows[k][i + 1];
       d.querySelector(".fill").style.width = (100 * Math.log10(v) / top).toFixed(1) + "%";
-      d.querySelector(".v").textContent = v.toLocaleString("en") + " µs";
+      d.querySelector(".v").textContent = v.toLocaleString(document.documentElement.lang) + " µs";
     });
   }
   press("#bench .seg button", function (b) { draw(+b.dataset.i); });
@@ -782,12 +833,12 @@ apk add capsule</pre>
 
   // ---- what each distribution needs ----
   var D = {
-    ubuntu: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl", "Every suite passes, as root and without root, on x86-64; 25.04 also on arm64."],
-    debian: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session", "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell."],
-    rocky: ["sudo dnf install -y epel-release && sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself."],
-    fedora: ["sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes with SELinux enforcing."],
-    suse: ["sudo zypper install -y shadow wireguard-tools cryptsetup e2fsprogs nftables curl", "Every suite passes, as root and without root."],
-    alpine: ["doas apk add shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux curl", "Every suite passes, as root and without root. There is no systemd, so two small services of capsule's stand in for it under OpenRC. Without root: join the capsule group and add yourself to /etc/subuid and /etc/subgid."]
+    ubuntu: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl", T("Every suite passes, as root and without root, on x86-64; 25.04 also on arm64.")],
+    debian: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session", T("Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.")],
+    rocky: ["sudo dnf install -y epel-release && sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.")],
+    fedora: ["sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes with SELinux enforcing.")],
+    suse: ["sudo zypper install -y shadow wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes, as root and without root.")],
+    alpine: ["doas apk add shadow-uidmap wireguard-tools cryptsetup e2fsprogs nftables util-linux curl", T("Every suite passes, as root and without root. There is no systemd, so two small services of capsule's stand in for it under OpenRC. Without root: join the capsule group and add yourself to /etc/subuid and /etc/subgid.")]
   };
   press("#distros button", function (b) { $("distro-cmd").textContent = D[b.dataset.d][0]; $("distro-note").textContent = D[b.dataset.d][1]; });
 
@@ -809,7 +860,7 @@ apk add capsule</pre>
     var label = b.textContent;
     b.addEventListener("click", function () {
       var text = $(b.dataset.copy).textContent.split("\n").filter(function (l) { return l.trim() && l.trim()[0] !== "#"; }).join("\n");
-      navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = label; }, 1400); });
+      navigator.clipboard.writeText(text).then(function () { b.textContent = T("Copied"); setTimeout(function () { b.textContent = label; }, 1400); });
     });
   });
   // ---- the gate, to try ----
@@ -844,26 +895,26 @@ apk add capsule</pre>
         var out = [line("c", "capsule run vault")], checks = [], refusal = null, policy = null;
         try { policy = (JSON.parse(manifest).policy || {}).approvals || null; } catch (e) { policy = "bad"; }
         // capsule's order: is there a seal, whose is it, does it still fit, do its conditions hold.
-        if (!seal) { refusal = "capsule is not sealed"; checks = [check("no", "sealed", "there is no seal yet"), check("skip", "trusted", "not looked at"), check("skip", "allowed", "not looked at")]; }
+        if (!seal) { refusal = "capsule is not sealed"; checks = [check("no", T("sealed"), T("there is no seal yet")), check("skip", T("trusted"), T("not looked at")), check("skip", T("allowed"), T("not looked at"))]; }
         else {
           var trusted = seal.key === "dev" && $("p-trust").checked;
           var fits = seal.manifest === h[0] && seal.rootfs === h[1];
           if (!trusted) refusal = "sealed by a key this host does not trust";
           else if (seal.manifest !== h[0]) refusal = "capsule.json was changed after sealing";
           else if (seal.rootfs !== h[1]) refusal = "rootfs was changed after sealing";
-          checks.push(check(trusted ? "yes" : "no", "trusted", trusted ? "sealed by dev, whom this host trusts" : seal.key === "dev" ? "this host no longer trusts dev" : "sealed by stranger, whom this host does not know"));
-          checks.push(trusted ? check(fits ? "yes" : "no", "sealed", fits ? "manifest and files are what was signed" : seal.manifest !== h[0] ? "the manifest is not the one that was signed" : "a file is not the one that was signed") : check("skip", "sealed", "not looked at"));
+          checks.push(check(trusted ? "yes" : "no", T("trusted"), trusted ? T("sealed by dev, whom this host trusts") : seal.key === "dev" ? T("this host no longer trusts dev") : T("sealed by stranger, whom this host does not know")));
+          checks.push(trusted ? check(fits ? "yes" : "no", T("sealed"), fits ? T("manifest and files are what was signed") : seal.manifest !== h[0] ? T("the manifest is not the one that was signed") : T("a file is not the one that was signed")) : check("skip", T("sealed"), T("not looked at")));
           if (!refusal) {
             var need = policy && policy !== "bad" ? (+policy.required || 0) : 0, have = 0;
             (policy && policy.signers || []).forEach(function (n) { if (approved[n]) have++; });
             if (have < need) refusal = "has " + have + " of " + need + " required approvals";
-            checks.push(check(refusal ? "no" : "yes", "allowed", need ? have + " of " + need + " approvals for this seal" : "its policy asks for nothing more"));
-          } else checks.push(check("skip", "allowed", "not looked at"));
+            checks.push(check(refusal ? "no" : "yes", T("allowed"), need ? fill(T("{0} of {1} approvals for this seal"), have, need) : T("its policy asks for nothing more")));
+          } else checks.push(check("skip", T("allowed"), T("not looked at")));
         }
-        out.push(refusal ? line("x", "capsule: refusing to run: " + refusal) : line("o", file.trim() || "(nothing printed)"));
+        out.push(refusal ? line("x", "capsule: refusing to run: " + refusal) : line("o", file.trim() || T("(nothing printed)")));
         $("p-checks").replaceChildren.apply($("p-checks"), checks);
         $("p-out").replaceChildren.apply($("p-out"), out);
-        $("p-sealed").textContent = seal ? "sealed sha256:" + seal.rootfs.slice(0, 12) + "\u2026 by " + seal.key : "not sealed";
+        $("p-sealed").textContent = seal ? fill(T("sealed {0} by {1}"), "sha256:" + seal.rootfs.slice(0, 12) + "\u2026", seal.key) : T("not sealed");
         $("p-alice").setAttribute("aria-pressed", String(!!approved.alice)); $("p-bob").setAttribute("aria-pressed", String(!!approved.bob));
       });
     }
