@@ -176,7 +176,7 @@ def english():
 def texts():
     found = {}
     page = english()
-    menu = re.search(r'  <ul class="langs".*?</ul>\n', page, re.S).group()
+    menu = re.search(MENU, page, re.S).group()
     Page(lambda t: found.setdefault(t, t)).whole(page.replace(menu, ""))
     for t in NOTICE:
         found.setdefault(t, t)
@@ -200,10 +200,18 @@ def notice(say, code):
     return ("" if code == "zh" else " ").join(said)
 
 
+GLOBE = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 1.9 2.9 4 2.9 6.4S10 12.5 8 14.4C6 12.5 5.1 10.4 5.1 8S6 3.5 8 1.6z"/></svg>'
+CHEVRON = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.75 5 6.75 8 3.75"/></svg>'
+MENU = r'    <details class="langs">.*?</details>\n'
+
+
 def menu(current, label):
+    """The language toggle in the header: a button with the current language, and the list it opens."""
     items = [("", "en", "English")] + [(c + "/", t, n) for c, t, n, _ in LANGUAGES]
-    rows = "".join(f'    <li><a href="/{path}" lang="{t}" hreflang="{t}"{" aria-current=" + chr(34) + "page" + chr(34) if path.rstrip("/") == current else ""}>{name}</a></li>\n' for path, t, name in items)
-    return f'  <ul class="langs" aria-label="{html.escape(label, quote=True)}">\n{rows}  </ul>\n'
+    here = next((t, n) for path, t, n in items if path.rstrip("/") == current)
+    rows = "".join(f'        <li><a href="/{path}" lang="{t}" hreflang="{t}"{" aria-current=" + chr(34) + "page" + chr(34) if path.rstrip("/") == current else ""}>{name}</a></li>\n' for path, t, name in items)
+    return (f'    <details class="langs">\n      <summary>{GLOBE}<span class="sr">{html.escape(label)}:</span> <span lang="{here[0]}">{here[1]}</span>{CHEVRON}</summary>\n'
+            f'      <ul>\n{rows}      </ul>\n    </details>\n')
 
 
 def alternates():
@@ -218,9 +226,10 @@ def plain(text):
 def build_page(code, lang, comma):
     say = speaker(code)
     page = english()
-    page = re.sub(r'  <ul class="langs".*?</ul>\n', "<!-- languages -->", page, flags=re.S)
+    page = re.sub(MENU, "<!-- languages -->", page, flags=re.S)
     page = Page(say).whole(page)
-    page = page.replace("<!-- languages -->", menu(code, say("Language")) + f'  <p class="translated">{notice(say, code)}</p>\n')
+    page = page.replace("<!-- languages -->", menu(code, say("Language")))
+    page = page.replace("  </header>\n", f'  </header>\n  <p class="translated">{notice(say, code)}</p>\n', 1)
     page = page.replace('<html lang="en">', f'<html lang="{lang}"' + (' dir="rtl">' if code in RIGHT_TO_LEFT else ">"), 1)
     page = page.replace(f'<link rel="canonical" href="{BASE}/">', f'<link rel="canonical" href="{BASE}/{code}/">')
     page = page.replace(f'<meta property="og:url" content="{BASE}/">', f'<meta property="og:url" content="{BASE}/{code}/">')

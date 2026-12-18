@@ -9,6 +9,7 @@
 
 ### Changed
 
+- **The project page has a language toggle in its header** (#145), in place of the row of ten languages above it: a button that shows the current language and opens the list. It works without scripts, closes with Escape or a click elsewhere, and opens to the left on the Arabic page.
 - **With `seal -outer`, a standard hash now sees an archive before capsule's own cipher does** (#139). That cipher is the outer layer, so it came off before AES-GCM had checked anything: the code only its author has reviewed was the first to handle bytes nobody had vouched for. The seal now names the archive (`"archive"`, the SHA-512 of `rootfs.enc`) under the signature. A host hashes the whole archive and compares it with the seal before the cipher is given a byte, and hashes it again while opening it, so one exchanged in between is refused too; a changed archive is refused with `rootfs.enc is not the archive that was sealed`. The name cannot be taken out of a seal, nor put into one signed without it. A capsule's id does not change: it is still its files and its manifest, so approvals, revocations and run counts apply as before. Raised by a reader of the cipher's description.
 
 ### Fixed

@@ -83,14 +83,24 @@
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
   .mark { display: flex; align-items: center; gap: 10px; font: 600 18px var(--mono); color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
   .mark svg { width: 30px; height: 30px; flex: none; }
-  nav { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; }
+  nav { display: flex; gap: 8px 22px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 15px; }
   nav a { color: var(--soft); text-decoration: none; }
   nav a:hover { color: var(--ink); }
 
-  .langs { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; margin: 0; padding: 12px 0 0; list-style: none; font-size: 14px; }
-  .langs a { color: var(--soft); text-decoration: none; display: inline-block; padding: 3px 0; }
-  .langs a:hover { color: var(--ink); text-decoration: underline; }
-  .langs a[aria-current] { color: var(--ink); font-weight: 600; }
+  .langs { position: relative; flex: none; font-size: 14px; }
+  .langs summary { list-style: none; display: flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; white-space: nowrap; user-select: none; }
+  .langs summary::-webkit-details-marker { display: none; }
+  .langs summary:hover { border-color: var(--soft); }
+  .langs summary:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+  .langs summary svg { width: 16px; height: 16px; flex: none; color: var(--soft); }
+  .langs summary .chev { width: 10px; height: 10px; }
+  .langs[open] summary .chev { transform: rotate(180deg); }
+  .langs ul { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 20; margin: 0; padding: 6px; list-style: none; min-width: 200px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16); }
+  .langs li { margin: 0; padding: 0; }
+  .langs a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .langs a:hover { background: var(--paper); }
+  .langs a[aria-current] { font-weight: 600; }
+  .langs a[aria-current]::after { content: "\2713"; color: var(--seal); }
   .translated { font-size: 14.5px; color: var(--soft); border: 1px solid var(--rule); background: var(--panel); border-radius: 10px; padding: 10px 16px; margin: 6px 0 0; }
 
   .hero { padding: 56px 0 44px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; align-items: center; }
@@ -286,11 +296,19 @@
     .links.demos { grid-template-columns: 1fr; }
     nav { gap: 16px; }
   }
+  @media (max-width: 1100px) {
+    header.top { flex-wrap: wrap; }
+    .langs { margin-inline-start: auto; }
+    nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
+  }
+  /* The menu is longer in most other languages than the header is wide, so there it has a row of its own. */
+  html:not([lang="en"]) header.top { flex-wrap: wrap; }
+  html:not([lang="en"]) .langs { margin-inline-start: auto; }
+  html:not([lang="en"]) nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   @media (max-width: 480px) {
     body { font-size: 16px; }
     .wrap { padding: 0 16px; }
     .links { grid-template-columns: 1fr; }
-    header.top { flex-direction: column; align-items: flex-start; }
   }
 
   /* Arabic is read from the right; commands, code and capsule's own messages are not. */
@@ -317,18 +335,6 @@
 <body>
 <a class="skip" href="#top">Skip to the content</a>
 <div class="wrap">
-  <ul class="langs" aria-label="Language">
-    <li><a href="/" lang="en" hreflang="en" aria-current="page">English</a></li>
-    <li><a href="/ru/" lang="ru" hreflang="ru">Русский</a></li>
-    <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
-    <li><a href="/tr/" lang="tr" hreflang="tr">Türkçe</a></li>
-    <li><a href="/fr/" lang="fr" hreflang="fr">Français</a></li>
-    <li><a href="/pt/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
-    <li><a href="/es/" lang="es" hreflang="es">Español</a></li>
-    <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
-    <li><a href="/it/" lang="it" hreflang="it">Italiano</a></li>
-    <li><a href="/ar/" lang="ar" hreflang="ar">العربية</a></li>
-  </ul>
   <header class="top">
     <a class="mark" href="#top" aria-label="capsule">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
@@ -345,6 +351,21 @@
       <a href="/docs/">Docs</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 1.9 2.9 4 2.9 6.4S10 12.5 8 14.4C6 12.5 5.1 10.4 5.1 8S6 3.5 8 1.6z"/></svg><span class="sr">Language:</span> <span lang="en">English</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.75 5 6.75 8 3.75"/></svg></summary>
+      <ul>
+        <li><a href="/" lang="en" hreflang="en" aria-current="page">English</a></li>
+        <li><a href="/ru/" lang="ru" hreflang="ru">Русский</a></li>
+        <li><a href="/zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+        <li><a href="/tr/" lang="tr" hreflang="tr">Türkçe</a></li>
+        <li><a href="/fr/" lang="fr" hreflang="fr">Français</a></li>
+        <li><a href="/pt/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
+        <li><a href="/es/" lang="es" hreflang="es">Español</a></li>
+        <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
+        <li><a href="/it/" lang="it" hreflang="it">Italiano</a></li>
+        <li><a href="/ar/" lang="ar" hreflang="ar">العربية</a></li>
+      </ul>
+    </details>
   </header>
 
   <main id="top" tabindex="-1">
@@ -719,6 +740,14 @@ apk add capsule</pre>
   document.documentElement.classList.add("js");
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (id) { return document.getElementById(id); };
+  // The language toggle closes on Escape and on a click anywhere else.
+  var langs = document.querySelector(".langs");
+  if (langs) {
+    document.addEventListener("click", function (e) { if (!langs.contains(e.target)) langs.open = false; });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && langs.open) { langs.open = false; langs.querySelector("summary").focus(); }
+    });
+  }
   // Marks a text for the translated pages (tools/site/i18n.py); here it is the text itself.
   // What capsule prints is not marked: it is in English everywhere.
   function T(text) { return text; }
