@@ -273,11 +273,6 @@
   "its policy asks for nothing more": "la sua politica non chiede altro",
   "(nothing printed)": "(non è stato stampato nulla)",
   "sealed {0} by {1}": "sigillata {0} da {1}",
-  "not sealed": "non sigillata",
-  "This is a translation. The English text is the one that counts.": "Questa è una traduzione. Fa fede il testo inglese.",
-  "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.": "Non è ancora stata rivista da una persona madrelingua. <1>Le correzioni sono benvenute</1>.",
-  "The documentation it links to is in English.": "La documentazione a cui rimanda è in inglese.",
-  "Language": "Lingua",
-  "Documentation, in English": "Documentazione, in inglese"
+  "not sealed": "non sigillata"
  }
 }

@@ -17,7 +17,6 @@
 <link rel="alternate" hreflang="es" href="https://runcapsule.io/es/">
 <link rel="alternate" hreflang="de" href="https://runcapsule.io/de/">
 <link rel="alternate" hreflang="it" href="https://runcapsule.io/it/">
-<link rel="alternate" hreflang="ar" href="https://runcapsule.io/ar/">
 <link rel="alternate" hreflang="x-default" href="https://runcapsule.io/">
 <link rel="sitemap" type="application/xml" href="https://runcapsule.io/sitemap.xml">
 <meta property="og:title" content="capsule: runs nothing unless it is sealed, trusted and allowed">
@@ -311,21 +310,6 @@
     .links { grid-template-columns: 1fr; }
   }
 
-  /* Arabic is read from the right; commands, code and capsule's own messages are not. */
-  [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
-  [dir="rtl"] td.num, [dir="rtl"] th.num, [dir="rtl"] .bar .v { text-align: left; }
-  [dir="rtl"] .not div { border-right: 0; border-left: 1px solid var(--rule); }
-  [dir="rtl"] .not div:last-child { border-left: 0; }
-  [dir="rtl"] .pillars ul, [dir="rtl"] .fits ul { padding-left: 0; padding-right: 1.1em; }
-  [dir="rtl"] .gate, [dir="rtl"] pre, [dir="rtl"] .cmd, [dir="rtl"] .play textarea, [dir="rtl"] .art { direction: ltr; text-align: left; }
-  [dir="rtl"] .art figcaption { direction: rtl; text-align: right; margin-left: auto; }
-  [dir="rtl"] code, [dir="rtl"] .num, [dir="rtl"] .bar .v { direction: ltr; unicode-bidi: isolate; }
-  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] .eyebrow, [dir="rtl"] th { letter-spacing: 0; }
-  [dir="rtl"] h1 em { font-style: normal; }
-  [dir="rtl"] .skip { left: auto; right: 12px; }
-  [dir="rtl"] .eyebrow, [dir="rtl"] .version, [dir="rtl"] .lead, [dir="rtl"] .not b, [dir="rtl"] th, [dir="rtl"] .replay, [dir="rtl"] .checks li b { font-family: var(--sans); }
-  [dir="rtl"] .gate .dim, [dir="rtl"] pre .c { unicode-bidi: plaintext; }
-  @media (max-width: 860px) { [dir="rtl"] .not div { border-left: 0; } }
   [lang^="zh"] h1 em { font-style: normal; white-space: nowrap; }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "capsule", "description": "A daemonless Linux runtime that runs a program only if it is sealed, trusted and allowed. A capsule is a signed directory; there is no daemon, no image format and no registry.", "url": "https://runcapsule.io/", "image": "https://runcapsule.io/art/card.png", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Application runtime and sandbox", "operatingSystem": "Linux", "processorRequirements": "x86-64 or arm64", "downloadUrl": "https://github.com/efops/capsule/releases/latest", "installUrl": "https://runcapsule.io/install.sh", "license": "https://github.com/efops/capsule/blob/main/LICENSE", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "codeRepository": "https://github.com/efops/capsule", "programmingLanguage": ["Go", "Rust"], "featureList": ["Runs only what is sealed, trusted and allowed", "No daemon, no image format, no registry", "Conditions sealed into the signature: approvals, time windows, host lists, run counts", "Hybrid post-quantum signatures and key exchange (ML-DSA-87, ML-KEM-1024)", "Kernel sandbox: namespaces, system call allow list, cgroup limits", "Orchestration with no scheduler, control plane or leader", "Runs without root"]}</script>
@@ -363,7 +347,6 @@
         <li><a href="/es/" lang="es" hreflang="es">Español</a></li>
         <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
         <li><a href="/it/" lang="it" hreflang="it">Italiano</a></li>
-        <li><a href="/ar/" lang="ar" hreflang="ar">العربية</a></li>
       </ul>
     </details>
   </header>

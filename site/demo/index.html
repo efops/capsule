@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>capsule: demos that run in this page</title>
 <link rel="canonical" href="https://runcapsule.io/demo/">
+<link rel="alternate" hreflang="en" href="https://runcapsule.io/demo/">
+<link rel="alternate" hreflang="ru" href="https://runcapsule.io/ru/demo/">
+<link rel="alternate" hreflang="zh-Hans" href="https://runcapsule.io/zh/demo/">
+<link rel="alternate" hreflang="tr" href="https://runcapsule.io/tr/demo/">
+<link rel="alternate" hreflang="fr" href="https://runcapsule.io/fr/demo/">
+<link rel="alternate" hreflang="pt-BR" href="https://runcapsule.io/pt/demo/">
+<link rel="alternate" hreflang="es" href="https://runcapsule.io/es/demo/">
+<link rel="alternate" hreflang="de" href="https://runcapsule.io/de/demo/">
+<link rel="alternate" hreflang="it" href="https://runcapsule.io/it/demo/">
+<link rel="alternate" hreflang="x-default" href="https://runcapsule.io/demo/">
 <meta name="description" content="Three parts of capsule to try without installing it: its dashboard on recorded telemetry, what each key level still holds when a kind of mathematics falls, and its own cipher, computed here.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -38,7 +48,22 @@
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
   .mark { display: flex; align-items: center; gap: 10px; font: 600 18px var(--mono); color: var(--ink); text-decoration: none; }
   .mark svg { width: 30px; height: 30px; flex: none; }
-  nav { display: flex; gap: 22px; flex-wrap: wrap; font-size: 15px; }
+  nav { display: flex; gap: 8px 22px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 15px; }
+  .langs { position: relative; flex: none; font-size: 14px; }
+  .langs summary { list-style: none; display: flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; white-space: nowrap; user-select: none; }
+  .langs summary::-webkit-details-marker { display: none; }
+  .langs summary:hover { border-color: var(--soft); }
+  .langs summary:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+  .langs summary svg { width: 16px; height: 16px; flex: none; color: var(--soft); }
+  .langs summary .chev { width: 10px; height: 10px; }
+  .langs[open] summary .chev { transform: rotate(180deg); }
+  .langs ul { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 20; margin: 0; padding: 6px; list-style: none; min-width: 200px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16); }
+  .langs li { margin: 0; padding: 0; }
+  .langs a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+  .langs a:hover { background: var(--paper); color: var(--ink); }
+  .langs a[aria-current] { font-weight: 600; }
+  .langs a[aria-current]::after { content: "\2713"; color: var(--seal); }
+  .translated { font-size: 14.5px; color: var(--soft); border: 1px solid var(--rule); background: var(--panel); border-radius: 10px; padding: 10px 16px; margin: 6px 0 0; }
   nav a { color: var(--soft); text-decoration: none; }
   nav a:hover { color: var(--ink); }
   .eyebrow { font: 500 13px var(--mono); color: var(--seal-ink); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 14px; }
@@ -153,7 +178,16 @@
   footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; }
 
   @media (max-width: 860px) { .walls, .lab { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .frame iframe { height: 620px; } }
-  @media (max-width: 480px) { body { font-size: 16px; } .wrap { padding: 0 16px; } header.top { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 1100px) {
+    header.top { flex-wrap: wrap; }
+    .langs { margin-inline-start: auto; }
+    nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
+  }
+  /* The menu is longer in most other languages than the header is wide, so there it has a row of its own. */
+  html:not([lang="en"]) header.top { flex-wrap: wrap; }
+  html:not([lang="en"]) .langs { margin-inline-start: auto; }
+  html:not([lang="en"]) nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
+  @media (max-width: 480px) { body { font-size: 16px; } .wrap { padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .meter i { transition: none; } }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule runs Prometheus: from a one-line install to a refused change", "description": "A terminal recording on a clean Ubuntu 24.04 host: capsule is installed with one line, Prometheus is built into a sealed capsule from its release archive, run as a systemd service and queried, refused after one line is changed, and both are shown in the host's signed log.", "thumbnailUrl": "https://runcapsule.io/demo/real.jpg", "uploadDate": "2026-12-06T17:36:11+00:00", "duration": "PT87S", "contentUrl": "https://runcapsule.io/demo/real.mp4", "embedUrl": "https://runcapsule.io/demo/#real", "transcript": "# capsule: a real application, sealed and running. Ubuntu 24.04, nothing installed yet.\n\n# 1. Install. One line: it adds capsule's signed apt repository and installs the package.\n$ curl -fsSL https://runcapsule.io/install.sh | sudo sh\ninstalling capsule's package with apt, from https://runcapsule.io\nSetting up capsule (0.17.0-1) ...\ninstalled capsule 0.17.0\n\nNext:\n  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts\n  https://runcapsule.io/docs/guide/    the guide, from the first run on\n  sudo usermod -aG capsule t    to use fast tunnels, sized volumes and low ports without root\n\n# 2. A signing key. This host will run only what a key it trusts has sealed.\n$ capsule keygen dev\n$ sudo cp dev.pub /etc/capsule/trust.d/\n\n# 3. The application: Prometheus, from its own release archive, on a 3 MB Alpine base.\n$ curl -fsSLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/\\\n  alpine-minirootfs-3.20.3-x86_64.tar.gz\n$ curl -fsSLO https://github.com/prometheus/prometheus/releases/download/v3.16.0/\\\n  prometheus-3.16.0.linux-amd64.tar.gz\n$ cat prometheus.cue\n// Prometheus, the monitoring system, as a capsule.\ncapsule: {\n    name: \"prometheus\"\n    command: [\"/opt/prometheus-3.16.0.linux-amd64/prometheus\",\n        \"--config.file=/etc/prometheus.yml\", \"--storage.tsdb.path=/data\"]\n    publish: [9090]                           // the only port that may be opened\n    volumes: [{name: \"data\", path: \"/data\"}]  // everything else is read-only\n    limits: {memory: \"512M\", cpus: 1, pids: 128}\n}\nrootfs: {\n    from: \"alpine-minirootfs-3.20.3-x86_64.tar.gz\"\n    add: [{from: \"prometheus-3.16.0.linux-amd64.tar.gz\", to: \"/opt\"}]\n    files: \"/etc/prometheus.yml\": contents: \"\"\"\n        scrape_configs:\n          - job_name: prometheus\n            scrape_interval: 2s\n            static_configs: [{targets: [\"localhost:9090\"]}]\n\n        \"\"\"\n}\n$ capsule build -key dev.key prometheus.cue\nbuilt and sealed prometheus sha256:f9e6019dd5e67db63a6bd156bb440aa18e0005ba90761c517ae775bc17974e28\n\n# 4. Run it as a service. No daemon, no image, no registry: a signed folder, and systemd.\n$ sudo cp -a prometheus /var/lib/capsule/apps/\n$ echo 'CAPSULE_ARGS=-publish 127.0.0.1:9090:9090' | sudo tee /etc/capsule/apps/prometheus.env\nCAPSULE_ARGS=-publish 127.0.0.1:9090:9090\n$ sudo systemctl start capsule@prometheus\n$ sudo capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nprometheus-e5002540                   9        29.8M       512.0M        1\n$ curl -s localhost:9090/api/v1/status/buildinfo | jq '.data | {version, goVersion}'\n{\n  \"version\": \"3.16.0\",\n  \"goVersion\": \"go1.27.3\"\n}\n$ curl -s 'localhost:9090/api/v1/query?query=up' | jq -c '.data.result[0].value'\n[1796555939.415,\"1\"]\n\n# 5. Change one line of it after sealing, and the host refuses to run it.\n$ echo '# one more line' >> prometheus/rootfs/etc/prometheus.yml\n$ sudo capsule run prometheus\ncapsule: refusing to run: rootfs was changed after sealing\n\n# 6. Every run and every refusal is in the host's signed, chained log.\n$ sudo capsule log | tail -3\n 659  2026-12-06T11:18:47Z  run      prometheus       prometheus-e5002540\n 660  2026-12-06T11:19:09Z  refused  prometheus       rootfs was changed after sealing\n661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4\n\n# That is all of it.  https://runcapsule.io"}</script>
@@ -176,6 +210,20 @@
       <a href="#machine">On a machine</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 1.9 2.9 4 2.9 6.4S10 12.5 8 14.4C6 12.5 5.1 10.4 5.1 8S6 3.5 8 1.6z"/></svg><span class="sr">Language:</span> <span lang="en">English</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.75 5 6.75 8 3.75"/></svg></summary>
+      <ul>
+        <li><a href="/demo/" lang="en" hreflang="en" aria-current="page">English</a></li>
+        <li><a href="/ru/demo/" lang="ru" hreflang="ru">Русский</a></li>
+        <li><a href="/zh/demo/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+        <li><a href="/tr/demo/" lang="tr" hreflang="tr">Türkçe</a></li>
+        <li><a href="/fr/demo/" lang="fr" hreflang="fr">Français</a></li>
+        <li><a href="/pt/demo/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
+        <li><a href="/es/demo/" lang="es" hreflang="es">Español</a></li>
+        <li><a href="/de/demo/" lang="de" hreflang="de">Deutsch</a></li>
+        <li><a href="/it/demo/" lang="it" hreflang="it">Italiano</a></li>
+      </ul>
+    </details>
   </header>
 
   <main id="main" tabindex="-1">
@@ -518,6 +566,16 @@ capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+// Marks a text for the translated pages (tools/site/i18n.py); here it is the text itself.
+// What capsule prints, and the names of algorithms, are not marked: they are the same everywhere.
+const T = text => text;
+const fill = (text, ...a) => text.replace(/\{(\d)\}/g, (_, n) => a[+n]);
+// The language toggle closes on Escape and on a click anywhere else.
+{
+  const langs = document.querySelector(".langs");
+  document.addEventListener("click", e => { if (!langs.contains(e.target)) langs.open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && langs.open) { langs.open = false; langs.querySelector("summary").focus(); } });
+}
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
   for (const k in props || {}) { if (k === "text") e.textContent = props[k]; else if (k === "class") e.className = props[k]; else e.setAttribute(k, props[k]); }
@@ -528,25 +586,25 @@ function el(tag, props, ...kids) {
 // ---- 2: the walls ----
 // What each level asks for, as keys.go has it. A use falls only when all its walls are down.
 const CAN = [
-  ["curves", "Break elliptic curves", "A large quantum computer does this to X25519 and Ed25519."],
-  ["lattices", "Break lattices", "The mathematics under ML-KEM and ML-DSA, the new standards."],
-  ["hashsig", "Break hash-based signatures", "SLH-DSA, which needs only a hash function to hold."],
-  ["codes", "Break code-based encryption", "Classic McEliece, which has stood since 1978."],
-  ["shared", "Steal the shared secret", "The 512 bits a sealer and a level 7 or 9 host both hold (256 on a host made before 0.15.0)."],
+  ["curves", T("Break elliptic curves"), T("A large quantum computer does this to X25519 and Ed25519.")],
+  ["lattices", T("Break lattices"), T("The mathematics under ML-KEM and ML-DSA, the new standards.")],
+  ["hashsig", T("Break hash-based signatures"), T("SLH-DSA, which needs only a hash function to hold.")],
+  ["codes", T("Break code-based encryption"), T("Classic McEliece, which has stood since 1978.")],
+  ["shared", T("Steal the shared secret"), T("The 512 bits a sealer and a level 7 or 9 host both hold (256 on a host made before 0.15.0).")],
 ];
 const WALL = {
-  ed: ["curves", "Ed25519", "elliptic curves"], x: ["curves", "X25519", "elliptic curves"],
-  dsa65: ["lattices", "ML-DSA-65", "lattices"], dsa87: ["lattices", "ML-DSA-87", "lattices"],
-  kem768: ["lattices", "ML-KEM-768", "lattices"], kem1024: ["lattices", "ML-KEM-1024", "lattices"],
-  slh: ["hashsig", "SLH-DSA-SHA2-256f", "a hash function alone"],
-  mc: ["codes", "Classic McEliece 6688128", "error-correcting codes"],
-  secret: ["shared", "A shared secret", "no public-key scheme at all"],
+  ed: ["curves", "Ed25519", T("rests on elliptic curves")], x: ["curves", "X25519", T("rests on elliptic curves")],
+  dsa65: ["lattices", "ML-DSA-65", T("rests on lattices")], dsa87: ["lattices", "ML-DSA-87", T("rests on lattices")],
+  kem768: ["lattices", "ML-KEM-768", T("rests on lattices")], kem1024: ["lattices", "ML-KEM-1024", T("rests on lattices")],
+  slh: ["hashsig", "SLH-DSA-SHA2-256f", T("rests on a hash function alone")],
+  mc: ["codes", "Classic McEliece 6688128", T("rests on error-correcting codes")],
+  secret: ["shared", T("A shared secret"), T("rests on no public-key scheme at all")],
 };
 const LEVELS = {
-  3: { note: "Keys and hosts made before 0.8.0. They go on working.", sign: ["ed", "dsa65"], wrap: ["x", "kem768"], sig: "3.4 KB", pub: "1.2 KB" },
-  5: { note: "The default since 0.8.0: the strongest level NIST standardised.", sign: ["ed", "dsa87"], wrap: ["x", "kem1024"], sig: "4.7 KB", pub: "1.6 KB" },
-  7: { note: "Asked for with CAPSULE_LEVEL=7 or keygen -level 7.", sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "secret"], sig: "54.5 KB", pub: "1.6 KB" },
-  9: { note: "A host's level, asked for with CAPSULE_LEVEL=9. It signs as level 7 does.", sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "mc", "secret"], sig: "54.5 KB", pub: "1.6 KB, and a host file of 1.4 MB" },
+  3: { note: T("Keys and hosts made before 0.8.0. They go on working."), sign: ["ed", "dsa65"], wrap: ["x", "kem768"], sig: "3.4 KB", pub: "1.2 KB" },
+  5: { note: T("The default since 0.8.0: the strongest level NIST standardised."), sign: ["ed", "dsa87"], wrap: ["x", "kem1024"], sig: "4.7 KB", pub: "1.6 KB" },
+  7: { note: T("Asked for with CAPSULE_LEVEL=7 or keygen -level 7."), sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "secret"], sig: "54.5 KB", pub: "1.6 KB" },
+  9: { note: T("A host's level, asked for with CAPSULE_LEVEL=9. It signs as level 7 does."), sign: ["ed", "dsa87", "slh"], wrap: ["x", "kem1024", "mc", "secret"], sig: "54.5 KB", pub: T("1.6 KB, and a host file of 1.4 MB") },
 };
 let level = 5;
 const can = new Set();
@@ -560,20 +618,20 @@ function drawWalls() {
       const [kind, name, rests] = WALL[w], broken = can.has(kind);
       return el("div", { class: "brick" + (broken ? " down" : "") },
         el("span", { "aria-hidden": "true", text: broken ? "✕" : "▮" }),
-        el("span", null, el("b", { text: name }), el("span", { class: "what", text: "rests on " + rests })),
-        el("span", { class: "state", text: broken ? "down" : "stands" }));
+        el("span", null, el("b", { text: name }), el("span", { class: "what", text: rests })),
+        el("span", { class: "state", text: broken ? T("down") : T("stands") }));
     }));
     return el("div", { class: "use" },
-      el("h3", null, el("span", { text: title }), el("span", { class: "verdict " + (falls ? "falls" : "holds"), text: falls ? done : safe + ": " + (walls.length - down) + " of " + walls.length + " stand" })),
+      el("h3", null, el("span", { text: title }), el("span", { class: "verdict " + (falls ? "falls" : "holds"), text: falls ? done : fill(T("{0}: {1} of {2} stand"), safe, walls.length - down, walls.length) })),
       bricks);
   };
   $("uses").replaceChildren(
-    use("A signature: seals, approvals, cards, the host's log", L.sign, "can be forged", "cannot be forged"),
-    use("The key of a capsule encrypted for a host", L.wrap, "can be opened", "stays closed"),
-    el("p", { class: "sizes", text: "A signature is " + L.sig + ". A host's encryption key is " + L.pub + "." }));
+    use(T("A signature: seals, approvals, cards, the host's log"), L.sign, T("can be forged"), T("cannot be forged")),
+    use(T("The key of a capsule encrypted for a host"), L.wrap, T("can be opened"), T("stays closed")),
+    el("p", { class: "sizes", text: fill(T("A signature is {0}. A host's encryption key is {1}."), L.sig, L.pub) }));
 }
 for (const n of [3, 5, 7, 9]) {
-  const b = el("button", { type: "button", "data-level": n, text: "Level " + n });
+  const b = el("button", { type: "button", "data-level": n, text: fill(T("Level {0}"), n) });
   b.onclick = () => { level = n; drawWalls(); };
   $("levels").append(b);
 }
@@ -673,13 +731,17 @@ function tagOf(c, data) { // section 6: four polynomials over the field, put thr
 }
 const h16 = v => v.toString(16).padStart(16, "0");
 function explain(c, layers, l, i) { // how one unit's number came about, with the numbers themselves
-  if (l === 0) return "input, unit " + i + "\n  the key's base     " + h16(c.base[i]) + "\n+ n × its spread    " + h16(c.spread[i]) + " × n\n= " + h16(layers[0][i]) + "   (mod 2^64)";
-  const v = sums(c, l - 1, layers[l - 1])[i], head = "layer " + l + ", unit " + i + (l % 2 === 0 ? ": modulo the prime 2^64 - 59" : ": modulo 2^64") +
-    "\n  bias                       " + h16(c.bias[l - 1][i]) + "\n+ lower × upper triangle × the 8 units of the row above\n= sum v                      " + h16(v);
-  if (l % 2 === 0) return head + "\n  v × v                      " + h16(v * v % P) + "\n  × v again: the cube        " + h16(v * v % P * v % P) + "   = this unit";
+  // Each row is a name and its number; the names are as wide as the longest, in any language.
+  const table = (head, rows) => {
+    const wide = Math.max(...rows.map(r => r.length > 1 ? r[0].length : 0)) + 3;
+    return head + "\n" + rows.map(r => r.length > 1 ? r[0].padEnd(wide) + r[1] : r[0]).join("\n");
+  };
+  if (l === 0) return table(fill(T("input, unit {0}"), i), [["  " + T("the key's base"), h16(c.base[i])], ["+ " + T("n × its spread"), h16(c.spread[i]) + " × n"], ["= " + h16(layers[0][i]) + "   (mod 2^64)"]]);
+  const v = sums(c, l - 1, layers[l - 1])[i], head = fill(l % 2 === 0 ? T("layer {0}, unit {1}: modulo the prime 2^64 - 59") : T("layer {0}, unit {1}: modulo 2^64"), l, i);
+  const rows = [["  " + T("bias"), h16(c.bias[l - 1][i])], ["+ " + T("lower × upper triangle × the 8 units of the row above")], ["= " + T("sum v"), h16(v)]];
+  if (l % 2 === 0) return table(head, rows.concat([["  v × v", h16(v * v % P)], ["  " + T("× v again: the cube"), h16(v * v % P * v % P) + "   " + T("= this unit")]]));
   const poly = (v * (2n * v + 1n)) & M, turned = rotl(poly, 32);
-  return head + "\n  v·(2v+1)                   " + h16(poly) + "\n  turned by 32 bits          " + h16(turned) +
-    "\n  XOR itself shifted by 29   " + h16(turned ^ (turned >> 29n)) + "   = this unit";
+  return table(head, rows.concat([["  v·(2v+1)", h16(poly)], ["  " + T("turned by 32 bits"), h16(turned)], ["  " + T("XOR itself shifted by 29"), h16(turned ^ (turned >> 29n)) + "   " + T("= this unit")]]));
 }
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 const unhex = (s, n) => { s = s.replace(/\s+/g, ""); return s.length === 2 * n && /^[0-9a-fA-F]*$/.test(s) ? Uint8Array.from(s.match(/../g), h => parseInt(h, 16)) : null; };
@@ -699,31 +761,31 @@ const KNOWN = [ // key, nonce, the first 32 bytes, SHA-256 of the first 4096, th
       for (let n = 0; n < 64; n++) stream.set(block(c, n).out, 64 * n);
       if (hex(stream.subarray(0, 32)) === first && hex(new Uint8Array(await crypto.subtle.digest("SHA-256", stream))) === sum && hex(tagOf(c, stream.subarray(0, 1000))) === tag) ok++;
     }
-    check.textContent = ok === 3 ? "✓ This page gives the same bytes as capsule's Go code, its Rust code and the Python reference, for all three test vectors of the specification: keystream and tag." : "✕ This page's arithmetic differs from capsule's (" + ok + " of 3 test vectors). Do not trust what it shows.";
+    check.textContent = ok === 3 ? T("✓ This page gives the same bytes as capsule's Go code, its Rust code and the Python reference, for all three test vectors of the specification: keystream and tag.") : fill(T("✕ This page's arithmetic differs from capsule's ({0} of 3 test vectors). Do not trust what it shows."), ok);
     check.className = "check " + (ok === 3 ? "yes" : "no");
-  } catch (e) { check.textContent = "The check against the specification's test vectors could not run in this browser."; check.className = "check no"; }
+  } catch (e) { check.textContent = T("The check against the specification's test vectors could not run in this browser."); check.className = "check no"; }
 })();
 
 let cipher = null, before = null, picked = null;
 function drawCipher(compare) {
   const key = unhex($("key").value, 64), nonce = unhex($("nonce").value, 16);
-  if (!key || !nonce) { $("stream").textContent = !key ? "The key must be 128 hex characters." : "The nonce must be 32 hex characters."; return; }
+  if (!key || !nonce) { $("stream").textContent = !key ? T("The key must be 128 hex characters.") : T("The nonce must be 32 hex characters."); return; }
   cipher = network(key, nonce);
   const n = +$("block").value, { layers, out } = block(cipher, n);
   $("block-n").textContent = n;
   const net = $("net"); net.replaceChildren();
   layers.forEach((layer, l) => {
     const field = l > 0 && l % 2 === 0; // row l is what layer l - 1 of the specification gave
-    net.append(el("span", { class: "kind" + (l === 0 ? "" : field ? " field" : " ring"), text: l === 0 ? "in" : field ? "p" : "2⁶⁴", title: l === 0 ? "the counter, laid over the key's base" : field ? "counted modulo the prime 2^64 - 59" : "counted modulo 2^64" }));
+    net.append(el("span", { class: "kind" + (l === 0 ? "" : field ? " field" : " ring"), text: l === 0 ? "in" : field ? "p" : "2⁶⁴", title: l === 0 ? T("the counter, laid over the key's base") : field ? T("counted modulo the prime 2^64 - 59") : T("counted modulo 2^64") }));
     layer.forEach((v, i) => {
       const share = Number(v >> 48n) / 65536;
       const cover = el("i"); cover.style.opacity = String(1 - share);
-      const unit = el("button", { type: "button", class: "unit" + (field ? " field" : "") + (picked && picked[0] === l && picked[1] === i ? " on" : ""), title: (l ? "layer " + l : "the counter, laid over the key's base") + ": " + h16(v), "aria-label": (l ? "layer " + l : "input") + ", unit " + i + ": how it was worked out" }, cover, el("span", { text: (v >> 56n).toString(16).padStart(2, "0") }));
+      const unit = el("button", { type: "button", class: "unit" + (field ? " field" : "") + (picked && picked[0] === l && picked[1] === i ? " on" : ""), title: (l ? fill(T("layer {0}"), l) : T("the counter, laid over the key's base")) + ": " + h16(v), "aria-label": l ? fill(T("layer {0}, unit {1}: how it was worked out"), l, i) : fill(T("input, unit {0}: how it was worked out"), i) }, cover, el("span", { text: (v >> 56n).toString(16).padStart(2, "0") }));
       unit.onclick = () => { picked = [l, i]; drawCipher(false); };
       net.append(unit);
     });
   });
-  $("steps").textContent = picked ? explain(cipher, layers, picked[0], picked[1]) : "Pick a square to see how its number was worked out.";
+  $("steps").textContent = picked ? explain(cipher, layers, picked[0], picked[1]) : T("Pick a square to see how its number was worked out.");
   const stream = $("stream"); stream.replaceChildren();
   let bits = 0;
   out.forEach((b, i) => {
@@ -733,7 +795,7 @@ function drawCipher(compare) {
   });
   if (compare && before) {
     $("meter").style.width = (bits / 512 * 100) + "%";
-    $("changed").replaceChildren(el("b", { text: bits + " of 512" }), " bits turned over (" + (bits / 5.12).toFixed(0) + "%). About half is what a cipher should do.");
+    $("changed").replaceChildren(el("b", { text: fill(T("{0} of 512"), bits) }), " " + fill(T("bits turned over ({0}%). About half is what a cipher should do."), (bits / 5.12).toFixed(0)));
   }
   before = out;
   const text = new TextEncoder().encode($("text").value), covered = new Uint8Array(text.length);
@@ -746,8 +808,8 @@ function drawCipher(compare) {
 let castN = 0, castStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function showCast(name) {
   for (const b of $("casts").children) b.setAttribute("aria-pressed", String(b.dataset.cast === name));
-  $("cast").src = name + ".svg?" + (++castN) + (castStill ? "#still" : ""); // asked for anew, so it starts from its beginning
-  $("cast").alt = "A recording of what demo/" + name + ".sh prints, step by step";
+  $("cast").src = $("cast").src.replace(/[^/]*$/, "") + name + ".svg?" + (++castN) + (castStill ? "#still" : ""); // asked for anew, so it starts from its beginning
+  $("cast").alt = fill(T("A recording of what demo/{0}.sh prints, step by step"), name);
   $("cast").dataset.name = name;
 }
 for (const b of $("casts").children) b.onclick = () => showCast(b.dataset.cast);

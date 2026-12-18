@@ -273,11 +273,6 @@
   "its policy asks for nothing more": "её политика больше ничего не требует",
   "(nothing printed)": "(ничего не выведено)",
   "sealed {0} by {1}": "запечатана {0}, ключ {1}",
-  "not sealed": "не запечатана",
-  "This is a translation. The English text is the one that counts.": "Это перевод. Определяющим является английский текст.",
-  "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.": "Носитель языка его ещё не проверял. <1>Исправления приветствуются</1>.",
-  "The documentation it links to is in English.": "Документация по ссылкам — на английском.",
-  "Language": "Язык",
-  "Documentation, in English": "Документация, на английском"
+  "not sealed": "не запечатана"
  }
 }

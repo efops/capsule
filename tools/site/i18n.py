@@ -1,29 +1,67 @@
 #!/usr/bin/env python3
-"""The project page and the README in other languages.
+"""runcapsule.io and the README in other languages.
 
-    python3 tools/site/i18n.py            # build site/<language>/ and docs/i18n/
-    python3 tools/site/i18n.py check      # what CI runs: is everything in step?
-    python3 tools/site/i18n.py texts      # print the English texts, in order
+    python3 tools/site/i18n.py                          # build site/<language>/ (its project page, demos, 404) and docs/i18n/
+    python3 tools/site/i18n.py check                    # what CI runs: is everything in step?
+    python3 tools/site/i18n.py texts [what]             # the English texts of one source, numbered
+    python3 tools/site/i18n.py behind <language> [what] # the same, only those with no translation
+    python3 tools/site/i18n.py take <language> <what> <file>   # store translations written under those numbers
 
-site/index.html is the source. Each of its texts is looked up in
-tools/site/i18n/<language>.json, which pairs the English with its translation,
-and the same pairs make docs/i18n/README.<language>.md. A text that changed in
-English has no pair any more: the page shows it in English until it is
-translated again, and `check` names it. So a translation can be behind, but
-it cannot go on saying what the English page no longer says.
+The English is the source: site/index.html (home), site/demo/index.html (demo),
+the Markdown documents of the repository (guide, install, cli, ...) and the
+words of the pages' frame (site). Each text is looked up in
+tools/site/i18n/<language>/<what>.json, which pairs the English with its
+translation. A text that changed in English has no pair any more: the page
+shows it in English until it is translated again, and `check` names it. So a
+translation can be behind, but it cannot go on saying what the English no
+longer says. The documentation pages themselves are made by build.py, beside
+this file, from the same pairs.
 
-In a pair, a tag with attributes is written as a number, <1>like this</1>:
-the links and styles come from the English page. {v} is the version.
+In a pair from a page, a tag with attributes is written as a number,
+<1>like this</1>: the links and styles come from the English page. {v} is the
+version. In a pair from a Markdown document the text is Markdown: one
+paragraph, heading, list item or table row, with its `code` and its
+[links](address) as they are.
 
 What capsule prints, its commands and the names of algorithms stay in English.
 Needs nothing but Python.
 """
-import html, json, os, re, sys
+import ast, html, json, os, posixpath, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.join(ROOT, "tools", "site", "i18n")
 BASE = "https://runcapsule.io"
 REPO = "https://github.com/efops/capsule"
+
+# source in the repository, address on the site, name in the menu, title, description
+DOCS = [
+    ("docs/GUIDE.md", "docs/guide", "Guide", "The capsule guide: from the first run to a fleet",
+     "Learn capsule step by step: install it, make a key, build, seal and run a capsule, add conditions, network capsules together and run them across hosts."),
+    ("docs/INSTALL.md", "docs/install", "Installing", "Installing capsule on Linux",
+     "Install capsule on Linux in one line, see what each distribution needs, check the installation, and upgrade or remove it."),
+    ("docs/SCALING.md", "docs/scaling", "Scaling", "Scaling with capsule: up and out",
+     "How a capsule scales: limits changed while it runs, memory that grows before it runs out, replicas added under load behind one port, and fleets that scale and heal with no control plane."),
+    ("docs/GPU.md", "docs/gpu", "GPUs", "GPUs in capsule: giving a sealed capsule the host's graphics processors",
+     "How a capsule asks for the host's NVIDIA GPUs in its manifest, what it is given of the driver, what the host needs, when it is refused, and what is not there yet."),
+    ("docs/RELEASING.md", "docs/releases", "Releases", "capsule versions, release candidates and how releases are made",
+     "What a capsule version number promises, what a release candidate is and how to try one, how to check a download, and how a release is built, tested and published."),
+    ("docs/CLI.md", "docs/cli", "Commands", "capsule commands and options",
+     "Every capsule command and option: keygen, init, build, seal, approve, run, inspect, host, mesh, orders, tissue, log and the rest."),
+    ("README.md", "docs/design", "Design reference", "How capsule works: the design reference",
+     "The design of capsule: hybrid post-quantum cryptography, the manifest, the sandbox, policy, the fleet ledger, networking, scaling and orchestration."),
+    ("docs/CIPHER.md", "docs/cipher", "The cipher", "capsule's own cipher: the specification",
+     "The specification of capsule's own cipher: a keyed network over 64-bit words and a prime field, with test vectors, claims, limits and an open challenge."),
+    ("CHANGELOG.md", "changelog", "Changelog", "capsule changelog",
+     "What changed in each version of capsule, with known issues."),
+    ("SECURITY.md", "security", "Security policy", "capsule security policy",
+     "How to report a vulnerability in capsule, what is in scope, and what to expect."),
+    ("ACCESSIBILITY.md", "accessibility", "Accessibility", "Accessibility of runcapsule.io",
+     "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
+]
+MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "changelog"]
+TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
+# These grow with every release; they are in English in every language, and the menus say so.
+ENGLISH_ONLY = ["docs/releases", "changelog"]
 
 HARD_SPACE = chr(0xA0)
 
@@ -37,10 +75,8 @@ LANGUAGES = [
     ("es", "es", "Español", HARD_SPACE),
     ("de", "de", "Deutsch", "."),
     ("it", "it", "Italiano", "."),
-    ("ar", "ar", "العربية", ","),
 ]
-RIGHT_TO_LEFT = {"ar"}
-INLINE = {"a", "b", "em", "code", "s", "small", "span"}
+INLINE = {"a", "b", "em", "code", "i", "s", "small", "span", "strong", "sub", "sup"}
 SKIP = {"style", "script", "svg", "textarea"}
 # Names, commands and figures: the same in every language.
 KEEP = re.compile(r"(capsule|capsule seal|GitHub|dev\.key|stranger\.key|vault/[\w./]+|x86-64|arm64|[\d,.]+ µs|opened"
@@ -48,9 +84,8 @@ KEEP = re.compile(r"(capsule|capsule seal|GitHub|dev\.key|stranger\.key|vault/[\
 NOTICE = [
     "This is a translation. The English text is the one that counts.",
     "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.",
-    "The documentation it links to is in English.",
+    "<1>The same page in English</1>.",
     "Language",
-    "Documentation, in English",
 ]
 TOKEN = re.compile(r"<!--.*?-->|<[^>]+>|[^<]+", re.S)
 MARKED = re.compile(r'\bT\(("(?:[^"\\]|\\.)*")\)')
@@ -161,42 +196,276 @@ class Page:
 
     def whole(self, text):
         head, rest = text.split("<body>", 1)
-        markup, script = rest.split("<script>", 1)
+        markup, mark, script = rest.partition("<script>")
         head = re.sub(r"<title>(.*?)</title>", lambda m: f"<title>{self.say(m[1])}</title>", head)
         head = re.sub(r'(<meta (?:name="description"|property="og:(?:title|description|image:alt)") content=")([^"]*)', lambda m: m[1] + html.escape(self.say(html.unescape(m[2])), quote=True), head)
         markup = self.body(markup)
         script = MARKED.sub(lambda m: "T(" + json.dumps(self.say(json.loads(m[1])), ensure_ascii=False).replace("</", "<\\/") + ")", script)
-        return head + "<body>" + markup + "<script>" + script
+        return head + "<body>" + markup + mark + script
 
 
-def english():
-    return open(os.path.join(ROOT, "site", "index.html")).read()
+# ---------------------------------------------------------------- Markdown
+
+FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})")
+ITEM = re.compile(r"^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$")
+HEAD = re.compile(r"^(#{1,6}\s+)(.*?)\s*$")
+ROW = re.compile(r"^(\s*)(\|.*\|)\s*$")
+RULE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+SPAN = re.compile(r"(`+)(.+?)\1")
 
 
-def texts():
+def pieces(text):
+    """A Markdown text as pieces: ("keep", raw), ("html", raw) or ("text", raw, before, words).
+
+    A text is one heading, paragraph, list item or table row; `before` is its
+    mark (#, -, 1., the indentation). Code is kept."""
+    out, lines, i, listed = [], text.split("\n"), 0, False
+    starts = lambda l: FENCE.match(l) or HEAD.match(l) or ROW.match(l) or ITEM.match(l) or l.startswith("<")
+    while i < len(lines):
+        line = lines[i]
+        m = FENCE.match(line)
+        if m:
+            end = re.compile(r"^\s*" + re.escape(m.group(2)[0]) + "{" + str(len(m.group(2))) + r",}\s*$")
+            j = i + 1
+            while j < len(lines) and not end.match(lines[j]):
+                j += 1
+            out.append(("keep", "\n".join(lines[i:j + 1]))); i = j + 1
+        elif not line.strip():
+            out.append(("keep", line)); i += 1
+        elif line.startswith("<"):
+            j = i
+            while j < len(lines) and lines[j].strip():
+                j += 1
+            out.append(("html", "\n".join(lines[i:j]))); i = j; listed = False
+        elif re.match(r"^( {4,}|\t)\S", line) and not listed and (i == 0 or not lines[i - 1].strip()):
+            j = i
+            while j < len(lines) and (re.match(r"^( {4,}|\t)", lines[j]) or (not lines[j].strip() and j + 1 < len(lines) and re.match(r"^( {4,}|\t)\S", lines[j + 1]))):
+                j += 1
+            out.append(("keep", "\n".join(lines[i:j]))); i = j
+        elif HEAD.match(line):
+            m = HEAD.match(line)
+            out.append(("text", line, m.group(1), m.group(2))); i += 1; listed = False
+        elif RULE.match(line):
+            out.append(("keep", line)); i += 1
+        elif ROW.match(line):
+            m = ROW.match(line)
+            out.append(("text", line, m.group(1), m.group(2))); i += 1
+        else:
+            m = ITEM.match(line)
+            before = m.group(1) if m else re.match(r"\s*", line).group()
+            words = [m.group(2) if m else line.strip()]
+            j = i + 1
+            while j < len(lines) and lines[j].strip() and not starts(lines[j]):
+                words.append(lines[j].strip()); j += 1
+            listed = bool(m) or (listed and line.startswith(" "))
+            out.append(("text", "\n".join(lines[i:j]), before, " ".join(words))); i = j
+    return out
+
+
+def wordless(text):
+    """Nothing to translate: only code, addresses, figures or signs."""
+    text = SPAN.sub("", text)
+    text = re.sub(r"\]\([^)]*\)|<[^>]+>|&\w+;|https?://\S+", "", text)
+    return not re.search(r"[A-Za-z]{2}", text)
+
+
+class Markdown:
+    """Walks a Markdown document and passes each of its texts through `say`."""
+
+    def __init__(self, say):
+        self.say = say
+
+    def attribute(self, m):
+        value = html.unescape(m.group(2))
+        if wordless(value) or value == "capsule":
+            return m.group()
+        return f'{m.group(1)}="{html.escape(self.say(value), quote=True)}"'
+
+    def whole(self, text):
+        out = []
+        for kind, raw, *rest in pieces(text):
+            if kind == "html":
+                raw = ATTRIBUTE.sub(self.attribute, raw)
+            elif kind == "text" and not wordless(rest[1]):
+                said = self.say(rest[1])
+                if said != rest[1]:
+                    raw = rest[0] + said
+            out.append(raw)
+        return "\n".join(out)
+
+
+def document(src):
+    """A Markdown file of the repository as the site shows it: its front matter, and its text."""
+    text, meta = open(os.path.join(ROOT, src)).read(), {}
+    m = re.match(r"---\n(.*?)\n---\n", text, flags=re.S)
+    if m:
+        meta, text = dict(line.split(": ", 1) for line in m.group(1).splitlines()), text[m.end():]
+    if src == "README.md":
+        # On GitHub the README opens the repository; here it is one chapter among others.
+        text = re.sub(r"\A# capsule\n", "# Design reference\n", text)
+        text = re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", text)
+        text = text.replace("This README is the design reference.", "This page is the design reference.")
+    return meta, text
+
+
+def name_of(url):
+    return url.rsplit("/", 1)[-1]
+
+
+def documents():
+    """The Markdown documents that are translated: what they are called here, and their file."""
+    return [(name_of(url), src) for src, url, *_ in DOCS if url not in ENGLISH_ONLY] + [(t, f"tools/site/pages/{t}.md") for t in TOPICS]
+
+
+# The addresses that exist in every language.
+TRANSLATED = {"/", "/docs/", "/demo/"} | {f"/{url}/" for _, url, *_ in DOCS if url not in ENGLISH_ONLY} | {f"/{t}/" for t in TOPICS}
+
+
+def localise(page, code):
+    """Links to pages that exist in this language lead to them."""
+    def one(m):
+        return f'href="/{code}{m.group(1)}{m.group(2) or ""}"' if m.group(1) in TRANSLATED else m.group()
+    return re.sub(r'href="(/[^"#?]*)([#?][^"]*)?"', one, page)
+
+
+# ---------------------------------------------------------------- the texts and their pairs
+
+def read(*path):
+    return open(os.path.join(ROOT, *path)).read()
+
+
+def page_texts(page):
     found = {}
-    page = english()
-    menu = re.search(MENU, page, re.S).group()
-    Page(lambda t: found.setdefault(t, t)).whole(page.replace(menu, ""))
-    for t in NOTICE:
-        found.setdefault(t, t)
+    Page(lambda t: found.setdefault(t, t)).whole(re.sub(MENU, "", page, flags=re.S))
     return list(found)
 
 
-def load(code):
-    return json.load(open(os.path.join(HERE, code + ".json")))
+def site_texts():
+    """The words of the frame: the notices, what build.py and this file say, the names of the documents, the 404 page."""
+    found = dict.fromkeys(NOTICE)
+    for file in ("build.py", "i18n.py"):
+        for m in re.finditer(r'\bsay\(\s*("(?:[^"\\]|\\.)*")', read("tools", "site", file)):
+            found.setdefault(ast.literal_eval(m.group(1)))
+    for m in re.finditer(r"\[\[(.+?)\]\]", read("tools", "site", "build.py")):
+        found.setdefault(m.group(1))
+    for _, url, name, title, description in DOCS:
+        found.setdefault(name)
+        if url not in ENGLISH_ONLY or url in MENU_DOCS:
+            found.setdefault(description)
+        if url not in ENGLISH_ONLY:
+            found.setdefault(title)
+    for t in page_texts(read("site", "404.html")):
+        found.setdefault(t)
+    return list(found)
 
 
-def speaker(code):
-    pairs = load(code)["texts"]
+def sources():
+    """Every English text, by where it is from."""
+    out = {"home": page_texts(read("site", "index.html")), "site": site_texts(), "demo": page_texts(read("site", "demo", "index.html"))}
+    for what, src in documents():
+        meta, text = document(src)
+        found = dict.fromkeys(meta.values())
+        Markdown(lambda t: found.setdefault(t, t) or t).whole(text)
+        out[what] = list(found)
+    return out
+
+
+PAGES = ("home", "site", "demo")  # texts from pages, with numbered tags; the rest is Markdown
+
+
+def store(code, what):
+    return os.path.join(HERE, code, what + ".json")
+
+
+def load(code, what="home"):
+    try:
+        return json.load(open(store(code, what)))
+    except FileNotFoundError:
+        return {"reviewed": "", "texts": {}}
+
+
+def speaker(code, *whats):
+    """Says a text in a language, from the first of these stores that has it; in English if none has."""
+    pairs = {}
+    for what in reversed(whats or ("home",)):
+        pairs.update(load(code, what)["texts"])
     return lambda t: pairs.get(t, t)
 
 
-def notice(say, code):
+def figures(text):
+    text = re.sub(r"</?\d>|(?<=\d)[.,\s](?=\d{3}\b)", "", text)
+    return sorted(re.findall(r"\d+(?:\.\d+)*", re.sub(r"(?<=\d),(?=\d)", ".", text)))
+
+
+def fits(what, t, said):
+    """What is wrong with a translation, if anything: what a reader types or checks must not change."""
+    if what in PAGES:
+        shape = lambda x: sorted(re.findall(r"</?\w+>|\{\w\}", x))
+        problems = []
+        if shape(t) != shape(said):
+            problems.append("the tags differ")
+        if t.startswith("# ") and not said.startswith("# "):
+            problems.append("a comment must start with #")
+        if set(re.findall(r"<code>.*?</code>", t)) != set(re.findall(r"<code>.*?</code>", said)):
+            problems.append("a command or name was changed")
+        if figures(t) != figures(said):
+            problems.append("the figures differ")
+        return problems
+    problems = []
+    spans = lambda x: sorted(m.group(2) for m in SPAN.finditer(x))
+    if spans(t) != spans(said):
+        problems.append("a command or name in `code` was changed")
+    links = lambda x: sorted(re.findall(r"\]\(([^)]*)\)", x))
+    if links(t) != links(said):
+        problems.append("the address of a link was changed")
+    tags = lambda x: sorted(re.findall(r"<[^>]+>", SPAN.sub("", x)))
+    if tags(t) != tags(said):
+        problems.append("the tags differ")
+    bare = lambda x: re.sub(r"\]\([^)]*\)|<[^>]+>", "", SPAN.sub("", x))
+    if figures(bare(t)) != figures(bare(said)):
+        problems.append("the figures differ")
+    cells = lambda x: len(re.findall(r"(?<!\\)\|", SPAN.sub("", x)))
+    if t.startswith("|") and (not said.startswith("|") or not said.endswith("|") or cells(t) != cells(said)):
+        problems.append("the row has other cells")
+    if "\n" in said or said != said.strip():
+        problems.append("more than one line, or spaces around it")
+    if bare(said).count("**") % 2 or bare(t).count("**") != bare(said).count("**"):
+        problems.append("the bold marks differ")
+    return problems
+
+
+def numbered(texts):
+    return "".join(f"@@ {i}\n{t}\n" for i, t in texts)
+
+
+def take(code, what, path):
+    """Stores translations written under the numbers `texts` gives; = stands for a text that stays as it is."""
+    english = sources()[what]
+    data, bad = load(code, what), 0
+    for block in re.split(r"^@@ ", open(path).read(), flags=re.M)[1:]:
+        number, _, said = block.partition("\n")
+        t, said = english[int(number) - 1], said.strip()
+        said = t if said == "=" else said
+        problems = fits(what, t, said)
+        if problems:
+            bad += 1
+            print(f"{code} {what} {number}: {'; '.join(problems)}\n    {t}\n    {said}")
+        else:
+            data["texts"][t] = said
+    data["texts"] = {t: data["texts"][t] for t in english if t in data["texts"]}
+    write(store(code, what), json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    print(f"{code} {what}: {len(data['texts'])} of {len(english)} texts, {bad} refused")
+    return 1 if bad else 0
+
+
+# ---------------------------------------------------------------- the pages
+
+def notice(say, code, what, english):
+    """What every translated page says of itself, with the way to the English page."""
     said = [say(NOTICE[0])]
-    if not load(code)["reviewed"]:
-        said.append(say(NOTICE[1]).replace("<1>", f'<a href="{REPO}/blob/main/tools/site/i18n/{code}.json">').replace("</1>", "</a>"))
-    said.append(say(NOTICE[2]))
+    if not load(code, what)["reviewed"]:
+        said.append(say(NOTICE[1]).replace("<1>", f'<a href="{REPO}/blob/main/tools/site/i18n/{code}/{what}.json">').replace("</1>", "</a>"))
+    said.append(say(NOTICE[2]).replace("<1>", f'<a href="{english}" lang="en" hreflang="en">').replace("</1>", "</a>"))
     return ("" if code == "zh" else " ").join(said)
 
 
@@ -205,35 +474,61 @@ CHEVRON = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" 
 MENU = r'    <details class="langs">.*?</details>\n'
 
 
-def menu(current, label):
-    """The language toggle in the header: a button with the current language, and the list it opens."""
-    items = [("", "en", "English")] + [(c + "/", t, n) for c, t, n, _ in LANGUAGES]
-    here = next((t, n) for path, t, n in items if path.rstrip("/") == current)
-    rows = "".join(f'        <li><a href="/{path}" lang="{t}" hreflang="{t}"{" aria-current=" + chr(34) + "page" + chr(34) if path.rstrip("/") == current else ""}>{name}</a></li>\n' for path, t, name in items)
+def menu(current, label, path=""):
+    """The language toggle in the header: a button with the current language, and the list it opens.
+
+    `path` is the page's address in English, without the first slash. A page
+    that is in English only sends the other languages to their documentation."""
+    there = path if "/" + path in TRANSLATED else "docs/"
+    items = [("", "en", "English")] + [(c, t, n) for c, t, n, _ in LANGUAGES]
+    here = next((t, n) for c, t, n in items if c == current)
+    rows = "".join(f'        <li><a href="/{c + "/" + there if c else path}" lang="{t}" hreflang="{t}"{" aria-current=" + chr(34) + "page" + chr(34) if c == current else ""}>{name}</a></li>\n' for c, t, name in items)
     return (f'    <details class="langs">\n      <summary>{GLOBE}<span class="sr">{html.escape(label)}:</span> <span lang="{here[0]}">{here[1]}</span>{CHEVRON}</summary>\n'
             f'      <ul>\n{rows}      </ul>\n    </details>\n')
 
 
-def alternates():
-    rows = [f'<link rel="alternate" hreflang="en" href="{BASE}/">'] + [f'<link rel="alternate" hreflang="{t}" href="{BASE}/{c}/">' for c, t, *_ in LANGUAGES]
-    return "\n".join(rows + [f'<link rel="alternate" hreflang="x-default" href="{BASE}/">']) + "\n"
+# The few lines that close the toggle on Escape and on a click elsewhere, for pages with no script of their own.
+TOGGLE = ('<script>(function () { var l = document.querySelector(".langs"); if (!l) return; '
+          'document.addEventListener("click", function (e) { if (!l.contains(e.target)) l.open = false; }); '
+          'document.addEventListener("keydown", function (e) { if (e.key === "Escape" && l.open) { l.open = false; l.querySelector("summary").focus(); } }); })();</script>')
+
+
+def alternates(path=""):
+    """For search engines: the same page in each language. Empty for a page that is in English only."""
+    if "/" + path not in TRANSLATED:
+        return ""
+    rows = [f'<link rel="alternate" hreflang="en" href="{BASE}/{path}">'] + [f'<link rel="alternate" hreflang="{t}" href="{BASE}/{c}/{path}">' for c, t, *_ in LANGUAGES]
+    return "\n".join(rows + [f'<link rel="alternate" hreflang="x-default" href="{BASE}/{path}">']) + "\n"
 
 
 def plain(text):
     return html.unescape(re.sub(r"<[^>]+>", "", text))
 
 
-def build_page(code, lang, comma):
-    say = speaker(code)
-    page = english()
+def translated(page, code, lang, what, path):
+    """A page of the site in a language: its texts, its own address, links that stay in the language, the toggle and the notice."""
+    say, frame = speaker(code, what, "site", "home"), speaker(code, "site", "home")
     page = re.sub(MENU, "<!-- languages -->", page, flags=re.S)
     page = Page(say).whole(page)
-    page = page.replace("<!-- languages -->", menu(code, say("Language")))
-    page = page.replace("  </header>\n", f'  </header>\n  <p class="translated">{notice(say, code)}</p>\n', 1)
-    page = page.replace('<html lang="en">', f'<html lang="{lang}"' + (' dir="rtl">' if code in RIGHT_TO_LEFT else ">"), 1)
-    page = page.replace(f'<link rel="canonical" href="{BASE}/">', f'<link rel="canonical" href="{BASE}/{code}/">')
-    page = page.replace(f'<meta property="og:url" content="{BASE}/">', f'<meta property="og:url" content="{BASE}/{code}/">')
-    page = re.sub(r'\b(href|src)="(?!/|#|[a-z]+:)', r'\1="/', page)
+    # Addresses written from where the English page is: from the root of the site.
+    folder = "/" + posixpath.dirname(path)
+    def rooted(m):
+        target, mark, rest = re.match(r"([^#?]*)([#?]?)(.*)", m.group(2)).groups()
+        where = posixpath.normpath(posixpath.join(folder, target))
+        return f'{m.group(1)}="{where}{"/" if target.endswith("/") and where != "/" else ""}{mark}{rest}"'
+    page = re.sub(r'\b(href|src|poster)="(?!/|#|[a-z]+:)([^"]*)"', rooted, page)
+    page = localise(page, code)
+    page = page.replace("<!-- languages -->", menu(code, frame("Language"), path))
+    page = page.replace("  </header>\n", f'  </header>\n  <p class="translated">{notice(frame, code, what, "/" + path)}</p>\n', 1)
+    page = page.replace('<html lang="en">', f'<html lang="{lang}">', 1)
+    page = page.replace(f'<link rel="canonical" href="{BASE}/{path}">', f'<link rel="canonical" href="{BASE}/{code}/{path}">')
+    page = page.replace(f'<meta property="og:url" content="{BASE}/{path}">', f'<meta property="og:url" content="{BASE}/{code}/{path}">')
+    return page
+
+
+def build_page(code, lang, comma):
+    """The project page."""
+    page = translated(read("site", "index.html"), code, lang, "home", "")
     page = re.sub(r"(\d),(\d{3}) µs", lambda m: m[1] + comma + m[2] + " µs", page)
     # What search engines read: the questions as translated, and the page in its language.
     description = re.search(r'<meta name="description" content="([^"]*)"', page).group(1)
@@ -265,7 +560,7 @@ def markdown(text):
 
 def readme(code):
     """A README made of the translated page: what it is, why, what it is not, the first run."""
-    say = speaker(code)
+    say = speaker(code, "site", "home")
     page = build_page(code, code, "")
     def inner(pattern, where=page):
         return re.findall(pattern, where, re.S)
@@ -286,8 +581,8 @@ def readme(code):
     table = "\n".join("| " + " | ".join(r) + " |" for r in [rows[0], ["---"] * 4] + rows[1:])
     commands = html.unescape(re.sub(r"<[^>]+>", "", inner(r'<pre class="start" id="start-cmds">(.*?)</pre>')[0]))
     start = section("h-start")
-    parts = ["<!-- Made by tools/site/i18n.py from tools/site/i18n/" + code + ".json: change the text there. -->",
-             "# capsule", names, "> " + markdown(notice(say, code)),
+    parts = ["<!-- Made by tools/site/i18n.py from tools/site/i18n/" + code + "/: change the text there. -->",
+             "# capsule", names, "> " + markdown(notice(say, code, "home", BASE + "/")),
              "**" + markdown(inner(r"<h1>(.*?)</h1>")[0]) + "**", markdown(inner(r'<p class="lede">(.*?)</p>')[0]),
              "```sh\ncurl -fsSL https://runcapsule.io/install.sh | sudo sh\n```", f"[{BASE.split('//')[1]}/{code}]({BASE}/{code}/)",
              h2("h-choose"), sub("h-choose"), *lists("h-choose"), markdown(inner(r'<p class="note">(.*?)</p>', section("h-choose"))[0]),
@@ -296,10 +591,9 @@ def readme(code):
              h2("h-qs")]
     for q, a in inner(r"<h3>(.*?)</h3><p>(.*?)</p>", section("h-qs")):
         parts += ["### " + markdown(q), markdown(a)]
-    parts += ["## " + say("Documentation, in English"),
-              "\n".join(f"- [{n}]({p})" for n, p in [("Guide", "../GUIDE.md"), ("Installing", "../INSTALL.md"), ("Commands", "../CLI.md"), ("Scaling", "../SCALING.md"), ("GPUs", "../GPU.md"), ("Design reference", "../../README.md"), ("The cipher", "../CIPHER.md"), ("Releases", "../RELEASING.md"), ("Security policy", "../../SECURITY.md")])]
-    if code in RIGHT_TO_LEFT:
-        parts[1:] = ['<div dir="rtl">', *parts[1:], "</div>"]
+    listed = [(name, url) for _, url, name, *_ in DOCS if url in MENU_DOCS or url == "security"]
+    parts += ["## " + say("Documentation"),
+              "\n".join(f"- [{say(name)}]({BASE}/{url}/) (English)" if url in ENGLISH_ONLY else f"- [{say(name)}]({BASE}/{code}/{url}/)" for name, url in listed)]
     return "\n\n".join(parts) + "\n"
 
 
@@ -310,50 +604,67 @@ def write(path, text):
 
 
 def build():
-    """Writes the pages; returns their folders, for the sitemap."""
+    """Writes the pages that are pages already (the project page, the demos, the 404 page) and the READMEs.
+
+    Returns, for the sitemap, each address with the files it is made of."""
+    made = []
     for code, lang, _, comma in LANGUAGES:
         write(os.path.join(ROOT, "site", code, "index.html"), build_page(code, lang, comma))
+        write(os.path.join(ROOT, "site", code, "demo", "index.html"), translated(read("site", "demo", "index.html"), code, lang, "demo", "demo/"))
+        missing = localise(Page(speaker(code, "site", "home")).whole(read("site", "404.html")), code)
+        write(os.path.join(ROOT, "site", code, "404.html"), missing.replace('<html lang="en">', f'<html lang="{lang}">', 1))
         write(os.path.join(ROOT, "docs", "i18n", f"README.{code}.md"), readme(code))
-    return [code for code, *_ in LANGUAGES]
+        made += [(f"{code}/", ["site/index.html", f"tools/site/i18n/{code}/home.json"]), (f"{code}/demo/", ["site/demo/index.html", f"tools/site/i18n/{code}/demo.json"])]
+    return made
 
 
 def check():
     """Broken translations and READMEs out of step fail; a translation that is behind is only named."""
-    wrong, behind, now = [], [], texts()
-    shape = lambda t: sorted(re.findall(r"</?\w+>|\{\w\}", t))
-    page = english()
-    if menu("", "Language") not in page or alternates() not in page:
-        wrong.append("site/index.html: its language menu or hreflang links are not those of LANGUAGES")
+    wrong, behind, now = [], [], sources()
+    for file, path in (("site/index.html", ""), ("site/demo/index.html", "demo/")):
+        page = read(file)
+        if menu("", "Language", path) not in page or alternates(path) not in page:
+            wrong.append(f"{file}: its language toggle or hreflang links are not those of LANGUAGES")
+    codes = "|".join(c for c, *_ in LANGUAGES)
+    if f"/^\\/({codes})\\//" not in read("site", "404.html"):
+        wrong.append("site/404.html: the languages in its script are not those of LANGUAGES")
     for code, *_ in LANGUAGES:
-        pairs = load(code)["texts"]
-        behind += [f"{code}: not translated: {t}" for t in now if t not in pairs]
-        behind += [f"{code}: no longer in the English page: {t}" for t in pairs if t not in now]
-        for t, said in pairs.items():
-            if shape(t) != shape(said):
-                wrong.append(f"{code}: the tags differ: {t}")
-            if t.startswith("# ") and not said.startswith("# "):
-                wrong.append(f"{code}: a comment must start with #: {t}")
-            if set(re.findall(r"<code>.*?</code>", t)) != set(re.findall(r"<code>.*?</code>", said)):
-                wrong.append(f"{code}: a command or name was changed: {t}")
-            figures = lambda x: sorted(re.findall(r"\d+(?:\.\d+)*", re.sub(r"</?\d>|(?<=\d)[.,\s](?=\d{3}\b)", "", x)))
-            if figures(t) != figures(said):
-                wrong.append(f"{code}: the figures differ: {t}")
+        shared = {**load(code, "home")["texts"], **load(code, "site")["texts"]}
+        for what, texts in now.items():
+            pairs = load(code, what)["texts"]
+            missing = [t for t in texts if t not in pairs and (what in PAGES or t not in shared)]
+            gone = [t for t in pairs if t not in texts]
+            if missing or gone:
+                behind.append(f"{code}/{what}: {len(missing)} of {len(texts)} texts not translated, {len(gone)} no longer in the English" + "".join(f"\n    {t[:110]}" for t in (missing + gone)[:3]))
+            for t, said in pairs.items():
+                wrong += [f"{code}/{what}: {p}: {t}" for p in fits(what, t, said)]
         path = os.path.join(ROOT, "docs", "i18n", f"README.{code}.md")
         if not os.path.exists(path) or open(path).read() != readme(code):
             wrong.append(f"docs/i18n/README.{code}.md is not what i18n.py makes: run it")
     for line in behind:
-        print("::warning::" + line if os.environ.get("GITHUB_ACTIONS") else "behind: " + line)
+        print("::warning::" + line.replace("\n", "%0A") if os.environ.get("GITHUB_ACTIONS") else "behind: " + line)
     for line in wrong:
         print("wrong: " + line)
-    print(f"{len(now)} texts in {len(LANGUAGES)} languages: {len(behind)} behind, {len(wrong)} wrong")
+    print(f"{sum(len(t) for t in now.values())} texts from {len(now)} sources in {len(LANGUAGES)} languages: {len(behind)} behind, {len(wrong)} wrong")
     return 1 if wrong else 0
 
 
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "build"
     if what == "texts":
-        print("\n".join(texts()))
+        for name, texts in sources().items():
+            if len(sys.argv) < 3 or name == sys.argv[2]:
+                print(numbered(enumerate(texts, 1)), end="")
+    elif what == "behind":
+        code = sys.argv[2]
+        shared = {**load(code, "home")["texts"], **load(code, "site")["texts"]}
+        for name, texts in sources().items():
+            if len(sys.argv) < 4 or name == sys.argv[3]:
+                pairs = load(code, name)["texts"]
+                print(numbered((i, t) for i, t in enumerate(texts, 1) if t not in pairs and (name in PAGES or t not in shared)), end="")
+    elif what == "take":
+        sys.exit(take(*sys.argv[2:5]))
     elif what == "check":
         sys.exit(check())
     else:
-        print("built", ", ".join(build()))
+        print("built", len(build()), "pages and", len(LANGUAGES), "READMEs")

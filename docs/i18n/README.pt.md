@@ -1,10 +1,10 @@
-<!-- Made by tools/site/i18n.py from tools/site/i18n/pt.json: change the text there. -->
+<!-- Made by tools/site/i18n.py from tools/site/i18n/pt/: change the text there. -->
 
 # capsule
 
-[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · **Português** · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [العربية](README.ar.md)
+[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · **Português** · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Esta é uma tradução. O texto que vale é o inglês. Ela ainda não foi revisada por um falante nativo. [Correções são bem-vindas](https://github.com/efops/capsule/blob/main/tools/site/i18n/pt.json). A documentação indicada está em inglês.
+> Esta é uma tradução. O texto que vale é o inglês. Ela ainda não foi revisada por um falante nativo. [Correções são bem-vindas](https://github.com/efops/capsule/blob/main/tools/site/i18n/pt/home.json). [The same page in English](https://runcapsule.io/).
 
 **Só executa o que está selado, é confiável e está permitido.**
 
@@ -116,7 +116,7 @@ Um motor que executa imagens inicia o que lhe entregarem, e a assinatura é um e
 
 ### Como instalo o capsule?
 
-Com uma linha no host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. No Debian, Ubuntu, Fedora, família RHEL, openSUSE, Alpine e Arch Linux, ela adiciona o repositório assinado do capsule e instala o pacote com apt, dnf, yum, zypper ou apk, de modo que o capsule é atualizado com o resto do sistema. Em outras distribuições, ela baixa o arquivo da versão mais recente e o confere com a lista SHA-256 da versão. Os repositórios também podem ser [adicionados à mão](https://runcapsule.io/docs/install/#with-your-package-manager-by-hand).
+Com uma linha no host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. No Debian, Ubuntu, Fedora, família RHEL, openSUSE, Alpine e Arch Linux, ela adiciona o repositório assinado do capsule e instala o pacote com apt, dnf, yum, zypper ou apk, de modo que o capsule é atualizado com o resto do sistema. Em outras distribuições, ela baixa o arquivo da versão mais recente e o confere com a lista SHA-256 da versão. Os repositórios também podem ser [adicionados à mão](https://runcapsule.io/pt/docs/install/#with-your-package-manager-by-hand).
 
 ### Em quais distribuições Linux ele funciona?
 
@@ -146,14 +146,15 @@ Seu código-fonte está disponível sob a Functional Source License: livre para 
 
 Não. O capsule é jovem, escrito por um único autor, e não passou por uma auditoria de segurança independente. Seus testes são executados em oito distribuições Linux antes de cada versão, e sua cifra própria, que é sempre apenas uma segunda camada sobre AES-256-GCM, tem um desafio aberto para quem quiser quebrá-la.
 
-## Documentação, em inglês
+## Documentation
 
-- [Guide](../GUIDE.md)
-- [Installing](../INSTALL.md)
-- [Commands](../CLI.md)
-- [Scaling](../SCALING.md)
-- [GPUs](../GPU.md)
-- [Design reference](../../README.md)
-- [The cipher](../CIPHER.md)
-- [Releases](../RELEASING.md)
-- [Security policy](../../SECURITY.md)
+- [Guide](https://runcapsule.io/pt/docs/guide/)
+- [Installing](https://runcapsule.io/pt/docs/install/)
+- [Escala](https://runcapsule.io/pt/docs/scaling/)
+- [GPUs](https://runcapsule.io/pt/docs/gpu/)
+- [Releases](https://runcapsule.io/docs/releases/) (English)
+- [Commands](https://runcapsule.io/pt/docs/cli/)
+- [Design reference](https://runcapsule.io/pt/docs/design/)
+- [The cipher](https://runcapsule.io/pt/docs/cipher/)
+- [Changelog](https://runcapsule.io/changelog/) (English)
+- [Security policy](https://runcapsule.io/pt/security/)

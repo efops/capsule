@@ -273,11 +273,6 @@
   "its policy asks for nothing more": "politikası başka bir şey istemiyor",
   "(nothing printed)": "(hiçbir şey yazdırılmadı)",
   "sealed {0} by {1}": "mühürlendi {0}, anahtar: {1}",
-  "not sealed": "mühürlü değil",
-  "This is a translation. The English text is the one that counts.": "Bu bir çeviridir. Geçerli olan İngilizce metindir.",
-  "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.": "Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. <1>Düzeltmelerinizi bekliyoruz</1>.",
-  "The documentation it links to is in English.": "Bağlantı verilen belgeler İngilizcedir.",
-  "Language": "Dil",
-  "Documentation, in English": "Belgeler (İngilizce)"
+  "not sealed": "mühürlü değil"
  }
 }

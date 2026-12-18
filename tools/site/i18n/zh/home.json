@@ -273,11 +273,6 @@
   "its policy asks for nothing more": "它的策略没有其他要求",
   "(nothing printed)": "（没有输出）",
   "sealed {0} by {1}": "已封印 {0}，密钥 {1}",
-  "not sealed": "未封印",
-  "This is a translation. The English text is the one that counts.": "本文为译文，以英文原文为准。",
-  "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.": "尚未经母语者审阅，<1>欢迎指正</1>。",
-  "The documentation it links to is in English.": "所链接的文档为英文。",
-  "Language": "语言",
-  "Documentation, in English": "文档（英文）"
+  "not sealed": "未封印"
  }
 }

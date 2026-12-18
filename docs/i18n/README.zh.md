@@ -1,10 +1,10 @@
-<!-- Made by tools/site/i18n.py from tools/site/i18n/zh.json: change the text there. -->
+<!-- Made by tools/site/i18n.py from tools/site/i18n/zh/: change the text there. -->
 
 # capsule
 
-[English](../../README.md) · [Русский](README.ru.md) · **简体中文** · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [العربية](README.ar.md)
+[English](../../README.md) · [Русский](README.ru.md) · **简体中文** · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> 本文为译文，以英文原文为准。尚未经母语者审阅，[欢迎指正](https://github.com/efops/capsule/blob/main/tools/site/i18n/zh.json)。所链接的文档为英文。
+> 本文为译文，以英文原文为准。尚未经母语者审阅，[欢迎指正](https://github.com/efops/capsule/blob/main/tools/site/i18n/zh/home.json)。[The same page in English](https://runcapsule.io/).
 
 **只运行已封印、受信任且获准的程序。**
 
@@ -116,7 +116,7 @@ capsule 是一个 Linux 运行时，只有通过三道检查才会启动程序�
 
 ### 如何安装 capsule？
 
-在 Linux 主机上运行一行命令：`curl -fsSL https://runcapsule.io/install.sh | sudo sh`。在 Debian、Ubuntu、Fedora、RHEL 系列、openSUSE、Alpine 和 Arch Linux 上，它会添加 capsule 的签名软件仓库，并用 apt、dnf、yum、zypper 或 apk 安装软件包，因此 capsule 会随系统其余部分一起升级。在其他发行版上，它会下载最新版本的归档，并与该版本的 SHA-256 列表核对。软件仓库也可以[手动添加](https://runcapsule.io/docs/install/#with-your-package-manager-by-hand)。
+在 Linux 主机上运行一行命令：`curl -fsSL https://runcapsule.io/install.sh | sudo sh`。在 Debian、Ubuntu、Fedora、RHEL 系列、openSUSE、Alpine 和 Arch Linux 上，它会添加 capsule 的签名软件仓库，并用 apt、dnf、yum、zypper 或 apk 安装软件包，因此 capsule 会随系统其余部分一起升级。在其他发行版上，它会下载最新版本的归档，并与该版本的 SHA-256 列表核对。软件仓库也可以[手动添加](https://runcapsule.io/zh/docs/install/#with-your-package-manager-by-hand)。
 
 ### 它能在哪些 Linux 发行版上运行？
 
@@ -146,14 +146,15 @@ capsule 不读取镜像格式，也不从镜像仓库拉取。胶囊由任意根
 
 没有。capsule 还年轻，由一位作者编写，没有经过独立的安全审计。每次发布之前，它的测试会在八个 Linux 发行版上运行；它自己的密码算法永远只是 AES-256-GCM 之上的第二层，并设有公开挑战，任何人都可以尝试攻破。
 
-## 文档（英文）
+## Documentation
 
-- [Guide](../GUIDE.md)
-- [Installing](../INSTALL.md)
-- [Commands](../CLI.md)
-- [Scaling](../SCALING.md)
-- [GPUs](../GPU.md)
-- [Design reference](../../README.md)
-- [The cipher](../CIPHER.md)
-- [Releases](../RELEASING.md)
-- [Security policy](../../SECURITY.md)
+- [Guide](https://runcapsule.io/zh/docs/guide/)
+- [Installing](https://runcapsule.io/zh/docs/install/)
+- [扩缩容](https://runcapsule.io/zh/docs/scaling/)
+- [GPUs](https://runcapsule.io/zh/docs/gpu/)
+- [Releases](https://runcapsule.io/docs/releases/) (English)
+- [Commands](https://runcapsule.io/zh/docs/cli/)
+- [Design reference](https://runcapsule.io/zh/docs/design/)
+- [The cipher](https://runcapsule.io/zh/docs/cipher/)
+- [Changelog](https://runcapsule.io/changelog/) (English)
+- [Security policy](https://runcapsule.io/zh/security/)

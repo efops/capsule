@@ -2,7 +2,7 @@
 
 A runtime that runs nothing unless it is sealed, trusted and allowed.
 
-**English** · [Русский](docs/i18n/README.ru.md) · [简体中文](docs/i18n/README.zh.md) · [Türkçe](docs/i18n/README.tr.md) · [Français](docs/i18n/README.fr.md) · [Português](docs/i18n/README.pt.md) · [Español](docs/i18n/README.es.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md) · [العربية](docs/i18n/README.ar.md)
+**English** · [Русский](docs/i18n/README.ru.md) · [简体中文](docs/i18n/README.zh.md) · [Türkçe](docs/i18n/README.tr.md) · [Français](docs/i18n/README.fr.md) · [Português](docs/i18n/README.pt.md) · [Español](docs/i18n/README.es.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md)
 
 [![Tests](https://github.com/efops/capsule/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/efops/capsule/actions/workflows/tests.yml)
 [![Packages](https://github.com/efops/capsule/actions/workflows/packages.yml/badge.svg)](https://github.com/efops/capsule/actions/workflows/packages.yml)

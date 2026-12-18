@@ -273,11 +273,6 @@
   "its policy asks for nothing more": "ihre Richtlinie verlangt nichts weiter",
   "(nothing printed)": "(nichts ausgegeben)",
   "sealed {0} by {1}": "versiegelt {0} von {1}",
-  "not sealed": "nicht versiegelt",
-  "This is a translation. The English text is the one that counts.": "Dies ist eine Übersetzung. Maßgeblich ist der englische Text.",
-  "It has not been reviewed by a native speaker yet. <1>Corrections are welcome</1>.": "Sie wurde noch nicht von einer Person mit Deutsch als Muttersprache geprüft. <1>Korrekturen sind willkommen</1>.",
-  "The documentation it links to is in English.": "Die verlinkte Dokumentation ist auf Englisch.",
-  "Language": "Sprache",
-  "Documentation, in English": "Dokumentation, auf Englisch"
+  "not sealed": "nicht versiegelt"
  }
 }
