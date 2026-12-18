@@ -1,0 +1,33 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Orchestration without a control plane": "没有控制平面的编排",
+  "How capsule keeps programs running across a fleet of Linux hosts with no scheduler, no control plane and no leader, using one signed file and a public random beacon.": "capsule 如何只用一个已签名的文件和一个公开的随机信标，在没有调度器、没有控制平面、没有领导者的情况下，让程序在一群 Linux 主机上持续运行。",
+  "Running software on many machines usually means running a second system to manage them: an API server, a database for its state, a scheduler, an agent on every machine and the certificates between all of these. That system has to stay up, be upgraded and be defended, and whoever controls it controls everything.": "在许多机器上运行软件，通常意味着还要运行第二套系统来管理它们：一个 API 服务器，一个保存其状态的数据库，一个调度器，每台机器上的代理，以及这一切之间的证书。这套系统必须保持在线，需要升级，需要防护，而谁控制了它，谁就控制了一切。",
+  "capsule keeps a set of programs alive across a fleet with **no scheduler, no control plane and no leader**. It calls this the tissue.": "capsule 在**没有调度器、没有控制平面、没有领导者**的情况下，让一组程序在主机群中保持存活。它把这称为组织（tissue）。",
+  "One signed file": "一个已签名的文件",
+  "An operator signs one document that names what should run, how many of each may live, and which hosts may carry them.": "运维人员签署一份文档，其中写明应该运行什么、每种可以存活多少个，以及哪些主机可以承载它们。",
+  "Each host then applies the same three rules by itself, on the timer that already fetches its orders:": "随后每台主机各自应用同样的三条规则，使用的就是本来用于获取指令的那个定时器：",
+  "| Rule | What it decides |": "| 规则 | 它决定什么 |",
+  "| **Need** | A cell lives because it is a root or because a living cell needs it. What nothing needs is stopped |": "| **需要** | 一个细胞存活，是因为它是根，或者因为某个活着的细胞需要它。没有任何东西需要的会被停止 |",
+  "| **Draw** | A vacant slot goes to the host with the lowest hash of a public random beacon, the slot and the host's id. Every host computes the same winner without talking to the others |": "| **抽签** | 空缺的位置归于对公开随机信标、该位置和主机 id 求哈希后值最小的主机。每台主机无需与其他主机通信，就能算出同一个胜出者 |",
+  "| **Lease** | A slot is held by a lease that its host renews. A lease that lapses is taken by the next host of the same draw |": "| **租约** | 位置由租约持有，由所在主机续租。失效的租约由同一次抽签中的下一台主机接手 |",
+  "The beacon is the drand network's public randomness. Its value for a round cannot be known before it is published and is the same for everyone, so placement cannot be steered towards a chosen host, and each lease records the round so the draw can be checked afterwards.": "信标是 drand 网络的公开随机数。某一轮的值在发布之前无法得知，并且对所有人都相同，因此无法把放置结果引向选定的主机；每份租约都记录了轮次，以便事后核对抽签。",
+  "What follows from those rules": "由这些规则得出的结果",
+  "**Failover.** A host that stops renewing loses its slots after one lease. A warm standby already has the capsule fetched and verified; a hot standby is already running it.": "**故障转移。** 停止续租的主机会在一个租约期后失去它的位置。温备已经获取并验证了胶囊；热备已经在运行它。",
+  "**Milliseconds where asked.** With a hot standby, the instances watch each other over the encrypted mesh. Measured from the holder freezing to the standby taking over, with detection set to 100 ms: 99 to 118 ms on the project's arm64 test machine.": "**在需要的地方达到毫秒级。** 使用热备时，各实例通过加密的 mesh 互相监视。从持有者冻结到备机接管的实测时间，在检测设置为 100 ms 时：在项目的 arm64 测试机器上为 99 到 118 ms。",
+  "**Data follows its cell.** A holder ships encrypted snapshots of its volumes; a host that takes over restores the latest one first.": "**数据跟随它的细胞。** 持有者会发送其卷的加密快照；接管的主机首先恢复最新的那一份。",
+  "**Rollouts that stop themselves.** A new release goes out a few instances at a time. If an instance does not stay up, the previous release is put back and every host skips the bad one.": "**会自行停止的滚动发布。** 新版本每次只发布到少数几个实例。如果某个实例无法保持运行，就恢复上一个版本，并且每台主机都会跳过那个坏版本。",
+  "**Split brain is a choice per cell.** `takeover: fast` favours staying up; `takeover: strict` stops a cell just before its lease runs out, so two copies never overlap.": "**脑裂是每个细胞各自的选择。** `takeover: fast` 优先保持在线；`takeover: strict` 会在租约到期前一刻停止细胞，因此两个副本永远不会重叠。",
+  "What a host trusts": "主机信任什么",
+  "Nothing central. The tissue file needs operator signatures. Every lease and renewal is signed by its host and checked against the host keys in the tissue, so someone who can write to the shared ledger can hide or delay facts but cannot invent them. And every start still passes the same three checks as on a single machine: sealed, trusted and allowed.": "没有任何中心化的东西。组织文件需要运维人员的签名。每份租约和每次续租都由所在主机签名，并根据组织文件中的主机密钥进行校验，因此能够写入共享账本的人可以隐藏或延迟事实，但无法凭空捏造。而且每次启动仍然要通过与单机上相同的三项检查：已封印、受信任、获准。",
+  "What it needs, honestly": "坦率地说，它需要什么",
+  "A place hosts can all read and write small signed records (the ledger): a shared folder, a bucket, Vault or Artifactory will do. What is kept there is signed, what is private is encrypted, and it makes no decisions.": "一个所有主机都能读写小型已签名记录的地方（账本）：共享文件夹、存储桶、Vault 或 Artifactory 都可以。保存在那里的内容都有签名，私密的内容都已加密，而它本身不做任何决定。",
+  "systemd on the hosts. On Alpine and other hosts without it, capsules run but the tissue does not.": "主机上需要 systemd。在 Alpine 和其他没有它的主机上，胶囊可以运行，但组织不行。",
+  "It is new. The suites that exercise placement, takeover and rollouts run on seven distributions before every release, but it has not run at the scale of the large orchestrators, and it does not try to match their ecosystems.": "它是新的。检验放置、接管和滚动发布的测试套件在每次发布之前都会在七个发行版上运行，但它还没有在大型编排系统的规模上运行过，也不试图与它们的生态相比。",
+  "Next": "接下来",
+  "[The design reference](/docs/design/#orchestration-the-tissue) describes every rule and guarantee.": "[设计参考](/docs/design/#orchestration-the-tissue)描述了每一条规则和每一项保证。",
+  "[The guide](/docs/guide/) walks from one host to a fleet.": "[指南](/docs/guide/)从一台主机讲到一个主机群。",
+  "[A runtime without a daemon](/daemonless-runtime/): the same idea on one machine.": "[没有守护进程的运行时](/daemonless-runtime/)：同样的思路，在一台机器上。"
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "reviewed": "",
+ "texts": {
+  "A Linux runtime without a daemon": "没有守护进程的 Linux 运行时",
+  "How capsule runs sandboxed programs on Linux with no daemon, no images and no registry, and what you gain when nothing runs in the background.": "capsule 如何在没有守护进程、没有镜像、没有镜像仓库的情况下在 Linux 上运行沙箱中的程序，以及当后台什么都不运行时你能得到什么。",
+  "Most tools that run packaged software on Linux keep a program running in the background. It holds the sockets, pulls the images, starts the workloads and usually runs as root. Everything on the machine depends on it staying up, and whoever can talk to it can start anything.": "在 Linux 上运行打包软件的大多数工具都会让一个程序一直在后台运行。它持有套接字，拉取镜像，启动工作负载，而且通常以 root 运行。机器上的一切都依赖它保持在线，任何能与它通信的人都可以启动任何东西。",
+  "capsule has no such program. **When no capsule is running, nothing of capsule is running.**": "capsule 没有这样的程序。**当没有胶囊在运行时，capsule 的任何部分都不在运行。**",
+  "What \"no daemon\" means here": "这里说的“没有守护进程”是什么意思",
+  "`capsule run` is the parent process of the program it starts. It checks the capsule, sets up the sandbox, starts the program and waits for it. When the program ends, `capsule run` ends. If you kill it, the capsule is gone, and the next capsule command on the host cleans up whatever was left.": "`capsule run` 是它所启动程序的父进程。它检查胶囊，建立沙箱，启动程序并等待它。程序结束时，`capsule run` 也结束。如果你杀死它，胶囊就没有了，主机上的下一条 capsule 命令会清理留下的东西。",
+  "There is nothing to connect to, so there is no socket that grants the power to start programs, and no long-lived root process to attack or to keep patched. To run a capsule as a service, systemd (or OpenRC) is the supervisor it already knows how to be: `systemctl start capsule@hello`.": "没有什么可以连接的，所以不存在授予启动程序权力的套接字，也没有需要防御攻击、需要不断打补丁的长期运行的 root 进程。要把胶囊作为服务运行，systemd（或 OpenRC）本来就会当这个监管者：`systemctl start capsule@hello`。",
+  "No images, no registry": "没有镜像，没有镜像仓库",
+  "A capsule is a plain directory:": "胶囊是一个普通目录：",
+  "| In it | What it is |": "| 其中的内容 | 它是什么 |",
+  "| `capsule.json` | The manifest: the command, limits, network, volumes and the conditions for running |": "| `capsule.json` | 清单：命令、限额、网络、卷以及运行的条件 |",
+  "| `rootfs/` | The root filesystem the program sees |": "| `rootfs/` | 程序看到的根文件系统 |",
+  "| `capsule.seal` | A signature over both |": "| `capsule.seal` | 对以上两者的签名 |",
+  "You can open it, `diff` two releases, and copy it with the tools you already have. Releases live wherever you keep files: a folder, a bucket, an artifact store. There is no image format to learn and no registry to run, secure and pay for.": "你可以打开它，用 `diff` 比较两个发布版本，并用你已有的工具复制它。发布版本放在你存放文件的任何地方：文件夹、存储桶、制品库。没有要学的镜像格式，也没有需要运行、保护和付费的镜像仓库。",
+  "What the host checks before anything starts": "在任何东西启动之前，主机检查什么",
+  "Because there is no daemon to trust, the check sits in the only path to starting a program. A host runs a capsule only if it is:": "因为没有需要信任的守护进程，检查就位于启动程序的唯一路径上。主机只在胶囊满足以下条件时才运行它：",
+  "**Sealed.** The manifest and every file are what was signed. One changed byte and it is refused: `capsule: refusing to run: rootfs was changed after sealing`.": "**已封印。** 清单和每个文件都与签名时一致。只要改动一个字节就会被拒绝：`capsule: refusing to run: rootfs was changed after sealing`。",
+  "**Trusted.** The signature is by a key in this host's trust folder.": "**受信任。** 签名来自这台主机信任文件夹中的某个密钥。",
+  "**Allowed.** The conditions sealed into the manifest hold: approvals by named people, a time window, a list of hosts, a number of runs.": "**获准。** 封印在清单中的条件成立：指定人员的批准、时间窗口、主机列表、运行次数。",
+  "The sandbox is the kernel's": "沙箱是内核的沙箱",
+  "Each capsule gets its own process, mount, network, IPC and hostname namespaces; a read-only root filesystem with a private `/tmp`; no capabilities and no new privileges; a system call allow list; and cgroup limits on memory, CPU and process count. Measured on the project's test machine, a program inside a capsule with the latency profile is as fast as the same program on the bare host.": "每个胶囊都有自己的进程、挂载、网络、IPC 和主机名命名空间；只读的根文件系统和私有的 `/tmp`；没有任何权能，也不能获得新特权；系统调用允许列表；以及对内存、CPU 和进程数的 cgroup 限额。在项目的测试机器上测量，使用 latency 配置的胶囊中的程序与直接在主机上运行的同一程序一样快。",
+  "It also runs **without root**, in a user namespace. A small helper adds what only root can do (fast tunnels, sized volumes, ports below 1024) to members of one group, as far as the operator allows.": "它还可以在用户命名空间中**不使用 root** 运行。一个小型辅助程序把只有 root 才能做的事情（快速隧道、指定大小的卷、1024 以下的端口）提供给某个组的成员，范围由运维人员决定。",
+  "What you give up": "你要放弃什么",
+  "capsule does not read image formats and has no catalogue of ready-made images. You build a capsule from a root filesystem: a distribution's minimal one with your program added, or one you assemble. If your work depends on pulling other people's images by name, that is a real cost.": "capsule 不读取镜像格式，也没有现成镜像的目录。你要从一个根文件系统构建胶囊：发行版的最小根文件系统加上你的程序，或者你自己组装的一个。如果你的工作依赖按名称拉取别人的镜像，这是实实在在的代价。",
+  "Next": "接下来",
+  "[Install capsule](/docs/install/) and follow [the guide](/docs/guide/) from the first run.": "[安装 capsule](/docs/install/)，然后从第一次运行开始跟着[指南](/docs/guide/)走。",
+  "[Why capsule, and not the usual way](/#why): the same questions asked of three ways to run software.": "[为什么选择 capsule，而不是通常的做法](/#why)：对三种运行软件的方式提出同样的问题。",
+  "[Orchestration without a control plane](/orchestration-without-a-control-plane/): the same idea, across machines.": "[没有控制平面的编排](/orchestration-without-a-control-plane/)：同样的思路，跨越多台机器。"
+ }
+}

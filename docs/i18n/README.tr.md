@@ -1,10 +1,10 @@
-<!-- Made by tools/site/i18n.py from tools/site/i18n/tr.json: change the text there. -->
+<!-- Made by tools/site/i18n.py from tools/site/i18n/tr/: change the text there. -->
 
 # capsule
 
-[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · **Türkçe** · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [العربية](README.ar.md)
+[English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · **Türkçe** · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Bu bir çeviridir. Geçerli olan İngilizce metindir. Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. [Düzeltmelerinizi bekliyoruz](https://github.com/efops/capsule/blob/main/tools/site/i18n/tr.json). Bağlantı verilen belgeler İngilizcedir.
+> Bu bir çeviridir. Geçerli olan İngilizce metindir. Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. [Düzeltmelerinizi bekliyoruz](https://github.com/efops/capsule/blob/main/tools/site/i18n/tr/home.json). [Bu sayfanın İngilizcesi](https://runcapsule.io/).
 
 **Yalnızca mühürlü, güvenilen ve izin verilen programları çalıştırır.**
 
@@ -116,7 +116,7 @@ Programları, konteynerlerin kullandığı çekirdek özellikleriyle sınırlar:
 
 ### capsule'ü nasıl kurarım?
 
-Linux sunucuda tek satırla: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Debian, Ubuntu, Fedora, RHEL ailesi, openSUSE, Alpine ve Arch Linux'ta capsule'ün imzalı deposunu ekler ve paketi apt, dnf, yum, zypper ya da apk ile kurar; böylece capsule sistemin geri kalanıyla birlikte yükseltilir. Diğer dağıtımlarda son sürümün arşivini indirir ve sürümün SHA-256 listesiyle karşılaştırır. Depolar [elle de eklenebilir](https://runcapsule.io/docs/install/#with-your-package-manager-by-hand).
+Linux sunucuda tek satırla: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Debian, Ubuntu, Fedora, RHEL ailesi, openSUSE, Alpine ve Arch Linux'ta capsule'ün imzalı deposunu ekler ve paketi apt, dnf, yum, zypper ya da apk ile kurar; böylece capsule sistemin geri kalanıyla birlikte yükseltilir. Diğer dağıtımlarda son sürümün arşivini indirir ve sürümün SHA-256 listesiyle karşılaştırır. Depolar [elle de eklenebilir](https://runcapsule.io/tr/docs/install/#with-your-package-manager-by-hand).
 
 ### Hangi Linux dağıtımlarında çalışır?
 
@@ -146,14 +146,15 @@ Kaynağı, Functional Source License altında erişilebilirdir: kullanması, de�
 
 Hayır. capsule gençtir, tek bir yazarı vardır ve bağımsız bir güvenlik denetiminden geçmemiştir. Testleri her sürümden önce sekiz Linux dağıtımında çalışır; her zaman yalnızca AES-256-GCM üzerinde ikinci bir katman olan kendi şifresinin de herkesin kırmayı deneyebileceği açık bir yarışması vardır.
 
-## Belgeler (İngilizce)
+## Belgeler
 
-- [Guide](../GUIDE.md)
-- [Installing](../INSTALL.md)
-- [Commands](../CLI.md)
-- [Scaling](../SCALING.md)
-- [GPUs](../GPU.md)
-- [Design reference](../../README.md)
-- [The cipher](../CIPHER.md)
-- [Releases](../RELEASING.md)
-- [Security policy](../../SECURITY.md)
+- [Kılavuz](https://runcapsule.io/tr/docs/guide/)
+- [Kurulum](https://runcapsule.io/tr/docs/install/)
+- [Ölçekleme](https://runcapsule.io/tr/docs/scaling/)
+- [GPU'lar](https://runcapsule.io/tr/docs/gpu/)
+- [Sürümler](https://runcapsule.io/docs/releases/) (English)
+- [Komutlar](https://runcapsule.io/tr/docs/cli/)
+- [Tasarım başvurusu](https://runcapsule.io/tr/docs/design/)
+- [Şifre](https://runcapsule.io/tr/docs/cipher/)
+- [Değişiklik günlüğü](https://runcapsule.io/changelog/) (English)
+- [Güvenlik politikası](https://runcapsule.io/tr/security/)

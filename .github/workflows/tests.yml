@@ -22,8 +22,12 @@ jobs:
           go-version: stable
       - name: Formatting
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - name: The translations are in step with the project page
+      - name: The translations are in step with the English texts
         run: python3 tools/site/i18n.py check
+      - name: The translated pages render as their English ones do
+        run: |
+          pip install --quiet markdown-it-py==4.3.0 mdit-py-plugins==0.7.0
+          python3 tools/site/build.py check
       - name: Vet
         run: go vet ./...
       - name: capsule-cipher, built and tested

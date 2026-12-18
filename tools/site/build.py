@@ -2,54 +2,31 @@
 """Builds the documentation pages of runcapsule.io into site/.
 
     pip install markdown-it-py mdit-py-plugins
-    python3 tools/site/build.py
+    python3 tools/site/build.py          # build
+    python3 tools/site/build.py check    # build, and fail if a translation renders differently from its English
 
 The Markdown in the repository stays the source: the guide, the install guide,
 the commands, the design reference (README.md), the cipher's specification
 and the changelog are rendered as pages, with the pages in tools/site/pages.
-The project page in other languages is made by i18n.py, beside this file.
 Links between them become links between pages; links to anything else in the
 repository go to GitHub. It also writes sitemap.xml. What it writes is not
 committed (.gitignore): the Pages workflow runs it before publishing.
+
+Every page is also made in the languages of i18n.py, beside this file, under
+site/<language>/, from the pairs in tools/site/i18n/<language>/. The changelog
+and the release process are in English only. A text of this file that readers
+see is passed to say() as it is written or, in the page's frame, stands in
+double square brackets: i18n.py finds them there.
 """
 import datetime, html, json, os, posixpath, re, subprocess, sys
 from markdown_it import MarkdownIt
 from mdit_py_plugins.anchors import anchors_plugin
 import i18n
+from i18n import BASE, REPO, ROOT, DOCS, TOPICS, ENGLISH_ONLY, LANGUAGES
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
-BASE = "https://runcapsule.io"
-REPO = "https://github.com/efops/capsule"
-
-# source in the repository, address on the site, name in the menu, title, description
-DOCS = [
-    ("docs/GUIDE.md", "docs/guide", "Guide", "The capsule guide: from the first run to a fleet",
-     "Learn capsule step by step: install it, make a key, build, seal and run a capsule, add conditions, network capsules together and run them across hosts."),
-    ("docs/INSTALL.md", "docs/install", "Installing", "Installing capsule on Linux",
-     "Install capsule on Linux in one line, see what each distribution needs, check the installation, and upgrade or remove it."),
-    ("docs/SCALING.md", "docs/scaling", "Scaling", "Scaling with capsule: up and out",
-     "How a capsule scales: limits changed while it runs, memory that grows before it runs out, replicas added under load behind one port, and fleets that scale and heal with no control plane."),
-    ("docs/GPU.md", "docs/gpu", "GPUs", "GPUs in capsule: giving a sealed capsule the host's graphics processors",
-     "How a capsule asks for the host's NVIDIA GPUs in its manifest, what it is given of the driver, what the host needs, when it is refused, and what is not there yet."),
-    ("docs/RELEASING.md", "docs/releases", "Releases", "capsule versions, release candidates and how releases are made",
-     "What a capsule version number promises, what a release candidate is and how to try one, how to check a download, and how a release is built, tested and published."),
-    ("docs/CLI.md", "docs/cli", "Commands", "capsule commands and options",
-     "Every capsule command and option: keygen, init, build, seal, approve, run, inspect, host, mesh, orders, tissue, log and the rest."),
-    ("README.md", "docs/design", "Design reference", "How capsule works: the design reference",
-     "The design of capsule: hybrid post-quantum cryptography, the manifest, the sandbox, policy, the fleet ledger, networking, scaling and orchestration."),
-    ("docs/CIPHER.md", "docs/cipher", "The cipher", "capsule's own cipher: the specification",
-     "The specification of capsule's own cipher: a keyed network over 64-bit words and a prime field, with test vectors, claims, limits and an open challenge."),
-    ("CHANGELOG.md", "changelog", "Changelog", "capsule changelog",
-     "What changed in each version of capsule, with known issues."),
-    ("SECURITY.md", "security", "Security policy", "capsule security policy",
-     "How to report a vulnerability in capsule, what is in scope, and what to expect."),
-    ("ACCESSIBILITY.md", "accessibility", "Accessibility", "Accessibility of runcapsule.io",
-     "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
-]
-MENU = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "changelog"]
-TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
-STATIC = [("", None), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
+MENU = i18n.MENU_DOCS
+STATIC = [("", "site/index.html"), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
 
 
 def slug(text):
@@ -58,20 +35,21 @@ def slug(text):
     return text.replace(" ", "-")
 
 
-def changed(path):
-    """The day a file last changed, from git; today if git cannot say."""
-    try:
-        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", path], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        if out:
-            return out
-    except OSError:
-        pass
-    return datetime.date.today().isoformat()
+def changed(*paths):
+    """The day the latest of these files last changed, from git; today if git cannot say."""
+    days = []
+    for path in paths:
+        try:
+            out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", path], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        except OSError:
+            out = ""
+        days.append(out or datetime.date.today().isoformat())
+    return max(days) if days else datetime.date.today().isoformat()
 
 
 md = MarkdownIt("commonmark", {"html": True}).enable("table").enable("strikethrough").use(anchors_plugin, min_level=2, max_level=4, slug_func=slug)
 where = {src: "/" + url + "/" for src, url, *_ in DOCS}
-where.update({f"docs/i18n/README.{code}.md": f"/{code}/" for code, *_ in i18n.LANGUAGES})
+where.update({f"docs/i18n/README.{code}.md": f"/{code}/" for code, *_ in LANGUAGES})
 
 
 def relink(target, source):
@@ -91,12 +69,30 @@ def relink(target, source):
     return f"{REPO}/{kind}/main/{path}{tail}"
 
 
-def render(text, source):
+def render(text, source, say=lambda t: t):
     body = md.render(text)
     body = re.sub(r'(<(?:a|img)\b[^>]*?\b(?:href|src)=")([^"]*)(")', lambda m: m.group(1) + html.escape(relink(html.unescape(m.group(2)), source), quote=True) + m.group(3), body)
-    body = body.replace("<table>", '<div class="tablewrap" tabindex="0" role="group" aria-label="Table: scroll sideways on a narrow screen"><table>').replace("</table>", "</table></div>")
+    label = html.escape(say("Table: scroll sideways on a narrow screen"), quote=True)
+    body = body.replace("<table>", f'<div class="tablewrap" tabindex="0" role="group" aria-label="{label}"><table>').replace("</table>", "</table></div>")
     body = re.sub(r"<th>", '<th scope="col">', body)
     return body
+
+
+HEADING = re.compile(r'<(h[2-4]) id="[^"]*"')
+
+
+def in_language(text, source, code, what, problems):
+    """A document rendered in a language. Its headings keep the anchors of the English, so links to them still land."""
+    say = i18n.speaker(code, what, "site", "home")
+    there = iter(HEADING.findall(render(text, source)) and re.findall(r'<h[2-4] id="([^"]*)"', render(text, source)))
+    body = render(i18n.Markdown(say).whole(text), source, say)
+    body = HEADING.sub(lambda m: f'<{m.group(1)} id="{next(there)}"', body)
+    # A translation must render to the same things as its English: the same code, links and emphasis.
+    shape = lambda t: sorted(re.findall(r"<(\w+)", md.renderInline(t)))
+    for kind, raw, *rest in i18n.pieces(text):
+        if kind == "text" and say(rest[1]) != rest[1] and shape(rest[1]) != shape(say(rest[1])):
+            problems.append(f"{code}/{what}: renders as {shape(say(rest[1]))}, the English as {shape(rest[1])}: {say(rest[1])}")
+    return i18n.localise(body, code)
 
 
 def headings(body):
@@ -104,18 +100,18 @@ def headings(body):
 
 
 PAGE = """<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{description}">
-<link rel="canonical" href="{base}/{url}/">
-<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="canonical" href="{base}/{address}">
+{alternates}<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:type" content="article">
-<meta property="og:url" content="{base}/{url}/">
+<meta property="og:url" content="{base}/{address}">
 <meta property="og:site_name" content="capsule">
 <meta property="og:image" content="{base}/art/card.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -126,26 +122,26 @@ PAGE = """<!doctype html>
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the content</a>
+<a class="skip" href="#main">[[Skip to the content]]</a>
 <div class="wrap">
   <header class="top">
-    <a class="mark" href="/" aria-label="capsule, the project page">
+    <a class="mark" href="/" aria-label="[[capsule, the project page]]">
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
       <span>capsule</span>
     </a>
-    <nav aria-label="Site">
-      <a href="/#why">Why</a>
-      <a href="/docs/">Docs</a>
-      <a href="/demo/">Demos</a>
-      <a href="/#start">Install</a>
+    <nav aria-label="[[Site]]">
+      <a href="/#why">[[Why]]</a>
+      <a href="/docs/">[[Docs]]</a>
+      <a href="/demo/">[[Demos]]</a>
+      <a href="/#start">[[Install]]</a>
       <a href="{repo}">GitHub</a>
     </nav>
-  </header>
-  <div class="layout">
-    <nav class="side" aria-label="Documentation">
-      <p>Documentation</p>
+<!-- languages -->  </header>
+{notice}  <div class="layout">
+    <nav class="side" aria-label="[[Documentation]]">
+      <p>[[Documentation]]</p>
       <ul>{menu}</ul>
-      <p>Learn</p>
+      <p>[[Learn]]</p>
       <ul>{learn}</ul>
       {onpage}
     </nav>
@@ -158,110 +154,144 @@ PAGE = """<!doctype html>
     </main>
   </div>
   <footer>
-    <span>capsule is source-available under the <a href="{repo}/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
-    <span><a href="{repo}/issues/new/choose">Report a problem</a> · <a href="/accessibility/">Accessibility</a> · <a href="/security/">Security policy</a></span>
+    <span>{licence}</span>
+    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/security/">[[Security policy]]</a></span>
   </footer>
 </div>
+{toggle}
 </body>
 </html>
 """
 
 names = {url: name for _, url, name, *_ in DOCS}
-topic_titles = {}
 
 
-def menu(current, items, titles):
+def linked(text, *addresses):
+    """A text with its links: <1>…</1> is the first address, and so on."""
+    for n, address in enumerate(addresses, 1):
+        text = text.replace(f"<{n}>", f'<a href="{html.escape(address, quote=True)}">').replace(f"</{n}>", "</a>")
+    return text
+
+
+def menu(current, items, titles, say, code):
     out = []
     for url in items:
         here = ' aria-current="page"' if url == current else ""
-        out.append(f'<li><a href="/{url}/"{here}>{html.escape(titles[url])}</a></li>')
+        english = ' <small lang="en">EN</small>' if code and url in ENGLISH_ONLY else ""
+        out.append(f'<li><a href="/{url}/"{here}>{html.escape(say(titles[url]))}{english}</a></li>')
     return "".join(out)
 
 
-def page(url, title, description, body, crumb, source, kind="TechArticle"):
+def page(url, title, description, body, crumb, source, kind="TechArticle", code="", topics=None, what=None):
+    """Writes one page, in English or in the language `code`, and returns its address and the day it changed."""
+    lang = next((tag for c, tag, *_ in LANGUAGES if c == code), "en")
+    say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
+    address = (code + "/" if code else "") + url + "/"
     tops = headings(body)
     onpage = ""
     if len(tops) > 2:
-        onpage = "<p>On this page</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
+        onpage = f"<p>{html.escape(say("On this page"))}</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
     parts = url.split("/")
-    crumbs = [{"@type": "ListItem", "position": 1, "name": "capsule", "item": BASE + "/"}]
-    if parts[0] == "docs" and len(parts) > 1:
-        crumbs.append({"@type": "ListItem", "position": 2, "name": "Documentation", "item": BASE + "/docs/"})
-    crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1, "name": crumb, "item": f"{BASE}/{url}/"})
-    ld = [{"@context": "https://schema.org", "@type": kind, "headline": title, "description": description, "url": f"{BASE}/{url}/",
-           "dateModified": changed(source) if source else datetime.date.today().isoformat(), "inLanguage": "en",
+    inside = parts[0] == "docs" and len(parts) > 1
+    crumbs = [{"@type": "ListItem", "position": 1, "name": "capsule", "item": f"{BASE}/{code + '/' if code else ''}"}]
+    if inside:
+        crumbs.append({"@type": "ListItem", "position": 2, "name": say("Documentation"), "item": f"{BASE}/{code + '/' if code else ''}docs/"})
+    crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1, "name": crumb, "item": f"{BASE}/{address}"})
+    files = [source] if source else []
+    if code and what:
+        files.append(f"tools/site/i18n/{code}/{what}.json")
+    day = changed(*files)
+    ld = [{"@context": "https://schema.org", "@type": kind, "headline": title, "description": description, "url": f"{BASE}/{address}",
+           "dateModified": day, "inLanguage": lang,
            "isPartOf": {"@type": "WebSite", "name": "capsule", "url": BASE + "/"},
            "about": {"@type": "SoftwareApplication", "name": "capsule", "operatingSystem": "Linux", "applicationCategory": "DeveloperApplication", "url": BASE + "/"}},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}]
-    trail = crumb if not (parts[0] == "docs" and len(parts) > 1) else f'<a href="/docs/">Documentation</a> <span aria-hidden="true">/</span> {html.escape(crumb)}'
-    if trail == crumb:
-        trail = html.escape(crumb)
-    edit = f'<a href="{REPO}/blob/main/{source}">This page on GitHub</a>, where it can be corrected.' if source else ""
-    text = PAGE.format(title=html.escape(title, quote=True), description=html.escape(description, quote=True), base=BASE, url=url, repo=REPO,
-                       ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(url, MENU, names),
-                       learn=menu(url, TOPICS, topic_titles), onpage=onpage, crumb=trail, body=body, edit=edit)
-    out = os.path.join(SITE, url, "index.html")
+    trail = html.escape(crumb) if not inside else f'<a href="/docs/">{html.escape(say("Documentation"))}</a> <span aria-hidden="true">/</span> {html.escape(crumb)}'
+    edit = ""
+    if code and what:
+        edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/tools/site/i18n/{code}/{what}.json")
+    elif source:
+        edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/{source}")
+    licence = linked(say("capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years."), f"{REPO}/blob/main/LICENSE")
+    frame = re.sub(r"\[\[(.+?)\]\]", lambda m: html.escape(say(m.group(1)), quote=True), PAGE)
+    text = frame.format(title=html.escape(title, quote=True), description=html.escape(description, quote=True), base=BASE, address=address, repo=REPO,
+                        lang=lang, alternates=i18n.alternates(url + "/"),
+                        notice=f'  <p class="translated">{i18n.notice(say, code, what, "/" + url + "/")}</p>\n' if code else "",
+                        ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(url, MENU, names, say, code),
+                        learn=menu(url, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, licence=licence, toggle=i18n.TOGGLE)
+    if code:
+        text = i18n.localise(text, code)
+    text = text.replace("<!-- languages -->", i18n.menu(code, say("Language"), url + "/"))
+    out = os.path.join(SITE, address, "index.html")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         f.write(text)
-    return f"{BASE}/{url}/", changed(source) if source else datetime.date.today().isoformat()
+    return f"{BASE}/{address}", day
 
 
-def front(text):
-    m = re.match(r"---\n(.*?)\n---\n", text, flags=re.S)
-    meta = dict(line.split(": ", 1) for line in m.group(1).splitlines())
-    return meta, text[m.end():]
+def front(say, code, topics):
+    """The documentation's first page."""
+    described = {url: description for _, url, _, _, description in DOCS}
+    cards = "".join(f'<li><a href="/{url}/"><b>{html.escape(say(names[url]))}</b><span>{html.escape(say(described[url]))}</span></a></li>' for url in MENU)
+    learn = "".join(f'<li><a href="/{n}/"><b>{html.escape(title)}</b><span>{html.escape(description)}</span></a></li>' for n, (title, description) in topics.items())
+    return f"""<h1>{say("capsule documentation")}</h1>
+<p>{say("capsule is a daemonless runtime for Linux: it runs a program only if it is sealed, trusted and allowed. Install it in one line, then start with the guide.")}</p>
+<pre><code>curl -fsSL https://runcapsule.io/install.sh | sudo sh</code></pre>
+<ul class="cards">{cards}</ul>
+<h2 id="learn">{say("What capsule is for")}</h2>
+<ul class="cards">{learn}</ul>
+<h2 id="more">{say("Elsewhere")}</h2>
+<ul>
+<li>{linked(say("<1>Demos that run in the browser</1>: the dashboard, the key levels and the cipher."), "/demo/")}</li>
+<li>{linked(say("<1>Examples</1>: Python and Java applications to build and run."), f"{REPO}/tree/main/examples")}</li>
+<li>{linked(say("<1>The wiki</1>: concepts and a quick start, in short form."), f"{REPO}/wiki")}</li>
+<li>{linked(say("<1>llms.txt</1>: the facts about capsule for language models, with the documentation as plain text."), "/llms.txt")}</li>
+</ul>"""
 
 
 def main():
-    made = []
-    topics = {}
-    for name in TOPICS:
-        src = f"tools/site/pages/{name}.md"
-        meta, text = front(open(os.path.join(ROOT, src)).read())
-        topics[name] = (src, meta, text)
-        topic_titles[name] = meta["title"]
+    made, problems = [], []
+    texts = {name: i18n.document(src) for name, src in i18n.documents()}
+    texts.update({i18n.name_of(url): i18n.document(src) for src, url, *_ in DOCS if url in ENGLISH_ONLY})
+    sources = dict(i18n.documents())
+    sources.update({i18n.name_of(url): src for src, url, *_ in DOCS})
 
-    for src, url, name, title, description in DOCS:
-        text = open(os.path.join(ROOT, src)).read()
-        if src == "README.md":
-            # On GitHub the README opens the repository; here it is one chapter among others.
-            text = re.sub(r"\A# capsule\n", "# Design reference\n", text)
-            text = re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", text)
-            text = text.replace("This README is the design reference.", "This page is the design reference.")
-        made.append(page(url, title, description, render(text, src), name, src))
+    for code in [""] + [c for c, *_ in LANGUAGES]:
+        say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
+        # The topic pages carry their title and description in their front matter.
+        topics = {}
+        for name in TOPICS:
+            own = i18n.speaker(code, name) if code else (lambda t: t)
+            topics[name] = (own(texts[name][0]["title"]), own(texts[name][0]["description"]))
+        titles = {name: title for name, (title, _) in topics.items()}
 
-    for name, (src, meta, text) in topics.items():
-        made.append(page(name, meta["title"] + " · capsule", meta["description"], render(text, src), meta["title"], src, kind="Article"))
-
-    cards = "".join(f'<li><a href="/{url}/"><b>{html.escape(name)}</b><span>{html.escape(description)}</span></a></li>' for _, url, name, _, description in DOCS if url in MENU)
-    learn = "".join(f'<li><a href="/{n}/"><b>{html.escape(m["title"])}</b><span>{html.escape(m["description"])}</span></a></li>' for n, (_, m, _) in topics.items())
-    index = f"""<h1>capsule documentation</h1>
-<p>capsule is a daemonless runtime for Linux: it runs a program only if it is sealed, trusted and allowed. Install it in one line, then start with the guide.</p>
-<pre><code>curl -fsSL https://runcapsule.io/install.sh | sudo sh</code></pre>
-<ul class="cards">{cards}</ul>
-<h2 id="learn">What capsule is for</h2>
-<ul class="cards">{learn}</ul>
-<h2 id="more">Elsewhere</h2>
-<ul>
-<li><a href="/demo/">Demos that run in the browser</a>: the dashboard, the key levels and the cipher.</li>
-<li><a href="{REPO}/tree/main/examples">Examples</a>: Python and Java applications to build and run.</li>
-<li><a href="{REPO}/wiki">The wiki</a>: concepts and a quick start, in short form.</li>
-<li><a href="/llms.txt">llms.txt</a>: the facts about capsule for language models, with the documentation as plain text.</li>
-</ul>"""
-    made.append(page("docs", "capsule documentation", "Documentation for capsule, the daemonless Linux runtime: the guide, installing, every command, the design reference and the cipher's specification.", index, "Documentation", None, kind="CollectionPage"))
+        for src, url, name, title, description in DOCS:
+            if code and url in ENGLISH_ONLY:
+                continue
+            what = i18n.name_of(url)
+            body = in_language(texts[what][1], src, code, what, problems) if code else render(texts[what][1], src)
+            made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what))
+        for name in TOPICS:
+            src = sources[name]
+            body = in_language(texts[name][1], src, code, name, problems) if code else render(texts[name][1], src)
+            made.append(page(name, topics[name][0] + " · capsule", topics[name][1], body, topics[name][0], src, kind="Article", code=code, topics=titles, what=name))
+        made.append(page("docs", say("capsule documentation"), say("Documentation for capsule, the daemonless Linux runtime: the guide, installing, every command, the design reference and the cipher's specification."),
+                         front(say, code, topics), say("Documentation"), None, kind="CollectionPage", code=code, topics=titles, what="site" if code else None))
 
     for url, src in STATIC:
-        made.append((f"{BASE}/{url}", changed(src or "site/index.html")))
-    for code in i18n.build():
-        made.append((f"{BASE}/{code}/", max(changed("site/index.html"), changed(f"tools/site/i18n/{code}.json"))))
+        made.append((f"{BASE}/{url}", changed(src)))
+    for address, files in i18n.build():
+        made.append((f"{BASE}/{address}", changed(*files)))
     made.sort()
     with open(os.path.join(SITE, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for loc, day in made:
             f.write(f"  <url><loc>{loc}</loc><lastmod>{day}</lastmod></url>\n")
         f.write("</urlset>\n")
-    print(f"built {len(made) - len(STATIC)} pages and a sitemap of {len(made)} addresses")
+    for line in problems:
+        print("wrong: " + line)
+    print(f"built {len(made) - len(STATIC)} pages and a sitemap of {len(made)} addresses; {len(problems)} translations render differently from their English")
+    return 1 if problems and sys.argv[1:] == ["check"] else 0
 
 
 if __name__ == "__main__":

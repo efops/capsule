@@ -1,10 +1,10 @@
-<!-- Made by tools/site/i18n.py from tools/site/i18n/ru.json: change the text there. -->
+<!-- Made by tools/site/i18n.py from tools/site/i18n/ru/: change the text there. -->
 
 # capsule
 
-[English](../../README.md) · **Русский** · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [العربية](README.ar.md)
+[English](../../README.md) · **Русский** · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Это перевод. Определяющим является английский текст. Носитель языка его ещё не проверял. [Исправления приветствуются](https://github.com/efops/capsule/blob/main/tools/site/i18n/ru.json). Документация по ссылкам — на английском.
+> Это перевод. Определяющим является английский текст. Носитель языка его ещё не проверял. [Исправления приветствуются](https://github.com/efops/capsule/blob/main/tools/site/i18n/ru/home.json). [Эта же страница на английском](https://runcapsule.io/).
 
 **Запускает только то, что запечатано, доверено и разрешено.**
 
@@ -116,7 +116,7 @@ capsule — среда запуска для Linux, которая запуск�
 
 ### Как установить capsule?
 
-Одной строкой на хосте с Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. В Debian, Ubuntu, Fedora, семействе RHEL, openSUSE, Alpine и Arch Linux она добавляет подписанный репозиторий capsule и ставит пакет через apt, dnf, yum, zypper или apk, так что capsule обновляется вместе с остальной системой. В других дистрибутивах она скачивает архив последнего релиза и сверяет его со списком SHA-256 релиза. Репозитории можно также [добавить вручную](https://runcapsule.io/docs/install/#with-your-package-manager-by-hand).
+Одной строкой на хосте с Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. В Debian, Ubuntu, Fedora, семействе RHEL, openSUSE, Alpine и Arch Linux она добавляет подписанный репозиторий capsule и ставит пакет через apt, dnf, yum, zypper или apk, так что capsule обновляется вместе с остальной системой. В других дистрибутивах она скачивает архив последнего релиза и сверяет его со списком SHA-256 релиза. Репозитории можно также [добавить вручную](https://runcapsule.io/ru/docs/install/#with-your-package-manager-by-hand).
 
 ### На каких дистрибутивах Linux она работает?
 
@@ -146,14 +146,15 @@ capsule не читает форматы образов и ничего не с�
 
 Нет. capsule молода, написана одним автором и не проходила независимого аудита безопасности. Её тесты выполняются на восьми дистрибутивах Linux перед каждым релизом, а для её собственного шифра, который всегда только второй слой поверх AES-256-GCM, есть открытый конкурс: сломать его может попробовать любой.
 
-## Документация, на английском
+## Документация
 
-- [Guide](../GUIDE.md)
-- [Installing](../INSTALL.md)
-- [Commands](../CLI.md)
-- [Scaling](../SCALING.md)
-- [GPUs](../GPU.md)
-- [Design reference](../../README.md)
-- [The cipher](../CIPHER.md)
-- [Releases](../RELEASING.md)
-- [Security policy](../../SECURITY.md)
+- [Руководство](https://runcapsule.io/ru/docs/guide/)
+- [Установка](https://runcapsule.io/ru/docs/install/)
+- [Масштабирование](https://runcapsule.io/ru/docs/scaling/)
+- [GPU](https://runcapsule.io/ru/docs/gpu/)
+- [Выпуски](https://runcapsule.io/docs/releases/) (English)
+- [Команды](https://runcapsule.io/ru/docs/cli/)
+- [Описание устройства](https://runcapsule.io/ru/docs/design/)
+- [Шифр](https://runcapsule.io/ru/docs/cipher/)
+- [Журнал изменений](https://runcapsule.io/changelog/) (English)
+- [Политика безопасности](https://runcapsule.io/ru/security/)
