@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · **Deutsch** · [Italiano](README.it.md)
 
-> Dies ist eine Übersetzung. Maßgeblich ist der englische Text. Sie wurde noch nicht von einer Person mit Deutsch als Muttersprache geprüft. [Korrekturen sind willkommen](https://github.com/efops/capsule/blob/main/tools/site/i18n/de/home.json). [The same page in English](https://runcapsule.io/).
+> Dies ist eine Übersetzung. Maßgeblich ist der englische Text. Sie wurde noch nicht von einer Person mit Deutsch als Muttersprache geprüft. [Korrekturen sind willkommen](https://github.com/efops/capsule/blob/main/tools/site/i18n/de/home.json). [Dieselbe Seite auf Englisch](https://runcapsule.io/).
 
 **Führt nur aus, was versiegelt, vertrauenswürdig und erlaubt ist.**
 
@@ -146,15 +146,15 @@ Der Quellcode ist unter der Functional Source License verfügbar: frei zu nutzen
 
 Nein. capsule ist jung, von einem einzigen Autor geschrieben und hatte kein unabhängiges Sicherheitsaudit. Seine Tests laufen vor jedem Release auf acht Linux-Distributionen, und für seine eigene Chiffre, die immer nur eine zweite Schicht über AES-256-GCM ist, gibt es eine offene Herausforderung für alle, die sie brechen wollen.
 
-## Documentation
+## Dokumentation
 
-- [Guide](https://runcapsule.io/de/docs/guide/)
-- [Installing](https://runcapsule.io/de/docs/install/)
+- [Anleitung](https://runcapsule.io/de/docs/guide/)
+- [Installation](https://runcapsule.io/de/docs/install/)
 - [Skalierung](https://runcapsule.io/de/docs/scaling/)
 - [GPUs](https://runcapsule.io/de/docs/gpu/)
 - [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/de/docs/cli/)
-- [Design reference](https://runcapsule.io/de/docs/design/)
-- [The cipher](https://runcapsule.io/de/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/de/security/)
+- [Befehle](https://runcapsule.io/de/docs/cli/)
+- [Entwurfsreferenz](https://runcapsule.io/de/docs/design/)
+- [Die Chiffre](https://runcapsule.io/de/docs/cipher/)
+- [Änderungsprotokoll](https://runcapsule.io/changelog/) (English)
+- [Sicherheitsrichtlinie](https://runcapsule.io/de/security/)

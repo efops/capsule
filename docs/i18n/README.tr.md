@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · **Türkçe** · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Bu bir çeviridir. Geçerli olan İngilizce metindir. Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. [Düzeltmelerinizi bekliyoruz](https://github.com/efops/capsule/blob/main/tools/site/i18n/tr/home.json). [The same page in English](https://runcapsule.io/).
+> Bu bir çeviridir. Geçerli olan İngilizce metindir. Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. [Düzeltmelerinizi bekliyoruz](https://github.com/efops/capsule/blob/main/tools/site/i18n/tr/home.json). [Bu sayfanın İngilizcesi](https://runcapsule.io/).
 
 **Yalnızca mühürlü, güvenilen ve izin verilen programları çalıştırır.**
 
@@ -146,15 +146,15 @@ Kaynağı, Functional Source License altında erişilebilirdir: kullanması, de�
 
 Hayır. capsule gençtir, tek bir yazarı vardır ve bağımsız bir güvenlik denetiminden geçmemiştir. Testleri her sürümden önce sekiz Linux dağıtımında çalışır; her zaman yalnızca AES-256-GCM üzerinde ikinci bir katman olan kendi şifresinin de herkesin kırmayı deneyebileceği açık bir yarışması vardır.
 
-## Documentation
+## Belgeler
 
-- [Guide](https://runcapsule.io/tr/docs/guide/)
-- [Installing](https://runcapsule.io/tr/docs/install/)
+- [Kılavuz](https://runcapsule.io/tr/docs/guide/)
+- [Kurulum](https://runcapsule.io/tr/docs/install/)
 - [Ölçekleme](https://runcapsule.io/tr/docs/scaling/)
-- [GPUs](https://runcapsule.io/tr/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/tr/docs/cli/)
-- [Design reference](https://runcapsule.io/tr/docs/design/)
-- [The cipher](https://runcapsule.io/tr/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/tr/security/)
+- [GPU'lar](https://runcapsule.io/tr/docs/gpu/)
+- [Sürümler](https://runcapsule.io/docs/releases/) (English)
+- [Komutlar](https://runcapsule.io/tr/docs/cli/)
+- [Tasarım başvurusu](https://runcapsule.io/tr/docs/design/)
+- [Şifre](https://runcapsule.io/tr/docs/cipher/)
+- [Değişiklik günlüğü](https://runcapsule.io/changelog/) (English)
+- [Güvenlik politikası](https://runcapsule.io/tr/security/)

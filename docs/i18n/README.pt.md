@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · **Português** · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Esta é uma tradução. O texto que vale é o inglês. Ela ainda não foi revisada por um falante nativo. [Correções são bem-vindas](https://github.com/efops/capsule/blob/main/tools/site/i18n/pt/home.json). [The same page in English](https://runcapsule.io/).
+> Esta é uma tradução. O texto que vale é o inglês. Ela ainda não foi revisada por um falante nativo. [Correções são bem-vindas](https://github.com/efops/capsule/blob/main/tools/site/i18n/pt/home.json). [A mesma página em inglês](https://runcapsule.io/).
 
 **Só executa o que está selado, é confiável e está permitido.**
 
@@ -146,15 +146,15 @@ Seu código-fonte está disponível sob a Functional Source License: livre para 
 
 Não. O capsule é jovem, escrito por um único autor, e não passou por uma auditoria de segurança independente. Seus testes são executados em oito distribuições Linux antes de cada versão, e sua cifra própria, que é sempre apenas uma segunda camada sobre AES-256-GCM, tem um desafio aberto para quem quiser quebrá-la.
 
-## Documentation
+## Documentação
 
-- [Guide](https://runcapsule.io/pt/docs/guide/)
-- [Installing](https://runcapsule.io/pt/docs/install/)
+- [Guia](https://runcapsule.io/pt/docs/guide/)
+- [Instalação](https://runcapsule.io/pt/docs/install/)
 - [Escala](https://runcapsule.io/pt/docs/scaling/)
 - [GPUs](https://runcapsule.io/pt/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/pt/docs/cli/)
-- [Design reference](https://runcapsule.io/pt/docs/design/)
-- [The cipher](https://runcapsule.io/pt/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/pt/security/)
+- [Versões](https://runcapsule.io/docs/releases/) (English)
+- [Comandos](https://runcapsule.io/pt/docs/cli/)
+- [Referência de design](https://runcapsule.io/pt/docs/design/)
+- [A cifra](https://runcapsule.io/pt/docs/cipher/)
+- [Registro de alterações](https://runcapsule.io/changelog/) (English)
+- [Política de segurança](https://runcapsule.io/pt/security/)

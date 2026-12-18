@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · **Français** · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Ceci est une traduction. Le texte anglais fait foi. Elle n'a pas encore été relue par une personne de langue maternelle. [Les corrections sont bienvenues](https://github.com/efops/capsule/blob/main/tools/site/i18n/fr/home.json). [The same page in English](https://runcapsule.io/).
+> Ceci est une traduction. Le texte anglais fait foi. Elle n'a pas encore été relue par une personne de langue maternelle. [Les corrections sont bienvenues](https://github.com/efops/capsule/blob/main/tools/site/i18n/fr/home.json). [La même page en anglais](https://runcapsule.io/).
 
 **N'exécute que ce qui est scellé, de confiance et autorisé.**
 
@@ -149,12 +149,12 @@ Non. capsule est jeune, écrite par un seul auteur, et n'a pas fait l'objet d'un
 ## Documentation
 
 - [Guide](https://runcapsule.io/fr/docs/guide/)
-- [Installing](https://runcapsule.io/fr/docs/install/)
+- [Installation](https://runcapsule.io/fr/docs/install/)
 - [Mise à l'échelle](https://runcapsule.io/fr/docs/scaling/)
-- [GPUs](https://runcapsule.io/fr/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/fr/docs/cli/)
-- [Design reference](https://runcapsule.io/fr/docs/design/)
-- [The cipher](https://runcapsule.io/fr/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/fr/security/)
+- [GPU](https://runcapsule.io/fr/docs/gpu/)
+- [Versions](https://runcapsule.io/docs/releases/) (English)
+- [Commandes](https://runcapsule.io/fr/docs/cli/)
+- [Référence de conception](https://runcapsule.io/fr/docs/design/)
+- [Le chiffre](https://runcapsule.io/fr/docs/cipher/)
+- [Journal des modifications](https://runcapsule.io/changelog/) (English)
+- [Politique de sécurité](https://runcapsule.io/fr/security/)

@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · **Italiano**
 
-> Questa è una traduzione. Fa fede il testo inglese. Non è ancora stata rivista da una persona madrelingua. [Le correzioni sono benvenute](https://github.com/efops/capsule/blob/main/tools/site/i18n/it/home.json). [The same page in English](https://runcapsule.io/).
+> Questa è una traduzione. Fa fede il testo inglese. Non è ancora stata rivista da una persona madrelingua. [Le correzioni sono benvenute](https://github.com/efops/capsule/blob/main/tools/site/i18n/it/home.json). [La stessa pagina in inglese](https://runcapsule.io/).
 
 **Esegue solo ciò che è sigillato, attendibile e consentito.**
 
@@ -146,15 +146,15 @@ Il codice sorgente è disponibile con la Functional Source License: libero da us
 
 No. capsule è giovane, scritto da un solo autore, e non ha avuto un audit di sicurezza indipendente. I suoi test vengono eseguiti su otto distribuzioni Linux prima di ogni release, e il suo cifrario, che è sempre e solo un secondo strato sopra AES-256-GCM, ha una sfida aperta a chiunque voglia violarlo.
 
-## Documentation
+## Documentazione
 
-- [Guide](https://runcapsule.io/it/docs/guide/)
-- [Installing](https://runcapsule.io/it/docs/install/)
+- [Guida](https://runcapsule.io/it/docs/guide/)
+- [Installazione](https://runcapsule.io/it/docs/install/)
 - [Scalabilità](https://runcapsule.io/it/docs/scaling/)
-- [GPUs](https://runcapsule.io/it/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/it/docs/cli/)
-- [Design reference](https://runcapsule.io/it/docs/design/)
-- [The cipher](https://runcapsule.io/it/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/it/security/)
+- [GPU](https://runcapsule.io/it/docs/gpu/)
+- [Rilasci](https://runcapsule.io/docs/releases/) (English)
+- [Comandi](https://runcapsule.io/it/docs/cli/)
+- [Riferimento di progetto](https://runcapsule.io/it/docs/design/)
+- [Il cifrario](https://runcapsule.io/it/docs/cipher/)
+- [Registro delle modifiche](https://runcapsule.io/changelog/) (English)
+- [Politica di sicurezza](https://runcapsule.io/it/security/)

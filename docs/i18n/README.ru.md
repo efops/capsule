@@ -4,7 +4,7 @@
 
 [English](../../README.md) · **Русский** · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Это перевод. Определяющим является английский текст. Носитель языка его ещё не проверял. [Исправления приветствуются](https://github.com/efops/capsule/blob/main/tools/site/i18n/ru/home.json). [The same page in English](https://runcapsule.io/).
+> Это перевод. Определяющим является английский текст. Носитель языка его ещё не проверял. [Исправления приветствуются](https://github.com/efops/capsule/blob/main/tools/site/i18n/ru/home.json). [Эта же страница на английском](https://runcapsule.io/).
 
 **Запускает только то, что запечатано, доверено и разрешено.**
 
@@ -146,15 +146,15 @@ capsule не читает форматы образов и ничего не с�
 
 Нет. capsule молода, написана одним автором и не проходила независимого аудита безопасности. Её тесты выполняются на восьми дистрибутивах Linux перед каждым релизом, а для её собственного шифра, который всегда только второй слой поверх AES-256-GCM, есть открытый конкурс: сломать его может попробовать любой.
 
-## Documentation
+## Документация
 
-- [Guide](https://runcapsule.io/ru/docs/guide/)
-- [Installing](https://runcapsule.io/ru/docs/install/)
+- [Руководство](https://runcapsule.io/ru/docs/guide/)
+- [Установка](https://runcapsule.io/ru/docs/install/)
 - [Масштабирование](https://runcapsule.io/ru/docs/scaling/)
-- [GPUs](https://runcapsule.io/ru/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/ru/docs/cli/)
-- [Design reference](https://runcapsule.io/ru/docs/design/)
-- [The cipher](https://runcapsule.io/ru/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/ru/security/)
+- [GPU](https://runcapsule.io/ru/docs/gpu/)
+- [Выпуски](https://runcapsule.io/docs/releases/) (English)
+- [Команды](https://runcapsule.io/ru/docs/cli/)
+- [Описание устройства](https://runcapsule.io/ru/docs/design/)
+- [Шифр](https://runcapsule.io/ru/docs/cipher/)
+- [Журнал изменений](https://runcapsule.io/changelog/) (English)
+- [Политика безопасности](https://runcapsule.io/ru/security/)

@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · [简体中文](README.zh.md) · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · **Español** · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> Esto es una traducción. El texto que vale es el inglés. Todavía no la ha revisado una persona nativa. [Se agradecen las correcciones](https://github.com/efops/capsule/blob/main/tools/site/i18n/es/home.json). [The same page in English](https://runcapsule.io/).
+> Esto es una traducción. El texto que vale es el inglés. Todavía no la ha revisado una persona nativa. [Se agradecen las correcciones](https://github.com/efops/capsule/blob/main/tools/site/i18n/es/home.json). [La misma página en inglés](https://runcapsule.io/).
 
 **Solo ejecuta lo que está sellado, es de confianza y está permitido.**
 
@@ -146,15 +146,15 @@ Su código fuente está disponible bajo la Functional Source License: se puede u
 
 No. capsule es joven, lo ha escrito un solo autor y no ha pasado una auditoría de seguridad independiente. Sus pruebas se ejecutan en ocho distribuciones de Linux antes de cada versión, y su cifrado propio, que es siempre solo una segunda capa sobre AES-256-GCM, tiene un reto abierto para quien quiera romperlo.
 
-## Documentation
+## Documentación
 
-- [Guide](https://runcapsule.io/es/docs/guide/)
-- [Installing](https://runcapsule.io/es/docs/install/)
+- [Guía](https://runcapsule.io/es/docs/guide/)
+- [Instalación](https://runcapsule.io/es/docs/install/)
 - [Escalado](https://runcapsule.io/es/docs/scaling/)
-- [GPUs](https://runcapsule.io/es/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/es/docs/cli/)
-- [Design reference](https://runcapsule.io/es/docs/design/)
-- [The cipher](https://runcapsule.io/es/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/es/security/)
+- [GPU](https://runcapsule.io/es/docs/gpu/)
+- [Versiones](https://runcapsule.io/docs/releases/) (English)
+- [Comandos](https://runcapsule.io/es/docs/cli/)
+- [Referencia de diseño](https://runcapsule.io/es/docs/design/)
+- [El cifrado](https://runcapsule.io/es/docs/cipher/)
+- [Registro de cambios](https://runcapsule.io/changelog/) (English)
+- [Política de seguridad](https://runcapsule.io/es/security/)

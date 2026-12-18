@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [Русский](README.ru.md) · **简体中文** · [Türkçe](README.tr.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
 
-> 本文为译文，以英文原文为准。尚未经母语者审阅，[欢迎指正](https://github.com/efops/capsule/blob/main/tools/site/i18n/zh/home.json)。[The same page in English](https://runcapsule.io/).
+> 本文为译文，以英文原文为准。尚未经母语者审阅，[欢迎指正](https://github.com/efops/capsule/blob/main/tools/site/i18n/zh/home.json)。[本页的英文版](https://runcapsule.io/)。
 
 **只运行已封印、受信任且获准的程序。**
 
@@ -146,15 +146,15 @@ capsule 不读取镜像格式，也不从镜像仓库拉取。胶囊由任意根
 
 没有。capsule 还年轻，由一位作者编写，没有经过独立的安全审计。每次发布之前，它的测试会在八个 Linux 发行版上运行；它自己的密码算法永远只是 AES-256-GCM 之上的第二层，并设有公开挑战，任何人都可以尝试攻破。
 
-## Documentation
+## 文档
 
-- [Guide](https://runcapsule.io/zh/docs/guide/)
-- [Installing](https://runcapsule.io/zh/docs/install/)
+- [指南](https://runcapsule.io/zh/docs/guide/)
+- [安装](https://runcapsule.io/zh/docs/install/)
 - [扩缩容](https://runcapsule.io/zh/docs/scaling/)
-- [GPUs](https://runcapsule.io/zh/docs/gpu/)
-- [Releases](https://runcapsule.io/docs/releases/) (English)
-- [Commands](https://runcapsule.io/zh/docs/cli/)
-- [Design reference](https://runcapsule.io/zh/docs/design/)
-- [The cipher](https://runcapsule.io/zh/docs/cipher/)
-- [Changelog](https://runcapsule.io/changelog/) (English)
-- [Security policy](https://runcapsule.io/zh/security/)
+- [GPU](https://runcapsule.io/zh/docs/gpu/)
+- [发布](https://runcapsule.io/docs/releases/) (English)
+- [命令](https://runcapsule.io/zh/docs/cli/)
+- [设计参考](https://runcapsule.io/zh/docs/design/)
+- [密码算法](https://runcapsule.io/zh/docs/cipher/)
+- [更新日志](https://runcapsule.io/changelog/) (English)
+- [安全策略](https://runcapsule.io/zh/security/)
