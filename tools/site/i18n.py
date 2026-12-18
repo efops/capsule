@@ -392,6 +392,11 @@ def speaker(code, *whats):
     return lambda t: pairs.get(t, t)
 
 
+def elsewhere(code, what):
+    """The pairs a source may borrow: a text that the frame or the project page already has is not translated twice."""
+    return {} if what == "home" else {**load(code, "home")["texts"], **({} if what == "site" else load(code, "site")["texts"])}
+
+
 def figures(text):
     text = re.sub(r"</?\d>|(?<=\d)[.,\s](?=\d{3}\b)", "", text)
     return sorted(re.findall(r"\d+(?:\.\d+)*", re.sub(r"(?<=\d),(?=\d)", ".", text)))
@@ -629,10 +634,9 @@ def check():
     if f"/^\\/({codes})\\//" not in read("site", "404.html"):
         wrong.append("site/404.html: the languages in its script are not those of LANGUAGES")
     for code, *_ in LANGUAGES:
-        shared = {**load(code, "home")["texts"], **load(code, "site")["texts"]}
         for what, texts in now.items():
-            pairs = load(code, what)["texts"]
-            missing = [t for t in texts if t not in pairs and (what in PAGES or t not in shared)]
+            pairs, shared = load(code, what)["texts"], elsewhere(code, what)
+            missing = [t for t in texts if t not in pairs and t not in shared]
             gone = [t for t in pairs if t not in texts]
             if missing or gone:
                 behind.append(f"{code}/{what}: {len(missing)} of {len(texts)} texts not translated, {len(gone)} no longer in the English" + "".join(f"\n    {t[:110]}" for t in (missing + gone)[:3]))
@@ -657,11 +661,10 @@ if __name__ == "__main__":
                 print(numbered(enumerate(texts, 1)), end="")
     elif what == "behind":
         code = sys.argv[2]
-        shared = {**load(code, "home")["texts"], **load(code, "site")["texts"]}
         for name, texts in sources().items():
             if len(sys.argv) < 4 or name == sys.argv[3]:
-                pairs = load(code, name)["texts"]
-                print(numbered((i, t) for i, t in enumerate(texts, 1) if t not in pairs and (name in PAGES or t not in shared)), end="")
+                pairs, shared = load(code, name)["texts"], elsewhere(code, name)
+                print(numbered((i, t) for i, t in enumerate(texts, 1) if t not in pairs and t not in shared), end="")
     elif what == "take":
         sys.exit(take(*sys.argv[2:5]))
     elif what == "check":

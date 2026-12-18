@@ -15,8 +15,8 @@ committed (.gitignore): the Pages workflow runs it before publishing.
 Every page is also made in the languages of i18n.py, beside this file, under
 site/<language>/, from the pairs in tools/site/i18n/<language>/. The changelog
 and the release process are in English only. A text of this file that readers
-see is written say("...") or, in the page's frame, [[...]]: i18n.py finds
-them there.
+see is passed to say() as it is written or, in the page's frame, stands in
+double square brackets: i18n.py finds them there.
 """
 import datetime, html, json, os, posixpath, re, subprocess, sys
 from markdown_it import MarkdownIt
