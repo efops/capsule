@@ -26,7 +26,7 @@ Checked on 4 December 2026, for version 0.16.0 of the pages.
 | Text for pictures | Read | Each picture has a description that says what it shows, not only what it is. The benchmark bars repeat a table that is beside them |
 | Names and roles | Read from the markup | Fields have labels, groups of buttons have names, pressed and selected states are marked, and changing results are announced once rather than letter by letter |
 | Small screens and zoom | Rendered 500 pixels wide | The text reflows. The pictures do not: see below |
-| Language | Read | The pages say that they are in English |
+| Language | Read | Each page says which language it is in |
 
 ## What is not good enough yet
 
