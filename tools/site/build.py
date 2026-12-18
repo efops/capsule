@@ -190,7 +190,7 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
     tops = headings(body)
     onpage = ""
     if len(tops) > 2:
-        onpage = f"<p>{html.escape(say('On this page'))}</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
+        onpage = f"<p>{html.escape(say("On this page"))}</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
     parts = url.split("/")
     inside = parts[0] == "docs" and len(parts) > 1
     crumbs = [{"@type": "ListItem", "position": 1, "name": "capsule", "item": f"{BASE}/{code + '/' if code else ''}"}]

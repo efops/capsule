@@ -29,7 +29,7 @@
   "running a capsule that is not sealed by a trusted key, or whose policy (approvals, time lock, expiry, run limit, host list, revocation) should have refused it": "eseguire una capsula che non è sigillata da una chiave attendibile, o che la sua politica (approvazioni, blocco temporale, scadenza, limite di esecuzioni, elenco di host, revoca) avrebbe dovuto rifiutare",
   "escaping the sandbox, or gaining capabilities, system calls or file access the manifest does not allow": "uscire dalla sandbox, o ottenere capability, chiamate di sistema o accesso a file che il manifesto non consente",
   "forging, altering, replaying or redirecting an order, a grant, a card, a receipt or a log entry": "falsificare, alterare, riprodurre o reindirizzare un ordine, una concessione, una scheda, una ricevuta o una voce di registro",
-  "reaching a mesh peer or cell receptor the manifest or a grant does not allow": "raggiungere un peer della mesh o un recettore di cella che il manifesto o una concessione non consente",
+  "reaching a mesh peer or cell receptor the manifest or a grant does not allow": "raggiungere un peer della mesh o un recettore di cellula che il manifesto o una concessione non consente",
   "recovering an encrypted root filesystem, volume or order result without the key": "recuperare senza la chiave un file system radice cifrato, un volume o il risultato di un ordine",
   "getting the helper to act outside its four requests, on another user's capsule, or on paths or images it did not make": "far agire l'helper al di fuori delle sue quattro richieste, sulla capsula di un altro utente, o su percorsi o immagini che non ha creato lui",
   "weaknesses in how the cryptography is used": "debolezze nel modo in cui la crittografia è usata",

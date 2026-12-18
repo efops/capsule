@@ -305,6 +305,8 @@ def document(src):
         text = re.sub(r"\A# capsule\n", "# Design reference\n", text)
         text = re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", text)
         text = text.replace("This README is the design reference.", "This page is the design reference.")
+        # The page has its own language menu, which stays on the same page; the README's row leads to the READMEs.
+        text = re.sub(r"\n\*\*English\*\* · \[[^\n]*\n", "\n", text)
     return meta, text
 
 
