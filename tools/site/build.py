@@ -155,7 +155,7 @@ PAGE = """<!doctype html>
   </div>
   <footer>
     <span>{licence}</span>
-    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/security/">[[Security policy]]</a></span>
+    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/privacy/">[[Privacy]]</a> · <a href="/security/">[[Security policy]]</a></span>
   </footer>
 </div>
 {toggle}
@@ -290,8 +290,33 @@ def main():
         f.write("</urlset>\n")
     for line in problems:
         print("wrong: " + line)
-    print(f"built {len(made) - len(STATIC)} pages and a sitemap of {len(made)} addresses; {len(problems)} translations render differently from their English")
-    return 1 if problems and sys.argv[1:] == ["check"] else 0
+    loads = outside()
+    for line in loads:
+        print("wrong: " + line)
+    print(f"built {len(made) - len(STATIC)} pages and a sitemap of {len(made)} addresses; {len(problems)} translations render differently from their English; "
+          f"{len(loads)} pages load something from another server")
+    return 1 if (problems or loads) and sys.argv[1:] == ["check"] else 0
+
+
+# What a browser fetches by itself when it opens a page: pictures, scripts, frames, styles, fonts. A link is not among them.
+LOADED = re.compile(r"""<(?:img|script|iframe|source|video|audio|embed|track|input)\b[^>]*?\b(?:src|srcset|poster)=["'](?:https?:)?//([^/"'\s]+)"""
+                    r"""|<object\b[^>]*?\bdata=["'](?:https?:)?//([^/"'\s]+)"""
+                    r"""|<link\b(?=[^>]*\brel=["'](?:stylesheet|preload|modulepreload|prefetch|preconnect|dns-prefetch|icon|apple-touch-icon|manifest)\b)[^>]*?\bhref=["'](?:https?:)?//([^/"'\s]+)"""
+                    r"""|url\(\s*["']?(?:https?:)?//([^/"')\s]+)"""
+                    r"""|@import\s+["'](?:https?:)?//([^/"'\s]+)""", re.I)
+
+
+def outside():
+    """The pages and styles of the site that load something from a server other than its own. PRIVACY.md says there are none."""
+    own, found = BASE.split("//")[1], []
+    for folder, _, files in sorted(os.walk(SITE)):
+        for name in sorted(files):
+            if name.endswith((".html", ".css", ".svg")):
+                path = os.path.join(folder, name)
+                hosts = sorted({h for m in LOADED.finditer(open(path, encoding="utf-8", errors="replace").read()) for h in m.groups() if h and h != own})
+                if hosts:
+                    found.append(f"{os.path.relpath(path, ROOT)} loads from {', '.join(hosts)}, and PRIVACY.md says the site loads nothing from other servers")
+    return found
 
 
 if __name__ == "__main__":

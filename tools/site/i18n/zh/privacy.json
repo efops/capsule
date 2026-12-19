@@ -1,0 +1,29 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Privacy": "隐私",
+  "This is about the site [runcapsule.io](https://runcapsule.io/) and about what capsule itself sends. The short form: the site sets no cookies, counts no visitors and loads nothing from other companies, and the program reports nothing to anyone.": "本页说明网站 [runcapsule.io](https://runcapsule.io/) 以及 capsule 本身会发送什么。简而言之：网站不设置 Cookie，不统计访客，不从其他公司加载任何内容；程序也不向任何人上报。",
+  "What the site does not do": "网站不做的事",
+  "**No cookies.** None are set, so there is nothing to consent to and no banner.": "**没有 Cookie。** 网站不设置任何 Cookie，所以没有需要同意的事项，也没有弹窗。",
+  "**No analytics, no advertising, no tracking.** No script counts visits or follows a visitor from page to page.": "**没有统计分析，没有广告，没有跟踪。** 没有任何脚本统计访问量，或跟随访客从一页到另一页。",
+  "**No accounts, no forms, no newsletter.** The site asks for nothing and has nowhere to put it.": "**没有账户，没有表单，没有邮件订阅。** 网站什么都不问，也没有地方存放答案。",
+  "**Nothing from other servers.** Every page, picture, script and style comes from runcapsule.io. A test fails if a page starts to load something from elsewhere.": "**不从其他服务器加载任何内容。** 每个页面、图片、脚本和样式都来自 runcapsule.io。如果某个页面开始从别处加载内容，测试就会失败。",
+  "What stays in your browser": "留在你浏览器里的内容",
+  "Two choices are remembered in the browser's own storage, on your device. They are never sent anywhere, and clearing the site's data in the browser removes them.": "有两项选择会记在浏览器自己的存储中，也就是你的设备上。它们不会被发送到任何地方，在浏览器中清除本站数据即可删除。",
+  "`capsule-still`: that you asked the project page to pause its animations.": "`capsule-still`：你要求项目主页暂停动画。",
+  "`since`: the time range you chose on the demonstration dashboard.": "`since`：你在演示仪表盘上选择的时间范围。",
+  "Who serves the site, and what they see": "谁提供这个网站，他们能看到什么",
+  "The site is a set of static files served by GitHub Pages, a service of GitHub, Inc. in the United States. Like every web server it receives the address (IP) of the device that asks for a page, and GitHub keeps logs of that for its own security and operation. The author of capsule has no access to those logs and receives no figures from them. What GitHub does with them is in the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).": "网站是一组静态文件，由美国 GitHub, Inc. 的服务 GitHub Pages 提供。和所有网页服务器一样，它会收到请求页面的设备的地址（IP），GitHub 出于自身安全和运营的需要保留相关日志。capsule 的作者无法访问这些日志，也不会从中得到任何数字。GitHub 如何处理这些日志，见 [GitHub 隐私声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)。",
+  "The author sees how often the site appears in Google's search results, in Google Search Console. Google counts that on its own pages, not here.": "作者可以在 Google Search Console 中看到网站在 Google 搜索结果里出现的频率。这是 Google 在它自己的页面上统计的，不是在这里。",
+  "Links that leave the site": "离开本站的链接",
+  "The source, the issues, the releases and the workflow results are on GitHub, and a few links lead to other sites. Nothing is sent to them until you follow a link; from then on their own privacy terms apply.": "源代码、问题、发布版本和工作流结果都在 GitHub 上，另有少数链接通向其他网站。在你点击链接之前，不会向它们发送任何内容；点击之后，适用它们各自的隐私条款。",
+  "Installing": "安装",
+  "The one-line installer and the package repositories are files of this site, and the releases are downloaded from GitHub. Installing or upgrading is therefore a request to GitHub like any other, with your address and the name of your package tool, and nothing else: no identifier, no count of installations.": "一行安装脚本和软件包仓库都是本站的文件，发布版本则从 GitHub 下载。因此安装或升级与其他任何对 GitHub 的请求一样，带有你的地址和你的包管理工具的名称，此外别无其他：没有标识符，也不统计安装次数。",
+  "What capsule itself sends": "capsule 本身会发送什么",
+  "Nothing to the project. capsule has no telemetry, no check for updates and no licence server; what it records about capsules stays on the host that runs them. It speaks to the hosts you connect it to. The one outside service it contacts by itself is the public time beacon ([drand](https://drand.love)), for time locks and for a fleet's shared clock; it asks that service for a round of the beacon and sends it nothing else.": "不向项目发送任何内容。capsule 没有遥测，不检查更新，也没有许可证服务器；它记录的有关胶囊的信息留在运行它们的主机上。它只与你让它连接的主机通信。它自行联系的唯一外部服务是公共时间信标（[drand](https://drand.love)），用于时间锁和舰队的共同时钟；它向该服务请求信标的一个轮次，除此之外不发送任何内容。",
+  "Who is responsible, and how to ask": "谁负责，如何询问",
+  "The site is published by Afgan Isazade, the author of capsule. The legal ground for the server logs is the legitimate interest in serving a site securely (Article 6(1)(f) GDPR). Since the author holds no personal data about visitors, there is nothing of yours to show, correct or delete here; requests about the logs go to GitHub. For a question about this page, [open an issue](https://github.com/efops/capsule/issues/new/choose). You may also complain to the data protection authority of your country.": "本站由 capsule 的作者 Afgan Isazade 发布。服务器日志的法律依据是安全地提供网站这一正当利益（GDPR 第 6(1)(f) 条）。由于作者不持有访客的任何个人数据，这里没有属于你的数据可供查看、更正或删除；有关日志的请求请向 GitHub 提出。对本页有疑问，请[提交问题](https://github.com/efops/capsule/issues/new/choose)。你也可以向所在国家的数据保护机构投诉。",
+  "Changes": "变更",
+  "This page changes when the site does, and its history is in the [repository](https://github.com/efops/capsule/commits/main/PRIVACY.md).": "本页随网站的变化而更新，其历史记录在[代码仓库](https://github.com/efops/capsule/commits/main/PRIVACY.md)中。"
+ }
+}
