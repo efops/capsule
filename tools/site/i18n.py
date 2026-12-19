@@ -57,6 +57,8 @@ DOCS = [
      "How to report a vulnerability in capsule, what is in scope, and what to expect."),
     ("ACCESSIBILITY.md", "accessibility", "Accessibility", "Accessibility of runcapsule.io",
      "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
+    ("PRIVACY.md", "privacy", "Privacy", "Privacy on runcapsule.io",
+     "What runcapsule.io and capsule do with your data: no cookies, no analytics, nothing loaded from other companies, and a program that reports to nobody."),
 ]
 MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
@@ -303,6 +305,9 @@ def document(src):
     if src == "README.md":
         # On GitHub the README opens the repository; here it is one chapter among others.
         text = re.sub(r"\A# capsule\n", "# Design reference\n", text)
+        # The site loads nothing from other servers (PRIVACY.md): the badges are GitHub's, shields.io's and Product Hunt's.
+        text = re.sub(r"\n(?:\[!\[[^\n]*\n)+", "\n", text, count=1)
+        text = re.sub(r"\n<a href=\"https://www\.producthunt\.com[^\n]*\n", "\n", text)
         text = re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", text)
         text = text.replace("This README is the design reference.", "This page is the design reference.")
         # The page has its own language menu, which stays on the same page; the README's row leads to the READMEs.
