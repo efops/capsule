@@ -12,6 +12,7 @@
 - **Code that copies itself, and the next page** (#153): each block of code in the documentation has a button that copies it, and each documentation page ends with links to the page before and after it.
 - **A page of versions** (#154): [runcapsule.io/versions/](https://runcapsule.io/versions/) lists every release, newest first, with the day it was tagged, its summary, the headlines of what it added, changed and fixed, and links to its full notes and its downloads. It is made from this changelog when the site is built, so it cannot fall behind it. The documentation stays that of the current version.
 - **A contact page** (#156): [runcapsule.io/contact/](https://runcapsule.io/contact/), from [CONTACT.md](CONTACT.md), in every language and in every footer, says where each kind of question goes: issues, the private report form for vulnerabilities, Discussions, and corrections to translations. It has no form: the site collects nothing.
+- **A blog** (#155): [runcapsule.io/blog/](https://runcapsule.io/blog/), with an [Atom feed](https://runcapsule.io/blog/feed.xml), built from the Markdown files in `tools/site/blog`, in English. It opens with three articles: what a host checks before it runs anything, what fs-verity adds to a signature, and why the limits a capsule may grow to are signed. They are in the search like every other page.
 
 ### Changed
 
