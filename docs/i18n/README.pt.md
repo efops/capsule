@@ -156,5 +156,6 @@ Não. O capsule é jovem, escrito por um único autor, e não passou por uma aud
 - [Comandos](https://runcapsule.io/pt/docs/cli/)
 - [Referência de design](https://runcapsule.io/pt/docs/design/)
 - [A cifra](https://runcapsule.io/pt/docs/cipher/)
+- [Versões](https://runcapsule.io/versions/) (English)
 - [Registro de alterações](https://runcapsule.io/changelog/) (English)
 - [Política de segurança](https://runcapsule.io/pt/security/)

@@ -155,7 +155,7 @@ PAGE = """<!doctype html>
   </div>
   <footer>
     <span>{licence}</span>
-    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/privacy/">[[Privacy]]</a> · <a href="/security/">[[Security policy]]</a></span>
+    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/contact/">[[Contact]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/privacy/">[[Privacy]]</a> · <a href="/security/">[[Security policy]]</a></span>
   </footer>
 </div>
 {toggle}
@@ -164,6 +164,57 @@ PAGE = """<!doctype html>
 """
 
 names = {url: name for _, url, name, *_ in DOCS}
+
+# ---------------------------------------------------------------- the versions
+
+MONTHS = "January February March April May June July August September October November December".split()
+HEADLINES = ["Breaking", "Security", "Added", "Changed", "Removed", "Fixed"]
+
+
+def released(version):
+    """The day a version was tagged, as "12 December 2026"; nothing where the tags are not at hand."""
+    try:
+        day = subprocess.run(["git", "log", "-1", "--format=%cs", f"refs/tags/v{version}"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        day = ""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+        return ""
+    y, m, d = day.split("-")
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
+
+
+def versions(changelog):
+    """The page of versions, as Markdown, out of the changelog: for each release its day, its summary and the headlines of what changed."""
+    releases = re.split(r"^## (.+)$", changelog, flags=re.M)[1:]
+    names = releases[0::2]
+    latest = next((n for n in names if re.fullmatch(r"\d+\.\d+\.\d+", n)), "")
+    out = ["# Versions", "",
+           f"Every release of capsule, newest first, made from the [changelog](CHANGELOG.md). The latest is **{latest}**; the one-line installer and the package repositories always give the latest.", "",
+           "[What a version number promises](docs/RELEASING.md#what-a-version-number-promises), [how to check a download](docs/RELEASING.md#checking-a-download) and "
+           "[how to try a release candidate](docs/RELEASING.md#release-candidates) are on the page about releases.", ""]
+    for name, text in zip(names, releases[1::2]):
+        parts = re.split(r"^### (.+)$", text, flags=re.M)
+        summary, sections = parts[0].strip(), dict(zip(parts[1::2], parts[2::2]))
+        notes = f"[Full notes](CHANGELOG.md#{slug(name)})"
+        if name == "Unreleased":
+            out += ["## In development", "", f"Not released yet: what is on the main branch and will be in the next release. {notes}.", ""]
+        else:
+            day = released(name)
+            # Without its tag at hand there is no day, and no saying that the release has a page.
+            out += [f"## {name}", "", (f"{day} · {notes} · [Downloads]({REPO}/releases/tag/v{name})" if day else notes), ""]
+        if summary:
+            out += [summary, ""]
+        for kind in HEADLINES:
+            # A headline is what a change opens with in bold; a change without one gives its first sentence.
+            lines = []
+            for item in re.findall(r"^- (.+)$", sections.get(kind, ""), flags=re.M):
+                bold = re.match(r"\*\*(.+?)\*\*", item)
+                line = bold.group(1) if bold else re.split(r"(?<=[.:])\s", item, maxsplit=1)[0]
+                lines.append("- " + line.rstrip(".:"))
+            if lines:
+                out += [f"**{kind}**", "", *lines, ""]
+    return "\n".join(out)
+
 
 # ---------------------------------------------------------------- the search
 
@@ -322,6 +373,7 @@ def main():
     made, problems = [], []
     texts = {name: i18n.document(src) for name, src in i18n.documents()}
     texts.update({i18n.name_of(url): i18n.document(src) for src, url, *_ in DOCS if url in ENGLISH_ONLY})
+    texts["versions"] = ({}, versions(texts["changelog"][1]))
     sources = dict(i18n.documents())
     sources.update({i18n.name_of(url): src for src, url, *_ in DOCS})
 

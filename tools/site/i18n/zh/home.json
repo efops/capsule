@@ -246,7 +246,7 @@
   "<b>Post-quantum signing</b><span>Two schemes on every release, and both must verify</span>": "<b>后量子签名</b><span>每个发布版本两种方案，两者都必须通过验证</span>",
   "<b>Orchestration without a control plane</b><span>One signed file and a public random beacon</span>": "<b>没有控制平面的编排</b><span>一份签名文件和一个公共随机信标</span>",
   "<span>capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>": "<span>capsule 以 <1>Functional Source License</1> 提供源码：可免费使用和修改，不得转售。每个版本在两年后转为 Apache 2.0。</span>",
-  "<span><1>Report a problem</1> · <2>Accessibility</2> · <3>Privacy</3> · <4>Security policy</4> · <5>Buy me a coffee</5></span>": "<span><1>报告问题</1> · <2>无障碍</2> · <3>隐私</3> · <4>安全政策</4> · <5>请我喝杯咖啡</5></span>",
+  "<span><1>Report a problem</1> · <2>Contact</2> · <3>Accessibility</3> · <4>Privacy</4> · <5>Security policy</5> · <6>Buy me a coffee</6></span>": "<span><1>报告问题</1> · <2>联系</2> · <3>无障碍</3> · <4>隐私</4> · <5>安全政策</5> · <6>请我喝杯咖啡</6></span>",
   "Conditions are sealed into the manifest. Two named people must sign before this one runs, and any change undoes the seal.": "条件封印在清单之中。这个胶囊运行之前，必须有两位指名的人签名，而任何改动都会使封印失效。",
   "The seal covers the manifest too, so limits and conditions cannot be loosened after signing.": "封印也覆盖清单，因此签名之后无法放宽限制和条件。",
   "# raise its memory limit by editing the manifest": "# 编辑清单，提高内存限制",

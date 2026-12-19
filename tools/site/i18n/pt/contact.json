@@ -1,0 +1,19 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Contact": "Contato",
+  "Where each kind of question goes. capsule is written by one author, who reads all of them; there is no support desk behind these addresses, so a clear question in the right place is answered soonest.": "Para onde vai cada tipo de pergunta. O capsule é escrito por um único autor, que lê todas; não há uma equipe de suporte por trás destes endereços, então uma pergunta clara no lugar certo é respondida mais depressa.",
+  "A problem, or a question": "Um problema ou uma dúvida",
+  "[Open an issue](https://github.com/efops/capsule/issues/new/choose) for something that does not work, something the documentation leaves unclear, or a question about using capsule. Issues are public, so an answer given once helps the next person; a search through the [existing ones](https://github.com/efops/capsule/issues?q=is%3Aissue) may already have it.": "[Abra uma issue](https://github.com/efops/capsule/issues/new/choose) para algo que não funciona, para algo que a documentação deixa pouco claro ou para uma dúvida sobre o uso do capsule. As issues são públicas, então uma resposta dada uma vez ajuda a próxima pessoa; uma busca nas [existentes](https://github.com/efops/capsule/issues?q=is%3Aissue) talvez já a encontre.",
+  "A vulnerability": "Uma vulnerabilidade",
+  "Not in public. Use the [private report form](https://github.com/efops/capsule/security/advisories/new), which only the author sees. The [security policy](SECURITY.md) says what is in scope and what to expect after a report.": "Não em público. Use o [formulário de relato privado](https://github.com/efops/capsule/security/advisories/new), que só o autor vê. A [política de segurança](SECURITY.md) diz o que está no escopo e o que esperar depois de um relato.",
+  "An idea, or something to talk over": "Uma ideia, ou algo para conversar",
+  "[Discussions](https://github.com/efops/capsule/discussions) is the place for a proposal that is not yet a concrete request, for showing what you built, and for questions with no single answer.": "[Discussions](https://github.com/efops/capsule/discussions) é o lugar para uma proposta que ainda não é um pedido concreto, para mostrar o que você construiu e para perguntas sem uma única resposta.",
+  "A translation that reads wrong": "Uma tradução que soa errada",
+  "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "Cada página traduzida aponta para o arquivo de onde vêm as suas palavras. Correções de falantes nativos são bem-vindas, como issue ou como pull request nesse arquivo.",
+  "Business, licensing and the press": "Negócios, licenciamento e imprensa",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "Para uma licença além do que a [Functional Source License](LICENSE) permite, para patrocínio, para uma auditoria independente ou para a imprensa, ainda não há um endereço público. Abra uma issue dizendo apenas que gostaria de ser contatado, e o autor escreverá para você.",
+  "What is not here": "O que não há aqui",
+  "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "Não há formulário, chat nem lista de e-mails: o site não coleta nada, como diz a sua [página de privacidade](PRIVACY.md)."
+ }
+}

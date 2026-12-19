@@ -84,7 +84,7 @@
   "<b>demo/encrypted.sh</b><span>A capsule encrypted for one host, with capsule's own cipher over it; another host cannot open it.</span>": "<b>demo/encrypted.sh</b><span>为一台主机加密的胶囊，外面叠加 capsule 的自有密码算法；另一台主机无法打开它。</span>",
   "<b>demo/dashboard.sh</b><span>Four capsules behaving differently, and the dashboard over them, live.</span>": "<b>demo/dashboard.sh</b><span>四个行为各异的胶囊，以及实时展示它们的仪表板。</span>",
   "<b>demo/scale.sh</b><span>Up and out: limits changed while a capsule runs, memory raised in time, and one replica becoming three under load.</span>": "<b>demo/scale.sh</b><span>纵向与横向：在胶囊运行时修改限额，及时提高内存，一个副本在负载下变成三个。</span>",
-  "capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. <2>The project page</2> · <3>Privacy</3> · <4>GitHub</4>": "capsule 以 <1>Functional Source License</1> 许可公开源代码：可自由使用和修改，但不得转售。<2>项目主页</2> · <3>隐私</3> · <4>GitHub</4>",
+  "capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. <2>The project page</2> · <3>Contact</3> · <4>Privacy</4> · <5>GitHub</5>": "capsule 以 <1>Functional Source License</1> 许可公开源代码：可自由使用和修改，但不得转售。<2>项目主页</2> · <3>联系</3> · <4>隐私</4> · <5>GitHub</5>",
   "Break elliptic curves": "攻破椭圆曲线",
   "A large quantum computer does this to X25519 and Ed25519.": "大型量子计算机可以对 X25519 和 Ed25519 做到这一点。",
   "Break lattices": "攻破格",

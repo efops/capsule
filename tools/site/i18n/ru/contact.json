@@ -1,0 +1,19 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Contact": "Контакты",
+  "Where each kind of question goes. capsule is written by one author, who reads all of them; there is no support desk behind these addresses, so a clear question in the right place is answered soonest.": "Куда направлять каждый вид вопросов. capsule пишет один автор, и он читает их все; службы поддержки за этими адресами нет, поэтому быстрее всего получает ответ ясный вопрос в нужном месте.",
+  "A problem, or a question": "Проблема или вопрос",
+  "[Open an issue](https://github.com/efops/capsule/issues/new/choose) for something that does not work, something the documentation leaves unclear, or a question about using capsule. Issues are public, so an answer given once helps the next person; a search through the [existing ones](https://github.com/efops/capsule/issues?q=is%3Aissue) may already have it.": "[Создайте задачу](https://github.com/efops/capsule/issues/new/choose), если что-то не работает, если в документации что-то неясно или если есть вопрос об использовании capsule. Задачи публичны, поэтому ответ, данный однажды, поможет следующему; возможно, он уже есть среди [существующих](https://github.com/efops/capsule/issues?q=is%3Aissue).",
+  "A vulnerability": "Уязвимость",
+  "Not in public. Use the [private report form](https://github.com/efops/capsule/security/advisories/new), which only the author sees. The [security policy](SECURITY.md) says what is in scope and what to expect after a report.": "Не публично. Воспользуйтесь [формой закрытого сообщения](https://github.com/efops/capsule/security/advisories/new), которую видит только автор. В [политике безопасности](SECURITY.md) сказано, что входит в область действия и чего ждать после сообщения.",
+  "An idea, or something to talk over": "Идея или тема для обсуждения",
+  "[Discussions](https://github.com/efops/capsule/discussions) is the place for a proposal that is not yet a concrete request, for showing what you built, and for questions with no single answer.": "[Discussions](https://github.com/efops/capsule/discussions) — место для предложения, которое ещё не стало конкретным запросом, для рассказа о том, что вы сделали, и для вопросов без единственного ответа.",
+  "A translation that reads wrong": "Перевод, который читается неверно",
+  "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "Каждая переведённая страница ссылается на файл, из которого взяты её слова. Исправления от носителей языка приветствуются — задачей или pull request к этому файлу.",
+  "Business, licensing and the press": "Бизнес, лицензирование и пресса",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "Для лицензии сверх того, что разрешает [Functional Source License](LICENSE), для спонсорства, независимого аудита или прессы публичного адреса пока нет. Создайте задачу, в которой сказано только, что вы хотели бы, чтобы с вами связались, и автор вам напишет.",
+  "What is not here": "Чего здесь нет",
+  "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "Нет ни формы, ни чата, ни рассылки: сайт ничего не собирает, как и сказано на его [странице о конфиденциальности](PRIVACY.md)."
+ }
+}

@@ -156,5 +156,6 @@ capsule не читает форматы образов и ничего не с�
 - [Команды](https://runcapsule.io/ru/docs/cli/)
 - [Описание устройства](https://runcapsule.io/ru/docs/design/)
 - [Шифр](https://runcapsule.io/ru/docs/cipher/)
+- [Версии](https://runcapsule.io/versions/) (English)
 - [Журнал изменений](https://runcapsule.io/changelog/) (English)
 - [Политика безопасности](https://runcapsule.io/ru/security/)

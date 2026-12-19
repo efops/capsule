@@ -156,5 +156,6 @@ No. capsule è giovane, scritto da un solo autore, e non ha avuto un audit di si
 - [Comandi](https://runcapsule.io/it/docs/cli/)
 - [Riferimento di progetto](https://runcapsule.io/it/docs/design/)
 - [Il cifrario](https://runcapsule.io/it/docs/cipher/)
+- [Versioni](https://runcapsule.io/versions/) (English)
 - [Registro delle modifiche](https://runcapsule.io/changelog/) (English)
 - [Politica di sicurezza](https://runcapsule.io/it/security/)
