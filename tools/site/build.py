@@ -120,7 +120,7 @@ PAGE = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/docs.css">
 <script type="application/ld+json">{ld}</script>
-</head>
+{head}</head>
 <body>
 <a class="skip" href="#main">[[Skip to the content]]</a>
 <div class="wrap">
@@ -136,7 +136,7 @@ PAGE = """<!doctype html>
       <a href="/#start">[[Install]]</a>
       <a href="{repo}">GitHub</a>
     </nav>
-<!-- languages -->  </header>
+{tools}<!-- languages -->  </header>
 {notice}  <div class="layout">
     <nav class="side" aria-label="[[Documentation]]">
       <p>[[Documentation]]</p>
@@ -150,7 +150,7 @@ PAGE = """<!doctype html>
       <article class="doc">
 {body}
       </article>
-      <p class="edit">{edit}</p>
+{pager}      <p class="edit">{edit}</p>
     </main>
   </div>
   <footer>
@@ -164,6 +164,64 @@ PAGE = """<!doctype html>
 """
 
 names = {url: name for _, url, name, *_ in DOCS}
+
+# ---------------------------------------------------------------- the search
+
+FOUND = {}  # for each language, what its search looks through: a row for every section of every page
+
+
+def spoken(markup):
+    """The words of a piece of a page, without its tags."""
+    markup = re.sub(r"<(script|style|svg)\b.*?</\1>", " ", markup, flags=re.S)
+    markup = re.sub(r"</?(?:a|b|em|code|i|s|small|span|strong|sub|sup|kbd)\b[^>]*>", "", markup)
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup))).strip()
+
+
+def remember(code, address, title, body, english=False):
+    """Adds a page to the search of its language, a row for each of its sections: address, page, heading, text, in English only."""
+    rows = FOUND.setdefault(code, [])
+    parts = re.split(r'<h([1-4])(?: id="([^"]*)")?[^>]*>(.*?)</h\1>', body, flags=re.S)
+    lead = spoken(parts[0])
+    if lead:
+        rows.append(["/" + address, title, title, lead, int(english)])
+    chapter = ""
+    for i in range(1, len(parts), 4):
+        level, anchor, heading, text = parts[i:i + 4]
+        heading, text = spoken(heading), spoken(text)
+        if level == "1":
+            rows.append(["/" + address, title, title, text, int(english)])
+        elif heading:
+            # A section below a chapter says which chapter: the changelog has an "Added" in every release.
+            chapter = heading if level == "2" else chapter
+            page = title if level == "2" or not chapter else f"{title} \u203a {chapter}"
+            rows.append(["/" + address + ("#" + anchor if anchor else ""), page, heading, text, int(english)])
+
+
+def remember_page(code, address, file):
+    """The project page and the demo page: a row for each of their sections, and one for each question answered."""
+    page = open(os.path.join(SITE, address, file), encoding="utf-8").read()
+    title = spoken(re.search(r"<title>(.*?)</title>", page, re.S).group(1))
+    description = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', page).group(1))
+    rows = FOUND.setdefault(code, [])
+    rows.append(["/" + address, title, title, description, 0])
+    for anchor, inside in re.findall(r'<section\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</section>', page, flags=re.S):
+        heading = re.search(r"<h2[^>]*>(.*?)</h2>", inside, re.S)
+        if not heading:
+            continue
+        questions = re.findall(r"<h3>(.*?)</h3><p>(.*?)</p>", inside, re.S) if 'class="qs"' in inside else []
+        for q, a in questions:
+            rows.append(["/" + address + "#" + anchor, title, spoken(q), spoken(a), 0])
+        if not questions:
+            text = spoken(re.sub(r"<(h2|pre)\b.*?</\1>", " ", inside, flags=re.S))
+            rows.append(["/" + address + "#" + anchor, title, spoken(heading.group(1)), text, 0])
+
+
+def write_search():
+    """search.json for each language: its own pages, then the pages that are in English only."""
+    english_only = [row for row in FOUND[""] if row[4]]
+    for code, rows in FOUND.items():
+        with open(os.path.join(SITE, code, "search.json"), "w", encoding="utf-8") as f:
+            json.dump(rows + (english_only if code else []), f, ensure_ascii=False, separators=(",", ":"))
 
 
 def linked(text, *addresses):
@@ -212,13 +270,24 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
         edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/tools/site/i18n/{code}/{what}.json")
     elif source:
         edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/{source}")
+    pager = ""
+    if url in MENU:
+        at = MENU.index(url)
+        def turn(to, rel, word):
+            english = ' <small lang="en">EN</small>' if code and to in ENGLISH_ONLY else ""
+            return f'<a rel="{rel}" href="/{to}/"><small>{html.escape(word)}</small><b>{html.escape(say(names[to]))}{english}</b></a>'
+        before = turn(MENU[at - 1], "prev", say("Previous")) if at else "<span></span>"
+        after = turn(MENU[at + 1], "next", say("Next")) if at + 1 < len(MENU) else ""
+        pager = f'      <nav class="pager" aria-label="{html.escape(say("Previous and next page"), quote=True)}">{before}{after}</nav>\n'
+    remember(code, address, crumb, body, english=url in ENGLISH_ONLY)
     licence = linked(say("capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years."), f"{REPO}/blob/main/LICENSE")
     frame = re.sub(r"\[\[(.+?)\]\]", lambda m: html.escape(say(m.group(1)), quote=True), PAGE)
     text = frame.format(title=html.escape(title, quote=True), description=html.escape(description, quote=True), base=BASE, address=address, repo=REPO,
                         lang=lang, alternates=i18n.alternates(url + "/"),
                         notice=f'  <p class="translated">{i18n.notice(say, code, what, "/" + url + "/")}</p>\n' if code else "",
                         ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(url, MENU, names, say, code),
-                        learn=menu(url, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, licence=licence, toggle=i18n.TOGGLE)
+                        learn=menu(url, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, pager=pager, licence=licence, toggle=i18n.TOGGLE,
+                        head=i18n.SHARED, tools=i18n.tools(say))
     if code:
         text = i18n.localise(text, code)
     text = text.replace("<!-- languages -->", i18n.menu(code, say("Language"), url + "/"))
@@ -282,6 +351,10 @@ def main():
         made.append((f"{BASE}/{url}", changed(src)))
     for address, files in i18n.build():
         made.append((f"{BASE}/{address}", changed(*files)))
+    for code in [""] + [c for c, *_ in LANGUAGES]:
+        for address in ("", "demo/"):
+            remember_page(code, (code + "/" if code else "") + address, "index.html")
+    write_search()
     made.sort()
     with open(os.path.join(SITE, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')

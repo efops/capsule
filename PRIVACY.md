@@ -11,10 +11,13 @@ This is about the site [runcapsule.io](https://runcapsule.io/) and about what ca
 
 ## What stays in your browser
 
-Two choices are remembered in the browser's own storage, on your device. They are never sent anywhere, and clearing the site's data in the browser removes them.
+A few choices are remembered in the browser's own storage, on your device. They are never sent anywhere, and clearing the site's data in the browser removes them.
 
 - `capsule-still`: that you asked the project page to pause its animations.
+- `capsule-theme`: that you chose light or dark colours over what your system asks for.
 - `since`: the time range you chose on the demonstration dashboard.
+
+The search works in your browser as well: the site hands it a list of its pages, and what you type is looked up there and sent nowhere.
 
 ## Who serves the site, and what they see
 

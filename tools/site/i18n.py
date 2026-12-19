@@ -347,6 +347,11 @@ def page_texts(page):
     return list(found)
 
 
+def tools(say):
+    """The header's tools, saying what they say in a language."""
+    return Page(say).body(TOOLS)
+
+
 def site_texts():
     """The words of the frame: the notices, what build.py and this file say, the names of the documents, the 404 page."""
     found = dict.fromkeys(NOTICE)
@@ -363,6 +368,7 @@ def site_texts():
             found.setdefault(title)
     for t in page_texts(read("site", "404.html")):
         found.setdefault(t)
+    tools(lambda t: found.setdefault(t, t) or t)
     return list(found)
 
 
@@ -498,6 +504,35 @@ def menu(current, label, path=""):
     return (f'    <details class="langs">\n      <summary>{GLOBE}<span class="sr">{html.escape(label)}:</span> <span lang="{here[0]}">{here[1]}</span>{CHEVRON}</summary>\n'
             f'      <ul>\n{rows}      </ul>\n    </details>\n')
 
+
+LENS = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg>'
+# The colours as the system has them, light, dark.
+ICONS = ('<svg class="i-system" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor"/></svg>'
+         '<svg class="i-light" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>'
+         '<svg class="i-dark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7z"/></svg>')
+# In every header, before the languages: the search and the choice of light or dark. site/site.js shows and runs them;
+# the words it says are here, where they are translated with the rest of the page.
+TOOLS = f"""    <div class="tools" hidden>
+      <button type="button" class="find" aria-haspopup="dialog" aria-label="Search">{LENS}<span class="word">Search</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" class="theme" data-mode="system" aria-label="Colours: as the system">{ICONS}</button>
+      <div hidden data-say="system" aria-label="Colours: as the system"></div>
+      <div hidden data-say="light" aria-label="Colours: light"></div>
+      <div hidden data-say="dark" aria-label="Colours: dark"></div>
+      <div hidden data-say="copy" aria-label="Copy"></div>
+      <div hidden data-say="copied" aria-label="Copied"></div>
+      <dialog class="search" aria-label="Search">
+        <form role="search">{LENS}<input type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" aria-label="Search the documentation" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="close" aria-label="Close">Esc</button></form>
+        <p class="hint">Type a command, an option or a word. The arrow keys move, Enter opens.</p>
+        <p class="meant" role="status" hidden>Showing results for <b></b></p>
+        <ul id="found" role="listbox" aria-label="Results" hidden></ul>
+        <p class="none" role="status" hidden>Nothing found for <b></b></p>
+        <p class="failed" role="status" hidden>The search could not be loaded.</p>
+      </dialog>
+    </div>
+"""
+# In every head, last: the reader's choice of light or dark before anything is drawn, then what the pages share.
+SHARED = ("""<script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>\n"""
+        """<link rel="stylesheet" href="/site.css">\n<script src="/site.js" defer></script>\n""")
 
 # The few lines that close the toggle on Escape and on a click elsewhere, for pages with no script of their own.
 TOGGLE = ('<script>(function () { var l = document.querySelector(".langs"); if (!l) return; '
@@ -637,6 +672,10 @@ def check():
         page = read(file)
         if menu("", "Language", path) not in page or alternates(path) not in page:
             wrong.append(f"{file}: its language toggle or hreflang links are not those of LANGUAGES")
+    for file in ("site/index.html", "site/demo/index.html", "site/404.html"):
+        page = read(file)
+        if TOOLS not in page or SHARED + "</head>" not in page:
+            wrong.append(f"{file}: its head or its header has not the lines of SHARED and TOOLS in i18n.py")
     codes = "|".join(c for c, *_ in LANGUAGES)
     if f"/^\\/({codes})\\//" not in read("site", "404.html"):
         wrong.append("site/404.html: the languages in its script are not those of LANGUAGES")

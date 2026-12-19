@@ -1,0 +1,70 @@
+/* What every page of runcapsule.io shares: the chosen colours, the search, the buttons that copy code.
+   Loaded after a page's own styles. Nothing here is needed to read a page: without scripts the tools stay hidden. */
+
+/* A reader's choice of light or dark, over what the system asks for. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #faf7f2; --panel: #ffffff; --ink: #1c1917; --soft: #57534e; --faint: #736b66; --rule: #e7e0d6;
+  --seal: #c2410c; --seal-ink: #9a3412; --seal-wash: #fff1e6; --ok: #15803d; --ok-wash: #ecfdf3;
+  --code-bg: #1c1917; --code-ink: #f5f0e8; --code-dim: #a8a29e;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #14110f; --panel: #1c1917; --ink: #f5f0e8; --soft: #c4bcb1; --faint: #968e83; --rule: #2e2925;
+  --seal: #fb923c; --seal-ink: #fdba74; --seal-wash: #2a1a10; --ok: #4ade80; --ok-wash: #0f2417;
+  --code-bg: #0c0a09; --code-ink: #f5f0e8; --code-dim: #8a8279;
+}
+
+[hidden] { display: none !important; }
+
+/* The tools in the header: search, and light or dark. */
+.tools { display: flex; align-items: center; gap: 8px; flex: none; }
+header.top .tools { margin-inline-start: auto; }
+header.top .tools + .langs { margin-inline-start: 0; }
+.tools button { font: inherit; font-size: 14px; display: flex; align-items: center; gap: 8px; height: 34px; min-width: 34px; padding: 0 9px; cursor: pointer;
+  border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; white-space: nowrap; }
+.tools button:hover { border-color: var(--soft); }
+.tools button:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+.tools button svg { width: 16px; height: 16px; flex: none; color: var(--soft); }
+.tools .find .word, .tools .find kbd { display: none; }
+.tools kbd { font: 12px var(--mono); color: var(--soft); border: 1px solid var(--rule); border-radius: 5px; padding: 0 5px; line-height: 18px; }
+.tools .theme svg { display: none; }
+.tools .theme[data-mode="system"] .i-system, .tools .theme[data-mode="light"] .i-light, .tools .theme[data-mode="dark"] .i-dark { display: block; }
+
+/* The search. */
+dialog.search { width: min(680px, calc(100vw - 24px)); max-height: min(640px, calc(100vh - 24px)); margin: 9vh auto auto; padding: 0; border: 1px solid var(--rule); border-radius: 16px;
+  background: var(--panel); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .28); overflow: hidden; font: 16px/1.5 var(--sans); }
+dialog.search[open] { display: flex; flex-direction: column; }
+dialog.search::backdrop { background: rgba(20, 17, 15, .55); }
+dialog.search form { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--rule); margin: 0; }
+dialog.search form svg { width: 18px; height: 18px; flex: none; color: var(--soft); }
+dialog.search input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--ink); background: none; border: 0; outline: 0; padding: 4px 0; }
+dialog.search input::placeholder { color: var(--faint); opacity: 1; }
+dialog.search input::-webkit-search-cancel-button { display: none; }
+dialog.search .close { font: 12px var(--mono); color: var(--soft); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+dialog.search .close:hover { color: var(--ink); border-color: var(--soft); }
+dialog.search .close:focus-visible, dialog.search form:focus-within { outline: 2px solid var(--seal); outline-offset: -2px; }
+dialog.search form:focus-within { border-radius: 16px 16px 0 0; }
+dialog.search ul { list-style: none; margin: 0; padding: 8px; overflow-y: auto; flex: 1; min-height: 0; }
+dialog.search li { margin: 0; }
+dialog.search li a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); }
+dialog.search li a:hover, dialog.search li[aria-selected="true"] a { background: var(--paper); }
+dialog.search li[aria-selected="true"] a { box-shadow: inset 3px 0 0 var(--seal); }
+dialog.search li b { display: block; font-weight: 600; }
+dialog.search li small { display: block; font-size: 13px; color: var(--soft); }
+dialog.search li span { display: block; font-size: 14.5px; color: var(--soft); margin-top: 2px; overflow-wrap: anywhere; }
+dialog.search li em { font-style: normal; font: 11px var(--mono); color: var(--soft); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; margin-inline-start: 6px; vertical-align: 1px; }
+dialog.search mark { background: var(--seal-wash); color: var(--seal-ink); border-radius: 3px; padding: 0 1px; }
+dialog.search p { margin: 0; padding: 14px 20px; font-size: 14.5px; color: var(--soft); }
+dialog.search p.meant { padding-bottom: 0; }
+dialog.search p b { color: var(--ink); }
+
+/* The button that copies a block of code. */
+.copies { position: relative; }
+.copies > button { position: absolute; top: 8px; inset-inline-end: 8px; font: 12px var(--sans); color: var(--code-ink); background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 7px; padding: 3px 9px; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.copies:hover > button, .copies > button:focus-visible, .copies > button.done { opacity: 1; }
+.copies > button:hover { background: rgba(255, 255, 255, .2); }
+.copies > button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
+@media (hover: none) { .copies > button { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .copies > button { transition: none; } }
