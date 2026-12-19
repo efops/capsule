@@ -120,7 +120,7 @@ PAGE = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/docs.css">
 <script type="application/ld+json">{ld}</script>
-{head}</head>
+{feed}{head}</head>
 <body>
 <a class="skip" href="#main">[[Skip to the content]]</a>
 <div class="wrap">
@@ -132,7 +132,7 @@ PAGE = """<!doctype html>
     <nav aria-label="[[Site]]">
       <a href="/#why">[[Why]]</a>
       <a href="/docs/">[[Docs]]</a>
-      <a href="/demo/">[[Demos]]</a>
+      <a href="/demo/">[[Demos]]</a>{blog}
       <a href="/#start">[[Install]]</a>
       <a href="{repo}">GitHub</a>
     </nav>
@@ -164,6 +164,81 @@ PAGE = """<!doctype html>
 """
 
 names = {url: name for _, url, name, *_ in DOCS}
+
+# ---------------------------------------------------------------- the blog
+
+FEED = '<link rel="alternate" type="application/atom+xml" title="capsule blog" href="/blog/feed.xml">\n'
+
+
+def posts():
+    """The articles of tools/site/blog, newest first: <day>-<name>.md, with a title, a description and a date in their front matter.
+
+    One whose front matter says `draft: yes` is not published."""
+    found, folder = [], os.path.join(ROOT, "tools", "site", "blog")
+    for file in sorted(os.listdir(folder) if os.path.isdir(folder) else [], reverse=True):
+        m = re.fullmatch(r"(\d{4}-\d\d-\d\d)-([a-z0-9-]+)\.md", file)
+        if not m:
+            continue
+        src = f"tools/site/blog/{file}"
+        meta, text = i18n.document(src)
+        if meta.get("draft", "no").strip() == "yes":
+            continue
+        found.append({"day": m.group(1), "name": m.group(2), "src": src, "title": meta["title"], "description": meta["description"], "text": text})
+    return found
+
+
+POSTS = posts()
+
+
+def long_day(day):
+    y, m, d = day.split("-")
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
+
+
+def blog(topics):
+    """The articles, the page that lists them and their feed. Nothing where there are no articles."""
+    made = []
+    if not POSTS:
+        return made
+    entries = []
+    for post in POSTS:
+        when = f'<p class="when"><time datetime="{post["day"]}">{long_day(post["day"])}</time></p>\n'
+        body = render(post["text"], post["src"])
+        body = re.sub(r"(</h1>\n?)", lambda m: m.group(1) + when, body, count=1)
+        url = f"blog/{post['name']}"
+        made.append(page(url, post["title"] + " · capsule", post["description"], body, post["title"], post["src"], kind="BlogPosting", published=post["day"], topics=topics))
+        content = re.sub(r"<h1>.*?</h1>\n?", "", body, count=1, flags=re.S)
+        content = re.sub(r'((?:href|src)=")/(?!/)', rf"\1{BASE}/", content)
+        entries.append(f"""  <entry>
+    <title>{html.escape(post["title"])}</title>
+    <link href="{BASE}/{url}/"/>
+    <id>{BASE}/{url}/</id>
+    <published>{post["day"]}T00:00:00Z</published>
+    <updated>{changed(post["src"])}T00:00:00Z</updated>
+    <summary>{html.escape(post["description"])}</summary>
+    <content type="html">{html.escape(content)}</content>
+  </entry>
+""")
+    cards = "".join(f'<li><a href="/blog/{p["name"]}/"><b>{html.escape(p["title"])}</b><span><time datetime="{p["day"]}">{long_day(p["day"])}</time> · {html.escape(p["description"])}</span></a></li>' for p in POSTS)
+    listing = f"""<h1>Blog</h1>
+<p>How capsule works and why it was made that way, a piece at a time. New articles are in the <a href="/blog/feed.xml">feed</a>.</p>
+<ul class="cards posts">{cards}</ul>"""
+    made.append(page("blog", "The capsule blog", "Articles on how capsule works and why: what a host checks before it runs anything, what the kernel holds, and how sealed programs scale.",
+                     listing, "Blog", None, kind="Blog", topics=topics))
+    with open(os.path.join(SITE, "blog", "feed.xml"), "w", encoding="utf-8") as f:
+        f.write(f"""<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>capsule blog</title>
+  <subtitle>How capsule works and why it was made that way.</subtitle>
+  <link href="{BASE}/blog/"/>
+  <link rel="self" href="{BASE}/blog/feed.xml"/>
+  <id>{BASE}/blog/</id>
+  <updated>{max(changed(p["src"]) for p in POSTS)}T00:00:00Z</updated>
+  <author><name>Afgan Isazade</name></author>
+{"".join(entries)}</feed>
+""")
+    return made
+
 
 # ---------------------------------------------------------------- the versions
 
@@ -291,7 +366,7 @@ def menu(current, items, titles, say, code):
     return "".join(out)
 
 
-def page(url, title, description, body, crumb, source, kind="TechArticle", code="", topics=None, what=None):
+def page(url, title, description, body, crumb, source, kind="TechArticle", code="", topics=None, what=None, published=None):
     """Writes one page, in English or in the language `code`, and returns its address and the day it changed."""
     lang = next((tag for c, tag, *_ in LANGUAGES if c == code), "en")
     say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
@@ -301,10 +376,11 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
     if len(tops) > 2:
         onpage = f"<p>{html.escape(say("On this page"))}</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
     parts = url.split("/")
-    inside = parts[0] == "docs" and len(parts) > 1
+    inside = parts[0] in ("docs", "blog") and len(parts) > 1
+    above = say("Documentation") if parts[0] == "docs" else "Blog"
     crumbs = [{"@type": "ListItem", "position": 1, "name": "capsule", "item": f"{BASE}/{code + '/' if code else ''}"}]
     if inside:
-        crumbs.append({"@type": "ListItem", "position": 2, "name": say("Documentation"), "item": f"{BASE}/{code + '/' if code else ''}docs/"})
+        crumbs.append({"@type": "ListItem", "position": 2, "name": above, "item": f"{BASE}/{code + '/' if code else ''}{parts[0]}/"})
     crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1, "name": crumb, "item": f"{BASE}/{address}"})
     files = [source] if source else []
     if code and what:
@@ -315,7 +391,9 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
            "isPartOf": {"@type": "WebSite", "name": "capsule", "url": BASE + "/"},
            "about": {"@type": "SoftwareApplication", "name": "capsule", "operatingSystem": "Linux", "applicationCategory": "DeveloperApplication", "url": BASE + "/"}},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}]
-    trail = html.escape(crumb) if not inside else f'<a href="/docs/">{html.escape(say("Documentation"))}</a> <span aria-hidden="true">/</span> {html.escape(crumb)}'
+    if published:
+        ld[0].update({"datePublished": published, "author": {"@type": "Person", "name": "Afgan Isazade"}})
+    trail = html.escape(crumb) if not inside else f'<a href="/{parts[0]}/">{html.escape(above)}</a> <span aria-hidden="true">/</span> {html.escape(crumb)}'
     edit = ""
     if code and what:
         edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/tools/site/i18n/{code}/{what}.json")
@@ -338,7 +416,8 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
                         notice=f'  <p class="translated">{i18n.notice(say, code, what, "/" + url + "/")}</p>\n' if code else "",
                         ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(url, MENU, names, say, code),
                         learn=menu(url, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, pager=pager, licence=licence, toggle=i18n.TOGGLE,
-                        head=i18n.SHARED, tools=i18n.tools(say))
+                        head=i18n.SHARED, tools=i18n.tools(say),
+                        feed=FEED if POSTS else "", blog=f'\n      <a href="/blog/">{html.escape(say("Blog"))}</a>' if POSTS else "")
     if code:
         text = i18n.localise(text, code)
     text = text.replace("<!-- languages -->", i18n.menu(code, say("Language"), url + "/"))
@@ -399,6 +478,7 @@ def main():
         made.append(page("docs", say("capsule documentation"), say("Documentation for capsule, the daemonless Linux runtime: the guide, installing, every command, the design reference and the cipher's specification."),
                          front(say, code, topics), say("Documentation"), None, kind="CollectionPage", code=code, topics=titles, what="site" if code else None))
 
+    made += blog({name: texts[name][0]["title"] for name in TOPICS})
     for url, src in STATIC:
         made.append((f"{BASE}/{url}", changed(src)))
     for address, files in i18n.build():

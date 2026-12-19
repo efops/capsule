@@ -94,6 +94,8 @@ header nav a:hover { color: var(--ink); }
 .pager + .edit { margin-top: 20px; }
 /* Here the header has room to say what the lens is for. */
 @media (min-width: 620px) { .tools .find { padding: 0 10px 0 12px; } header.top .tools .find .word, header.top .tools .find kbd { display: inline; } header.top .tools .find .word { color: var(--soft); padding-inline-end: 14px; } }
+.when { font: 13px var(--mono); color: var(--soft); margin: -6px 0 22px; }
+.cards.posts { grid-template-columns: 1fr; }
 .edit { font-size: 14px; color: var(--soft); margin: 44px 0 0; }
 footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between; }
 
