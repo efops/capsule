@@ -1,0 +1,19 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Contact": "İletişim",
+  "Where each kind of question goes. capsule is written by one author, who reads all of them; there is no support desk behind these addresses, so a clear question in the right place is answered soonest.": "Her tür sorunun nereye gideceği. capsule'ü tek bir yazar yazar ve hepsini o okur; bu adreslerin arkasında bir destek masası yoktur, bu yüzden doğru yere yazılmış açık bir soru en çabuk yanıtlanır.",
+  "A problem, or a question": "Bir sorun ya da bir soru",
+  "[Open an issue](https://github.com/efops/capsule/issues/new/choose) for something that does not work, something the documentation leaves unclear, or a question about using capsule. Issues are public, so an answer given once helps the next person; a search through the [existing ones](https://github.com/efops/capsule/issues?q=is%3Aissue) may already have it.": "Çalışmayan bir şey, belgelerin açık bırakmadığı bir nokta ya da capsule'ün kullanımıyla ilgili bir soru için [bir sorun kaydı açın](https://github.com/efops/capsule/issues/new/choose). Kayıtlar herkese açıktır; böylece bir kez verilen yanıt bir sonraki kişiye de yarar. Yanıt [var olan kayıtlarda](https://github.com/efops/capsule/issues?q=is%3Aissue) zaten bulunabilir.",
+  "A vulnerability": "Bir güvenlik açığı",
+  "Not in public. Use the [private report form](https://github.com/efops/capsule/security/advisories/new), which only the author sees. The [security policy](SECURITY.md) says what is in scope and what to expect after a report.": "Herkese açık biçimde değil. Yalnızca yazarın gördüğü [gizli bildirim formunu](https://github.com/efops/capsule/security/advisories/new) kullanın. [Güvenlik politikası](SECURITY.md) neyin kapsamda olduğunu ve bir bildirimden sonra ne bekleneceğini söyler.",
+  "An idea, or something to talk over": "Bir fikir ya da konuşulacak bir konu",
+  "[Discussions](https://github.com/efops/capsule/discussions) is the place for a proposal that is not yet a concrete request, for showing what you built, and for questions with no single answer.": "[Discussions](https://github.com/efops/capsule/discussions), henüz somut bir istek olmayan bir öneri, yaptığınız bir şeyi göstermek ve tek bir yanıtı olmayan sorular için doğru yerdir.",
+  "A translation that reads wrong": "Yanlış okunan bir çeviri",
+  "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "Çevrilmiş her sayfa, sözlerinin geldiği dosyaya bağlantı verir. Ana dili konuşanların düzeltmeleri, bir sorun kaydı ya da o dosyaya bir pull request olarak memnuniyetle karşılanır.",
+  "Business, licensing and the press": "İş, lisans ve basın",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "[Functional Source License](LICENSE)'ın izin verdiğinin ötesinde bir lisans, sponsorluk, bağımsız bir denetim ya da basın için henüz herkese açık bir adres yoktur. Yalnızca sizinle iletişime geçilmesini istediğinizi söyleyen bir sorun kaydı açın; yazar size yazacaktır.",
+  "What is not here": "Burada olmayanlar",
+  "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "Form yok, sohbet yok, e-posta listesi yok: [gizlilik sayfasında](PRIVACY.md) yazdığı gibi site hiçbir şey toplamaz."
+ }
+}

@@ -156,5 +156,6 @@ capsule 不读取镜像格式，也不从镜像仓库拉取。胶囊由任意根
 - [命令](https://runcapsule.io/zh/docs/cli/)
 - [设计参考](https://runcapsule.io/zh/docs/design/)
 - [密码算法](https://runcapsule.io/zh/docs/cipher/)
+- [版本](https://runcapsule.io/versions/) (English)
 - [更新日志](https://runcapsule.io/changelog/) (English)
 - [安全策略](https://runcapsule.io/zh/security/)

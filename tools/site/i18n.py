@@ -51,19 +51,24 @@ DOCS = [
      "The design of capsule: hybrid post-quantum cryptography, the manifest, the sandbox, policy, the fleet ledger, networking, scaling and orchestration."),
     ("docs/CIPHER.md", "docs/cipher", "The cipher", "capsule's own cipher: the specification",
      "The specification of capsule's own cipher: a keyed network over 64-bit words and a prime field, with test vectors, claims, limits and an open challenge."),
+    # Made from the changelog by build.py; it stands before the changelog, so that links to CHANGELOG.md lead to the changelog.
+    ("CHANGELOG.md", "versions", "Versions", "capsule versions: every release, its date and what changed",
+     "Every release of capsule, newest first: when it came out, what it added, changed and fixed, and where to get it."),
     ("CHANGELOG.md", "changelog", "Changelog", "capsule changelog",
      "What changed in each version of capsule, with known issues."),
     ("SECURITY.md", "security", "Security policy", "capsule security policy",
      "How to report a vulnerability in capsule, what is in scope, and what to expect."),
     ("ACCESSIBILITY.md", "accessibility", "Accessibility", "Accessibility of runcapsule.io",
      "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
+    ("CONTACT.md", "contact", "Contact", "Contact: where questions about capsule go",
+     "Where to ask about capsule: problems and questions, vulnerabilities in private, ideas, corrections to translations, and business or press."),
     ("PRIVACY.md", "privacy", "Privacy", "Privacy on runcapsule.io",
      "What runcapsule.io and capsule do with your data: no cookies, no analytics, nothing loaded from other companies, and a program that reports to nobody."),
 ]
-MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "changelog"]
+MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
 # These grow with every release; they are in English in every language, and the menus say so.
-ENGLISH_ONLY = ["docs/releases", "changelog"]
+ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]
 
 HARD_SPACE = chr(0xA0)
 

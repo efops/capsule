@@ -156,5 +156,6 @@ Non. capsule est jeune, écrite par un seul auteur, et n'a pas fait l'objet d'un
 - [Commandes](https://runcapsule.io/fr/docs/cli/)
 - [Référence de conception](https://runcapsule.io/fr/docs/design/)
 - [Le chiffre](https://runcapsule.io/fr/docs/cipher/)
+- [Versions](https://runcapsule.io/versions/) (English)
 - [Journal des modifications](https://runcapsule.io/changelog/) (English)
 - [Politique de sécurité](https://runcapsule.io/fr/security/)

@@ -156,5 +156,6 @@ Nein. capsule ist jung, von einem einzigen Autor geschrieben und hatte kein unab
 - [Befehle](https://runcapsule.io/de/docs/cli/)
 - [Entwurfsreferenz](https://runcapsule.io/de/docs/design/)
 - [Die Chiffre](https://runcapsule.io/de/docs/cipher/)
+- [Versionen](https://runcapsule.io/versions/) (English)
 - [Änderungsprotokoll](https://runcapsule.io/changelog/) (English)
 - [Sicherheitsrichtlinie](https://runcapsule.io/de/security/)

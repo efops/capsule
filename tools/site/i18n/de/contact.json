@@ -1,0 +1,19 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Contact": "Kontakt",
+  "Where each kind of question goes. capsule is written by one author, who reads all of them; there is no support desk behind these addresses, so a clear question in the right place is answered soonest.": "Wohin welche Art von Frage gehört. capsule wird von einem einzigen Autor geschrieben, der sie alle liest; hinter diesen Adressen steht kein Support-Team, deshalb wird eine klare Frage am richtigen Ort am schnellsten beantwortet.",
+  "A problem, or a question": "Ein Problem oder eine Frage",
+  "[Open an issue](https://github.com/efops/capsule/issues/new/choose) for something that does not work, something the documentation leaves unclear, or a question about using capsule. Issues are public, so an answer given once helps the next person; a search through the [existing ones](https://github.com/efops/capsule/issues?q=is%3Aissue) may already have it.": "[Eröffnen Sie ein Issue](https://github.com/efops/capsule/issues/new/choose), wenn etwas nicht funktioniert, wenn die Dokumentation etwas offenlässt oder wenn Sie eine Frage zur Verwendung von capsule haben. Issues sind öffentlich, sodass eine einmal gegebene Antwort auch dem Nächsten hilft; eine Suche in den [bestehenden](https://github.com/efops/capsule/issues?q=is%3Aissue) findet sie vielleicht schon.",
+  "A vulnerability": "Eine Schwachstelle",
+  "Not in public. Use the [private report form](https://github.com/efops/capsule/security/advisories/new), which only the author sees. The [security policy](SECURITY.md) says what is in scope and what to expect after a report.": "Nicht öffentlich. Nutzen Sie das [Formular für vertrauliche Meldungen](https://github.com/efops/capsule/security/advisories/new), das nur der Autor sieht. Die [Sicherheitsrichtlinie](SECURITY.md) sagt, was dazugehört und was nach einer Meldung zu erwarten ist.",
+  "An idea, or something to talk over": "Eine Idee oder etwas zu besprechen",
+  "[Discussions](https://github.com/efops/capsule/discussions) is the place for a proposal that is not yet a concrete request, for showing what you built, and for questions with no single answer.": "[Discussions](https://github.com/efops/capsule/discussions) ist der Ort für einen Vorschlag, der noch kein konkreter Wunsch ist, für das, was Sie gebaut haben, und für Fragen ohne eindeutige Antwort.",
+  "A translation that reads wrong": "Eine Übersetzung, die sich falsch liest",
+  "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "Jede übersetzte Seite verweist auf die Datei, aus der ihre Worte stammen. Korrekturen von Muttersprachlern sind willkommen, als Issue oder als Pull Request gegen diese Datei.",
+  "Business, licensing and the press": "Geschäftliches, Lizenzen und Presse",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "Für eine Lizenz über das hinaus, was die [Functional Source License](LICENSE) erlaubt, für Sponsoring, für ein unabhängiges Audit oder für die Presse gibt es noch keine öffentliche Adresse. Eröffnen Sie ein Issue, das nur sagt, dass Sie kontaktiert werden möchten, und der Autor schreibt Ihnen.",
+  "What is not here": "Was es hier nicht gibt",
+  "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "Es gibt kein Formular, keinen Chat und keine Mailingliste: Die Website sammelt nichts, wie ihre [Datenschutzseite](PRIVACY.md) sagt."
+ }
+}

@@ -11,6 +11,8 @@ __pycache__/
 /site/security/
 /site/accessibility/
 /site/privacy/
+/site/contact/
+/site/versions/
 /site/daemonless-runtime/
 /site/post-quantum-signing/
 /site/orchestration-without-a-control-plane/
