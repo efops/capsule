@@ -105,7 +105,7 @@ footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--s
   .side { order: 2; position: static; max-height: none; border: 1px solid var(--rule); border-radius: 12px; padding: 16px; background: var(--panel); }
   .cards { grid-template-columns: 1fr; }
 }
-@media (max-width: 760px) {
+@media (max-width: 880px) {
   header.top { flex-wrap: wrap; }
   .langs { margin-inline-start: auto; }
   header nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
