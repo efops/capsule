@@ -39,7 +39,9 @@ Nothing to the project. capsule has no telemetry, no check for updates and no li
 
 ## Who is responsible, and how to ask
 
-The site is published by Afgan Isazade, the author of capsule. The legal ground for the server logs is the legitimate interest in serving a site securely (Article 6(1)(f) GDPR). Since the author holds no personal data about visitors, there is nothing of yours to show, correct or delete here; requests about the logs go to GitHub. For a question about this page, [open an issue](https://github.com/efops/capsule/issues/new/choose). You may also complain to the data protection authority of your country.
+The site is published by Afgan Isazade, the author of capsule. The legal ground for the server logs is the legitimate interest in serving a site securely (Article 6(1)(f) GDPR). Since the author holds no personal data about visitors, there is nothing of yours to show, correct or delete here; requests about the logs go to GitHub. You may also complain to the data protection authority of your country.
+
+To ask about this page or about your data, write to [info@runcapsule.io](mailto:info@runcapsule.io). Mail sent to that address is handled by Proton Mail, the author's mail provider.
 
 ## Changes
 

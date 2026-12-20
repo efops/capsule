@@ -12,7 +12,7 @@
   "A translation that reads wrong": "Перевод, который читается неверно",
   "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "Каждая переведённая страница ссылается на файл, из которого взяты её слова. Исправления от носителей языка приветствуются — задачей или pull request к этому файлу.",
   "Business, licensing and the press": "Бизнес, лицензирование и пресса",
-  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "Для лицензии сверх того, что разрешает [Functional Source License](LICENSE), для спонсорства, независимого аудита или прессы публичного адреса пока нет. Создайте задачу, в которой сказано только, что вы хотели бы, чтобы с вами связались, и автор вам напишет.",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit, for the press, or for anything that should not be public, write to [info@runcapsule.io](mailto:info@runcapsule.io).": "Для лицензии сверх того, что разрешает [Functional Source License](LICENSE), для спонсорства, независимого аудита, для прессы и для всего, что не должно быть публичным, пишите на [info@runcapsule.io](mailto:info@runcapsule.io).",
   "What is not here": "Чего здесь нет",
   "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "Нет ни формы, ни чата, ни рассылки: сайт ничего не собирает, как и сказано на его [странице о конфиденциальности](PRIVACY.md)."
  }

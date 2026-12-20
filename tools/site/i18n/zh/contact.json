@@ -12,7 +12,7 @@
   "A translation that reads wrong": "读起来不对的翻译",
   "Every translated page links to the file its words come from. Corrections from native speakers are welcome as an issue or as a pull request against that file.": "每个翻译页面都链接到其文字所在的文件。欢迎母语者通过问题或针对该文件的拉取请求提出更正。",
   "Business, licensing and the press": "商务、许可和媒体",
-  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.": "如需超出 [Functional Source License](LICENSE) 允许范围的许可、赞助、独立审计，或媒体联系，目前还没有公开的地址。请提交一个问题，只需说明你希望被联系，作者会写信给你。",
+  "For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit, for the press, or for anything that should not be public, write to [info@runcapsule.io](mailto:info@runcapsule.io).": "如需超出 [Functional Source License](LICENSE) 允许范围的许可、赞助、独立审计、媒体联系，或任何不宜公开的事，请写信至 [info@runcapsule.io](mailto:info@runcapsule.io)。",
   "What is not here": "这里没有的东西",
   "There is no form, no chat and no mailing list: the site collects nothing, as its [privacy page](PRIVACY.md) says.": "没有表单，没有聊天，没有邮件列表：正如[隐私页面](PRIVACY.md)所说，网站不收集任何内容。"
  }
