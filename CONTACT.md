@@ -20,7 +20,7 @@ Every translated page links to the file its words come from. Corrections from na
 
 ## Business, licensing and the press
 
-For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit or for the press, there is no public address yet. Open an issue that says only that you would like to be contacted, and the author will write to you.
+For a licence beyond what the [Functional Source License](LICENSE) allows, for sponsorship, for an independent audit, for the press, or for anything that should not be public, write to [info@runcapsule.io](mailto:info@runcapsule.io).
 
 ## What is not here
 
