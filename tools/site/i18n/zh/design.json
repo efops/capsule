@@ -395,7 +395,7 @@
   "You may use capsule, change it, and pass it on, for any purpose but one: offering it, or something that substitutes for it or does substantially the same, to others as a commercial product or service. Running it inside your own company is not that.": "你可以为任何目的使用、修改和转交 capsule，只有一种目的除外：把它，或者任何替代它或功能与它基本相同的东西，作为商业产品或服务提供给他人。在你自己的公司内部运行它不在此列。",
   "Each version becomes Apache 2.0 two years after its release.": "每个版本在发布两年后变为 Apache 2.0。",
   "Versions up to 0.13.0 were released under Apache 2.0 and stay so.": "0.13.0 及之前的版本是按 Apache 2.0 发布的，并保持不变。",
-  "Selling capsule, or a licence for a use the terms above do not allow, is with its author: open an issue or write to the address on the author's GitHub profile.": "出售 capsule，或者为上述条款不允许的用途取得许可，需与作者商定：请开一个 issue，或者写信到作者 GitHub 个人资料上的地址。",
+  "Selling capsule, or a licence for a use the terms above do not allow, is with its author: [COMPANIES.md](COMPANIES.md) says what a company can get, with paid support and sponsorship beside it.": "出售 capsule，或者为上述条款不允许的用途取得许可，需与作者商定：[COMPANIES.md](COMPANIES.md) 说明了企业可以得到什么，其中还有付费支持和赞助。",
   "This is a source-available licence, not an open source one as the Open Source Initiative defines the term. The code in `internal/mceliece/` is CIRCL's and stays under its BSD licence, which is in that folder.": "这是一个源码可用的许可证，而不是 Open Source Initiative 所定义的那种开源许可证。`internal/mceliece/` 中的代码属于 CIRCL，并保持在它的 BSD 许可证之下，该许可证位于那个目录中。"
  }
 }

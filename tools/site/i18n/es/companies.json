@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "For companies": "Para empresas",
+  "What a company can get from capsule's author beyond the code itself: a licence for a use the public one does not allow, paid support, and a way to sponsor the work. capsule is written by one author, so each arrangement is made directly with the person who wrote the code.": "Lo que una empresa puede obtener del autor de capsule más allá del propio código: una licencia para un uso que la pública no permite, soporte de pago y una forma de patrocinar el trabajo. capsule lo escribe un solo autor, así que cada acuerdo se hace directamente con la persona que escribió el código.",
+  "You may not need any of this": "Puede que no necesites nada de esto",
+  "Using capsule inside your company costs nothing and needs no agreement. The [Functional Source License](LICENSE) lets you run it, change it and pass it on, in production and for profit, and each version becomes Apache 2.0 two years after its release. What it does not allow is one thing: offering capsule, or something that substitutes for it, to others as a commercial product or service.": "Usar capsule dentro de tu empresa no cuesta nada y no requiere ningún acuerdo. La [Functional Source License](LICENSE) te permite ejecutarlo, modificarlo y distribuirlo, en producción y con ánimo de lucro, y cada versión pasa a Apache 2.0 dos años después de su publicación. Lo que no permite es una sola cosa: ofrecer capsule, o algo que lo sustituya, a otros como producto o servicio comercial.",
+  "A commercial licence": "Una licencia comercial",
+  "For the use the public licence leaves out, and for a company whose rules do not accept a source-available licence:": "Para el uso que la licencia pública deja fuera, y para una empresa cuyas normas no aceptan una licencia source-available:",
+  "offering capsule to your own customers, as a hosted service or inside a product that does what capsule does;": "ofrecer capsule a tus propios clientes, como servicio alojado o dentro de un producto que hace lo que hace capsule;",
+  "shipping it under your company's terms in place of the public ones;": "distribuirlo bajo los términos de tu empresa en lugar de los públicos;",
+  "a version under other terms before its two years have passed.": "una versión bajo otros términos antes de que hayan pasado sus dos años.",
+  "The terms and the price depend on the use and are agreed in writing.": "Los términos y el precio dependen del uso y se acuerdan por escrito.",
+  "Paid support": "Soporte de pago",
+  "The public [issues](https://github.com/efops/capsule/issues) stay free and are answered as time allows. Paid support adds what a company running capsule in production tends to ask for:": "Las [issues](https://github.com/efops/capsule/issues) públicas siguen siendo gratuitas y se responden cuando el tiempo lo permite. El soporte de pago añade lo que suele pedir una empresa que ejecuta capsule en producción:",
+  "answers in private, within a time agreed beforehand;": "respuestas en privado, dentro de un plazo acordado de antemano;",
+  "help with installing capsule, with moving existing services into capsules, and with a fleet's first rollout;": "ayuda para instalar capsule, para pasar servicios existentes a cápsulas y para el primer despliegue de una flota;",
+  "fixes carried back to the version you run, when you cannot move to the newest one;": "correcciones llevadas a la versión que usas, cuando no puedes pasar a la más reciente;",
+  "a review of your manifests, host policy and key handling.": "una revisión de tus manifiestos, de tu política de host y de tu gestión de claves.",
+  "What is not on offer: a help desk around the clock. One person answers, and the agreement says when.": "Lo que no se ofrece: un servicio de asistencia las veinticuatro horas. Responde una sola persona, y el acuerdo dice cuándo.",
+  "Sponsorship": "Patrocinio",
+  "Sponsorship pays for work that everyone who uses capsule gets. A sponsor can fund the project as a whole or one thing in it:": "El patrocinio paga un trabajo que reciben todos los que usan capsule. Un patrocinador puede financiar el proyecto en su conjunto o una cosa concreta:",
+  "an independent audit of the code or of its cryptography, which capsule has not had and which matters most;": "una auditoría independiente del código o de su criptografía, que capsule no ha tenido y que es lo que más importa;",
+  "support for a distribution, an architecture or a kind of hardware;": "soporte para una distribución, una arquitectura o un tipo de hardware;",
+  "a feature on the plan, built sooner.": "una función del plan, construida antes.",
+  "A sponsor is named on the project page and in the README, with a logo if it wants one, and in the notes of the release its money paid for. A sponsor does not get a say in what capsule checks or refuses, private features, or earlier notice of a vulnerability than everyone else.": "Un patrocinador aparece nombrado en la página del proyecto y en el README, con un logotipo si lo quiere, y en las notas de la versión que pagó su dinero. Un patrocinador no obtiene voz sobre lo que capsule comprueba o rechaza, ni funciones privadas, ni aviso de una vulnerabilidad antes que los demás.",
+  "For a small amount with no agreement, a person or a team can also [buy the author a coffee](https://www.buymeacoffee.com/efkanisazade).": "Para una cantidad pequeña sin acuerdo, una persona o un equipo también puede [invitar al autor a un café](https://www.buymeacoffee.com/efkanisazade).",
+  "How to start": "Cómo empezar",
+  "Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of the three you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.": "Escribe a [info@runcapsule.io](mailto:info@runcapsule.io) contando qué hace tu empresa con capsule, o qué quiere hacer, y por cuál de los tres preguntas. No hay formulario ni equipo de ventas: responde el autor, y el precio y la forma de pago se acuerdan en ese intercambio."
+ }
+}

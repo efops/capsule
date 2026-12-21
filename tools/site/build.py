@@ -155,7 +155,7 @@ PAGE = """<!doctype html>
   </div>
   <footer>
     <span>{licence}</span>
-    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/contact/">[[Contact]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/privacy/">[[Privacy]]</a> · <a href="/security/">[[Security policy]]</a></span>
+    <span><a href="{repo}/issues/new/choose">[[Report a problem]]</a> · <a href="/contact/">[[Contact]]</a> · <a href="/companies/">[[For companies]]</a> · <a href="/accessibility/">[[Accessibility]]</a> · <a href="/privacy/">[[Privacy]]</a> · <a href="/security/">[[Security policy]]</a></span>
   </footer>
 </div>
 {toggle}

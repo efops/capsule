@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "For companies": "Для компаний",
+  "What a company can get from capsule's author beyond the code itself: a licence for a use the public one does not allow, paid support, and a way to sponsor the work. capsule is written by one author, so each arrangement is made directly with the person who wrote the code.": "Что компания может получить от автора capsule помимо самого кода: лицензию на использование, которого публичная не допускает, платную поддержку и способ спонсировать работу. capsule пишет один автор, поэтому каждая договорённость заключается напрямую с человеком, который написал код.",
+  "You may not need any of this": "Возможно, вам ничего из этого не нужно",
+  "Using capsule inside your company costs nothing and needs no agreement. The [Functional Source License](LICENSE) lets you run it, change it and pass it on, in production and for profit, and each version becomes Apache 2.0 two years after its release. What it does not allow is one thing: offering capsule, or something that substitutes for it, to others as a commercial product or service.": "Использовать capsule внутри вашей компании ничего не стоит и не требует никакого договора. [Functional Source License](LICENSE) позволяет запускать его, изменять и передавать дальше, в продакшене и ради прибыли, а каждая версия через два года после выпуска переходит под Apache 2.0. Не разрешает она одного: предлагать capsule или то, что его заменяет, другим как коммерческий продукт или сервис.",
+  "A commercial licence": "Коммерческая лицензия",
+  "For the use the public licence leaves out, and for a company whose rules do not accept a source-available licence:": "Для использования, которое публичная лицензия исключает, и для компании, правила которой не принимают лицензию source-available:",
+  "offering capsule to your own customers, as a hosted service or inside a product that does what capsule does;": "предлагать capsule собственным клиентам — как размещённый сервис или внутри продукта, который делает то же, что capsule;",
+  "shipping it under your company's terms in place of the public ones;": "поставлять его на условиях вашей компании вместо публичных;",
+  "a version under other terms before its two years have passed.": "версия на других условиях до того, как пройдут её два года.",
+  "The terms and the price depend on the use and are agreed in writing.": "Условия и цена зависят от использования и согласуются письменно.",
+  "Paid support": "Платная поддержка",
+  "The public [issues](https://github.com/efops/capsule/issues) stay free and are answered as time allows. Paid support adds what a company running capsule in production tends to ask for:": "Публичные [issues](https://github.com/efops/capsule/issues) остаются бесплатными, и на них отвечают по мере возможности. Платная поддержка добавляет то, о чём обычно просит компания, у которой capsule работает в продакшене:",
+  "answers in private, within a time agreed beforehand;": "ответы в частном порядке, в заранее согласованный срок;",
+  "help with installing capsule, with moving existing services into capsules, and with a fleet's first rollout;": "помощь с установкой capsule, с переносом существующих сервисов в капсулы и с первым развёртыванием на флоте;",
+  "fixes carried back to the version you run, when you cannot move to the newest one;": "исправления, перенесённые в ту версию, которой вы пользуетесь, когда перейти на новейшую нельзя;",
+  "a review of your manifests, host policy and key handling.": "разбор ваших манифестов, политики хоста и обращения с ключами.",
+  "What is not on offer: a help desk around the clock. One person answers, and the agreement says when.": "Чего не предлагается: круглосуточной службы поддержки. Отвечает один человек, и когда именно — сказано в договорённости.",
+  "Sponsorship": "Спонсорство",
+  "Sponsorship pays for work that everyone who uses capsule gets. A sponsor can fund the project as a whole or one thing in it:": "Спонсорство оплачивает работу, которая достаётся всем, кто пользуется capsule. Спонсор может финансировать проект целиком или что-то одно в нём:",
+  "an independent audit of the code or of its cryptography, which capsule has not had and which matters most;": "независимый аудит кода или его криптографии, которого у capsule ещё не было и который важнее всего;",
+  "support for a distribution, an architecture or a kind of hardware;": "поддержку дистрибутива, архитектуры или вида оборудования;",
+  "a feature on the plan, built sooner.": "функцию из плана, сделанную раньше.",
+  "A sponsor is named on the project page and in the README, with a logo if it wants one, and in the notes of the release its money paid for. A sponsor does not get a say in what capsule checks or refuses, private features, or earlier notice of a vulnerability than everyone else.": "Спонсор называется на странице проекта и в README, с логотипом, если он этого хочет, и в заметках к выпуску, который оплачен его деньгами. Спонсор не получает ни голоса в том, что capsule проверяет или отвергает, ни закрытых функций, ни сообщения об уязвимости раньше всех остальных.",
+  "For a small amount with no agreement, a person or a team can also [buy the author a coffee](https://www.buymeacoffee.com/efkanisazade).": "Небольшую сумму без всякого договора человек или команда могут также внести, [угостив автора кофе](https://www.buymeacoffee.com/efkanisazade).",
+  "How to start": "С чего начать",
+  "Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of the three you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.": "Напишите на [info@runcapsule.io](mailto:info@runcapsule.io), что ваша компания делает с capsule или хочет делать, и о чём из трёх вы спрашиваете. Нет ни формы, ни отдела продаж: отвечает автор, а цена и способ оплаты согласуются в этой переписке."
+ }
+}
