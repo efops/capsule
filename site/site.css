@@ -68,3 +68,35 @@ dialog.search p b { color: var(--ink); }
 .copies > button:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; }
 @media (hover: none) { .copies > button { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .copies > button { transition: none; } }
+
+/* ---------------------------------------------------------------- movement and response
+   Off for whoever asks for less motion, and while the page's animations are paused (html.still). */
+header.top .mark svg { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+header.top .mark:hover svg, header.top .mark:focus-visible svg { transform: rotate(-14deg) scale(1.08); }
+header.top nav a { background: linear-gradient(var(--seal), var(--seal)) 0 100% / 0 1.5px no-repeat; padding-bottom: 3px; transition: background-size 0.25s ease, color 0.2s ease; }
+header.top nav a:hover, header.top nav a:focus-visible { background-size: 100% 1.5px; }
+.btn { transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45); }
+.btn:active { transform: translateY(0) scale(0.98); box-shadow: none; }
+.pillars > div, .fits > div, .not > div, .play .card, .cards a, .walls > div { transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.pillars > div:hover, .fits > div:hover, .not > div:hover, .cards a:hover, .walls > div:hover { transform: translateY(-3px); border-color: var(--seal); box-shadow: 0 14px 28px -20px rgba(0, 0, 0, 0.55); }
+/* Sections of the project page and the demo page rise into view as they are scrolled to. It is tied to the scroll
+   by the browser, with no script: where a browser cannot do that, or motion is not wanted, a section is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.still) main > section, html:not(.still) main > figure.art { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+}
+/* How far the page has been read: a line that follows the scroll, where the browser can tie one to it. */
+@supports (animation-timeline: scroll()) {
+  body::before { content: ""; position: fixed; z-index: 40; inset: 0 0 auto 0; height: 3px; background: var(--seal); transform-origin: 0 50%; transform: scaleX(0); animation: read linear both; animation-timeline: scroll(root); pointer-events: none; }
+  @keyframes read { to { transform: scaleX(1); } }
+}
+html.still body::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  body::before { display: none; }
+  header.top .mark svg, header.top nav a, .btn, .pillars > div, .fits > div, .not > div, .play .card, .cards a, .walls > div { transition: none; }
+  .btn:hover, .pillars > div:hover, .fits > div:hover, .not > div:hover, .cards a:hover, .walls > div:hover, header.top .mark:hover svg { transform: none; }
+}
+@media print { main > section, main > figure.art { animation: none !important; } body::before { display: none; } }

@@ -205,9 +205,7 @@
   "# a signing key: hosts run only what a key they trust has sealed": "# imza anahtarı: sunucular yalnızca güvendikleri anahtarın mühürlediğini çalıştırır",
   "# a capsule, from any root filesystem": "# herhangi bir kök dosya sisteminden bir kapsül",
   "# seal it, and run it": "# mühürle ve çalıştır",
-  "Or with your package manager: apt, dnf, yum, zypper, apk": "Ya da paket yöneticinizle: apt, dnf, yum, zypper, apk",
   "The one line above does this for you. The repositories are signed, and upgrades come with the system's.": "Yukarıdaki tek satır bunu sizin için yapar. Depolar imzalıdır ve yükseltmeler sisteminkilerle birlikte gelir.",
-  "Commands for apt, dnf, zypper and apk": "apt, dnf, zypper ve apk komutları",
   "# Debian, Ubuntu": "# Debian, Ubuntu",
   "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)": "# Fedora, Rocky Linux, AlmaLinux, RHEL (dnf yoksa yum)",
   "# openSUSE": "# openSUSE",
@@ -286,6 +284,15 @@
   "its policy asks for nothing more": "politikası başka bir şey istemiyor",
   "(nothing printed)": "(hiçbir şey yazdırılmadı)",
   "sealed {0} by {1}": "mühürlendi {0}, anahtar: {1}",
-  "not sealed": "mühürlü değil"
+  "not sealed": "mühürlü değil",
+  "Or with your package manager": "Ya da paket yöneticinizle",
+  "# Arch Linux, as root": "# Arch Linux, root olarak",
+  "apt": "apt",
+  "dnf": "dnf",
+  "zypper": "zypper",
+  "apk": "apk",
+  "pacman": "pacman",
+  "Nix": "Nix",
+  "# Nix": "# Nix"
  }
 }

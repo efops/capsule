@@ -231,10 +231,19 @@
 
   pre.start { background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 22px 24px; font: 14px/1.75 var(--mono); overflow-x: auto; margin: 0; }
   pre.start .c { color: var(--code-dim); }
-  details.pm { margin: 16px 0 0; }
-  details.pm summary { cursor: pointer; font-size: 15.5px; color: var(--ink); padding: 6px 0; }
-  details.pm summary:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
-  details.pm .note { margin: 6px 0 12px; }
+  .pm { margin: 28px 0 0; }
+  .pm h3 { font: 600 17px var(--sans); margin: 0 0 4px; }
+  .pm .note { margin: 0 0 12px; }
+  .pm .chips { margin-bottom: 12px; }
+  .pmp { position: relative; margin-top: 12px; }
+  .pmp .copy { position: absolute; top: 12px; right: 12px; background: var(--code-bg); border-color: #57534e; color: var(--code-dim); }
+  .pmp .copy:hover { color: var(--code-ink); border-color: var(--code-dim); }
+  .pmp pre.start { padding-right: 96px; }
+  .js .pmp.out { display: none; }
+  .js .pmp.on { animation: pm-in 0.25s ease; }
+  @keyframes pm-in { from { transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .js .pmp.on { animation: none; } }
+  .still .pmp.on { animation: none; }
 
   /* Why capsule: the same questions asked of three ways to run software. */
   .why td, .why th { vertical-align: top; font-size: 15.5px; }
@@ -676,27 +685,48 @@ capsule init -rootfs alpine-minirootfs-3.20.3-x86_64.tar.gz hello
 <span class="c"># seal it, and run it</span>
 capsule seal -key dev.key hello
 sudo capsule run hello</pre>
-      <details class="pm">
-        <summary>Or with your package manager: apt, dnf, yum, zypper, apk</summary>
+      <div class="pm">
+        <h3 id="pm-title">Or with your package manager</h3>
         <p class="note">The one line above does this for you. The repositories are signed, and upgrades come with the system's.</p>
-<pre class="start" tabindex="0" aria-label="Commands for apt, dnf, zypper and apk"><span class="c"># Debian, Ubuntu</span>
+        <div class="chips" role="group" aria-labelledby="pm-title" id="pms" hidden>
+          <button type="button" aria-pressed="true" data-p="apt">apt</button>
+          <button type="button" aria-pressed="false" data-p="dnf">dnf</button>
+          <button type="button" aria-pressed="false" data-p="zypper">zypper</button>
+          <button type="button" aria-pressed="false" data-p="apk">apk</button>
+          <button type="button" aria-pressed="false" data-p="pacman">pacman</button>
+          <button type="button" aria-pressed="false" data-p="nix">Nix</button>
+        </div>
+        <div class="pmp" data-p="apt"><button type="button" class="copy" data-copy="pm-apt">Copy</button>
+<pre class="start" id="pm-apt" tabindex="0"><span class="c"># Debian, Ubuntu</span>
 sudo curl -fsSL -o /usr/share/keyrings/capsule.gpg https://runcapsule.io/apt/capsule.gpg
 echo "deb [signed-by=/usr/share/keyrings/capsule.gpg] https://runcapsule.io/apt stable main" | sudo tee /etc/apt/sources.list.d/capsule.list
-sudo apt update &amp;&amp; sudo apt install capsule
-
-<span class="c"># Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)</span>
+sudo apt update &amp;&amp; sudo apt install capsule</pre></div>
+        <div class="pmp" data-p="dnf"><button type="button" class="copy" data-copy="pm-dnf">Copy</button>
+<pre class="start" id="pm-dnf" tabindex="0"><span class="c"># Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)</span>
 sudo curl -fsSL -o /etc/yum.repos.d/capsule.repo https://runcapsule.io/rpm/capsule.repo
-sudo dnf install capsule
-
-<span class="c"># openSUSE</span>
+sudo dnf install capsule</pre></div>
+        <div class="pmp" data-p="zypper"><button type="button" class="copy" data-copy="pm-zypper">Copy</button>
+<pre class="start" id="pm-zypper" tabindex="0"><span class="c"># openSUSE</span>
 sudo zypper addrepo https://runcapsule.io/rpm/capsule.repo
-sudo zypper --gpg-auto-import-keys refresh capsule &amp;&amp; sudo zypper install capsule
-
-<span class="c"># Alpine, as root</span>
+sudo zypper --gpg-auto-import-keys refresh capsule &amp;&amp; sudo zypper install capsule</pre></div>
+        <div class="pmp" data-p="apk"><button type="button" class="copy" data-copy="pm-apk">Copy</button>
+<pre class="start" id="pm-apk" tabindex="0"><span class="c"># Alpine, as root</span>
 wget -qO /etc/apk/keys/capsule.rsa.pub https://runcapsule.io/apk/capsule.rsa.pub
 echo https://runcapsule.io/apk &gt;&gt; /etc/apk/repositories
-apk add capsule</pre>
-      </details>
+apk add capsule</pre></div>
+        <div class="pmp" data-p="pacman"><button type="button" class="copy" data-copy="pm-pacman">Copy</button>
+<pre class="start" id="pm-pacman" tabindex="0"><span class="c"># Arch Linux, as root</span>
+curl -fsSLO https://runcapsule.io/arch/capsule.asc
+gpg --show-keys capsule.asc
+pacman-key --add capsule.asc
+pacman-key --lsign-key 3A80DB57513DFD65CC9B0B9D0BFDEB3CB2E742C6
+printf '\n[capsule]\nServer = https://runcapsule.io/arch/$arch\n' &gt;&gt; /etc/pacman.conf
+pacman -Sy capsule</pre></div>
+        <div class="pmp" data-p="nix"><button type="button" class="copy" data-copy="pm-nix">Copy</button>
+<pre class="start" id="pm-nix" tabindex="0"><span class="c"># Nix</span>
+nix run github:efops/capsule -- version
+nix profile install github:efops/capsule</pre></div>
+      </div>
       <p class="note">Rather look first? <a href="install.sh">Read the installer</a>: it is short. Or take the archive from the <a href="https://github.com/efops/capsule/releases/latest">latest release</a> and run <code>sudo sh dist/install.sh capsule</code> yourself. To remove capsule and keep your settings and data: <code>curl -fsSL https://runcapsule.io/install.sh | sudo sh -s -- remove</code>. On Alpine, use <code>wget -qO-</code> in place of <code>curl -fsSL</code>, as root.</p>
     </section>
 
@@ -881,6 +911,12 @@ apk add capsule</pre>
   press("#arch button", function (b) {
     start.innerHTML = b.dataset.a === "arm64" ? original.replace(/amd64/g, "arm64").replace(/x86_64/g, "aarch64") : original;
   });
+
+  // ---- the package managers, one at a time ----
+  var pmp = [].slice.call(document.querySelectorAll(".pmp"));
+  function pm(name) { pmp.forEach(function (d) { var on = d.dataset.p === name; d.classList.toggle("out", !on); d.classList.toggle("on", on); }); }
+  $("pms").hidden = false; pm("apt"); pmp[0].classList.remove("on");
+  press("#pms button", function (b) { pm(b.dataset.p); });
 
   // ---- shared: a group of buttons where one is pressed, and copying ----
   function press(sel, then) {

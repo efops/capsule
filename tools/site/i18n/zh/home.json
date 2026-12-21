@@ -205,9 +205,7 @@
   "# a signing key: hosts run only what a key they trust has sealed": "# 签名密钥：主机只运行由其信任的密钥所封印的内容",
   "# a capsule, from any root filesystem": "# 用任意根文件系统制作一个胶囊",
   "# seal it, and run it": "# 封印并运行",
-  "Or with your package manager: apt, dnf, yum, zypper, apk": "或使用您的包管理器：apt、dnf、yum、zypper、apk",
   "The one line above does this for you. The repositories are signed, and upgrades come with the system's.": "上面那一行命令已经替您完成这些。软件仓库经过签名，升级随系统一起到来。",
-  "Commands for apt, dnf, zypper and apk": "apt、dnf、zypper 和 apk 的命令",
   "# Debian, Ubuntu": "# Debian、Ubuntu",
   "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)": "# Fedora、Rocky Linux、AlmaLinux、RHEL（没有 dnf 时用 yum）",
   "# openSUSE": "# openSUSE",
@@ -286,6 +284,15 @@
   "its policy asks for nothing more": "它的策略没有其他要求",
   "(nothing printed)": "（没有输出）",
   "sealed {0} by {1}": "已封印 {0}，密钥 {1}",
-  "not sealed": "未封印"
+  "not sealed": "未封印",
+  "Or with your package manager": "或使用您的包管理器",
+  "# Arch Linux, as root": "# Arch Linux，以 root 身份",
+  "apt": "apt",
+  "dnf": "dnf",
+  "zypper": "zypper",
+  "apk": "apk",
+  "pacman": "pacman",
+  "Nix": "Nix",
+  "# Nix": "# Nix"
  }
 }
