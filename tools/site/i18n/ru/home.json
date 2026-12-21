@@ -205,9 +205,7 @@
   "# a signing key: hosts run only what a key they trust has sealed": "# ключ подписи: хосты запускают только то, что запечатано доверенным ключом",
   "# a capsule, from any root filesystem": "# капсула из любой корневой файловой системы",
   "# seal it, and run it": "# запечатать и запустить",
-  "Or with your package manager: apt, dnf, yum, zypper, apk": "Или через ваш менеджер пакетов: apt, dnf, yum, zypper, apk",
   "The one line above does this for you. The repositories are signed, and upgrades come with the system's.": "Строка выше делает это за вас. Репозитории подписаны, а обновления приходят вместе с системными.",
-  "Commands for apt, dnf, zypper and apk": "Команды для apt, dnf, zypper и apk",
   "# Debian, Ubuntu": "# Debian, Ubuntu",
   "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)": "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum, если нет dnf)",
   "# openSUSE": "# openSUSE",
@@ -286,6 +284,15 @@
   "its policy asks for nothing more": "её политика больше ничего не требует",
   "(nothing printed)": "(ничего не выведено)",
   "sealed {0} by {1}": "запечатана {0}, ключ {1}",
-  "not sealed": "не запечатана"
+  "not sealed": "не запечатана",
+  "Or with your package manager": "Или через ваш менеджер пакетов",
+  "# Arch Linux, as root": "# Arch Linux, от root",
+  "apt": "apt",
+  "dnf": "dnf",
+  "zypper": "zypper",
+  "apk": "apk",
+  "pacman": "pacman",
+  "Nix": "Nix",
+  "# Nix": "# Nix"
  }
 }

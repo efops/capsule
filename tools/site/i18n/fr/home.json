@@ -205,9 +205,7 @@
   "# a signing key: hosts run only what a key they trust has sealed": "# une clé de signature : un hôte n'exécute que ce qu'a scellé une clé de confiance",
   "# a capsule, from any root filesystem": "# une capsule, à partir de n'importe quel système de fichiers racine",
   "# seal it, and run it": "# la sceller, puis l'exécuter",
-  "Or with your package manager: apt, dnf, yum, zypper, apk": "Ou avec votre gestionnaire de paquets : apt, dnf, yum, zypper, apk",
   "The one line above does this for you. The repositories are signed, and upgrades come with the system's.": "La ligne ci-dessus le fait pour vous. Les dépôts sont signés, et les mises à niveau arrivent avec celles du système.",
-  "Commands for apt, dnf, zypper and apk": "Commandes pour apt, dnf, zypper et apk",
   "# Debian, Ubuntu": "# Debian, Ubuntu",
   "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum where there is no dnf)": "# Fedora, Rocky Linux, AlmaLinux, RHEL (yum là où il n'y a pas dnf)",
   "# openSUSE": "# openSUSE",
@@ -286,6 +284,15 @@
   "its policy asks for nothing more": "sa politique ne demande rien de plus",
   "(nothing printed)": "(rien n'a été affiché)",
   "sealed {0} by {1}": "scellée {0} par {1}",
-  "not sealed": "non scellée"
+  "not sealed": "non scellée",
+  "Or with your package manager": "Ou avec votre gestionnaire de paquets",
+  "# Arch Linux, as root": "# Arch Linux, en root",
+  "apt": "apt",
+  "dnf": "dnf",
+  "zypper": "zypper",
+  "apk": "apk",
+  "pacman": "pacman",
+  "Nix": "Nix",
+  "# Nix": "# Nix"
  }
 }
