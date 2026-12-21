@@ -487,6 +487,7 @@ def main():
         for address in ("", "demo/"):
             remember_page(code, (code + "/" if code else "") + address, "index.html")
     write_search()
+    everything()
     made.sort()
     with open(os.path.join(SITE, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
@@ -509,6 +510,26 @@ LOADED = re.compile(r"""<(?:img|script|iframe|source|video|audio|embed|track|inp
                     r"""|<link\b(?=[^>]*\brel=["'](?:stylesheet|preload|modulepreload|prefetch|preconnect|dns-prefetch|icon|apple-touch-icon|manifest)\b)[^>]*?\bhref=["'](?:https?:)?//([^/"'\s]+)"""
                     r"""|url\(\s*["']?(?:https?:)?//([^/"')\s]+)"""
                     r"""|@import\s+["'](?:https?:)?//([^/"'\s]+)""", re.I)
+
+
+# What llms-full.txt holds, in reading order: the documentation a language model is pointed to from llms.txt.
+WHOLE = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "security", "companies"]
+
+
+def everything():
+    """Writes llms-full.txt: llms.txt, then every documentation source as it is written, in one plain-text file."""
+    parts = [open(os.path.join(SITE, "llms.txt")).read().rstrip(),
+             "The rest of this file is capsule's documentation in full, one document after another, each under the address of its page."]
+    by_url = {url: (src, title) for src, url, _, title, _ in DOCS}
+    for url in WHOLE:
+        src, title = by_url[url]
+        parts.append(f"<!-- {title}: {BASE}/{url}/ -->\n\n" + re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", open(os.path.join(ROOT, src)).read()).strip())
+    for name in TOPICS:
+        said = open(os.path.join(ROOT, "tools/site/pages", name + ".md")).read()
+        said = re.sub(r"\A---\n.*?\n---\n", "", said, flags=re.S).strip()
+        parts.append(f"<!-- {BASE}/{name}/ -->\n\n" + said)
+    with open(os.path.join(SITE, "llms-full.txt"), "w") as f:
+        f.write("\n\n---\n\n".join(parts) + "\n")
 
 
 def outside():

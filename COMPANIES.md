@@ -37,8 +37,6 @@ Sponsorship pays for work that everyone who uses capsule gets. A sponsor can fun
 
 A sponsor is named on the project page and in the README, with a logo if it wants one, and in the notes of the release its money paid for. A sponsor does not get a say in what capsule checks or refuses, private features, or earlier notice of a vulnerability than everyone else.
 
-For a small amount with no agreement, a person or a team can also [buy the author a coffee](https://www.buymeacoffee.com/efkanisazade).
-
 ## How to start
 
 Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of the three you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.
