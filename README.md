@@ -1061,6 +1061,8 @@ which costs disk but not memory.
 - **A fleet-wide count without a ledger.** Permits divide runs between hosts in advance. A single shared count needs `fleet` and a reachable ledger.
 - **A ledger whose operator deletes everything.** Witnesses notice entries they saw being removed, but a store wiped before anyone witnessed it leaves nothing to compare against. Use object versioning or a retention lock on the store.
 
+**capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.
+
 Other limits: autoscaling goes by CPU and memory only, and you choose which
 hosts run a capsule; least-connections on the mesh counts only the caller's
 own connections, refreshed every two seconds, not the instance's total load;

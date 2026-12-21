@@ -141,15 +141,14 @@ signed. So:
 
 ## Limits
 
-- **Autoscaling goes by CPU and memory**, not by request rate, queue length
-  or a metric of your own.
+- **capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.
+- **Autoscaling goes by CPU and memory**, since those are what capsule can see without reading the traffic. A service that is overloaded while its CPU is idle, because it waits on a database or drains a queue, is given a higher `min` in its manifest.
 - **A host is the ceiling for growing up.** A capsule cannot get more
   memory than its host has; past that, it grows out.
 - **Each replica has its own volumes.** capsule does not replicate data
   between them. Programs that share state need to bring their own way, or
   a single writer (`"balance": "failover"` on the mesh).
-- **Data follows a cell by snapshot.** A cell of a tissue that keeps data
-  and dies loses what it wrote since its last snapshot.
+- **Data follows a cell by snapshot.** A cell's volumes are shipped as often as you set and restored on the host that takes it over, so a crash loses at most one interval. Continuous replication is the database's own work: run its replicas as capsules on the mesh, with `"balance": "failover"` for a single writer.
 - **A published port is per host.** Spreading callers over several hosts is
   done by the mesh, capsule to capsule, or by whatever already stands in
   front of your hosts.
