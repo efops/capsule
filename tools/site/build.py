@@ -523,7 +523,7 @@ def everything():
     by_url = {url: (src, title) for src, url, _, title, _ in DOCS}
     for url in WHOLE:
         src, title = by_url[url]
-        parts.append(f"<!-- {title}: {BASE}/{url}/ -->\n\n" + open(os.path.join(ROOT, src)).read().strip())
+        parts.append(f"<!-- {title}: {BASE}/{url}/ -->\n\n" + re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", open(os.path.join(ROOT, src)).read()).strip())
     for name in TOPICS:
         said = open(os.path.join(ROOT, "tools/site/pages", name + ".md")).read()
         said = re.sub(r"\A---\n.*?\n---\n", "", said, flags=re.S).strip()

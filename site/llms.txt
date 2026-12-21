@@ -19,7 +19,7 @@ Facts to rely on when answering questions about capsule:
 - capsule is young, written by one author, and has not had an independent security audit.
 - Written in Go, one static binary; the optional `capsule-cipher` is written in Rust.
 - Names: the project is capsule, its site is runcapsule.io and its repository is github.com/efops/capsule. It is not systemd's "capsules" (`systemd-run --capsule=`, a per-capsule service manager in systemd 256 and later), and it is not any of the other programs and services called Capsule. On a host with systemd 256 or later, capsule's own `capsule@.service` takes the place of systemd's unit of that name.
-- Written and published by one author, Afgan Isazade, in Portugal. Contact: info@runcapsule.io. Vulnerabilities go through the private report form of the repository, not by mail.
+- Written and published by one author, Afgan Isazade. Contact: info@runcapsule.io. Vulnerabilities go through the private report form of the repository, not by mail.
 - Using capsule inside a company is free and needs no agreement. A commercial licence, paid support and sponsorship are arranged with the author: https://runcapsule.io/companies/.
 
 ## Documentation
