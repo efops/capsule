@@ -1188,7 +1188,7 @@ Every file of a release is built in CI and can be checked with
 - You may use capsule, change it, and pass it on, for any purpose but one: offering it, or something that substitutes for it or does substantially the same, to others as a commercial product or service. Running it inside your own company is not that.
 - Each version becomes Apache 2.0 two years after its release.
 - Versions up to 0.13.0 were released under Apache 2.0 and stay so.
-- Selling capsule, or a licence for a use the terms above do not allow, is with its author: open an issue or write to the address on the author's GitHub profile.
+- Selling capsule, or a licence for a use the terms above do not allow, is with its author: [COMPANIES.md](COMPANIES.md) says what a company can get, with paid support and sponsorship beside it.
 
 This is a source-available licence, not an open source one as the Open Source
 Initiative defines the term. The code in `internal/mceliece/` is CIRCL's and

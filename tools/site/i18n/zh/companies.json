@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "For companies": "面向企业",
+  "What a company can get from capsule's author beyond the code itself: a licence for a use the public one does not allow, paid support, and a way to sponsor the work. capsule is written by one author, so each arrangement is made directly with the person who wrote the code.": "除了代码本身，企业还可以从 capsule 的作者那里得到什么：公开许可不允许的用途的许可、付费支持，以及赞助这项工作的途径。capsule 由一位作者编写，因此每一项约定都是直接与写下这些代码的人达成的。",
+  "You may not need any of this": "你也许一样都不需要",
+  "Using capsule inside your company costs nothing and needs no agreement. The [Functional Source License](LICENSE) lets you run it, change it and pass it on, in production and for profit, and each version becomes Apache 2.0 two years after its release. What it does not allow is one thing: offering capsule, or something that substitutes for it, to others as a commercial product or service.": "在你的公司内部使用 capsule 不花钱，也不需要任何协议。[Functional Source License](LICENSE) 允许你运行它、修改它、转发它，可用于生产，也可用于营利；每个版本在发布两年后转为 Apache 2.0。它不允许的只有一件事：把 capsule 或者能替代它的东西，作为商业产品或服务提供给他人。",
+  "A commercial licence": "商业许可",
+  "For the use the public licence leaves out, and for a company whose rules do not accept a source-available licence:": "适用于公开许可排除在外的用途，也适用于规章不接受 source-available 许可的企业：",
+  "offering capsule to your own customers, as a hosted service or inside a product that does what capsule does;": "把 capsule 提供给你自己的客户，作为托管服务，或放在一个与 capsule 功能相同的产品里；",
+  "shipping it under your company's terms in place of the public ones;": "以贵公司的条款而不是公开条款来发布它；",
+  "a version under other terms before its two years have passed.": "在两年期满之前，以其他条款取得某个版本。",
+  "The terms and the price depend on the use and are agreed in writing.": "条款和价格取决于用途，以书面形式约定。",
+  "Paid support": "付费支持",
+  "The public [issues](https://github.com/efops/capsule/issues) stay free and are answered as time allows. Paid support adds what a company running capsule in production tends to ask for:": "公开的 [issue](https://github.com/efops/capsule/issues) 仍然免费，在时间允许时答复。付费支持增加的，是在生产环境中运行 capsule 的企业通常会要求的东西：",
+  "answers in private, within a time agreed beforehand;": "在事先约定的时间内私下答复；",
+  "help with installing capsule, with moving existing services into capsules, and with a fleet's first rollout;": "协助安装 capsule，把现有服务迁入 capsule，以及完成集群的首次发布；",
+  "fixes carried back to the version you run, when you cannot move to the newest one;": "当你无法升级到最新版本时，把修复移植回你正在运行的版本；",
+  "a review of your manifests, host policy and key handling.": "审阅你的清单、主机策略和密钥管理方式。",
+  "What is not on offer: a help desk around the clock. One person answers, and the agreement says when.": "不提供的是：全天候的服务台。答复的只有一个人，何时答复由协议写明。",
+  "Sponsorship": "赞助",
+  "Sponsorship pays for work that everyone who uses capsule gets. A sponsor can fund the project as a whole or one thing in it:": "赞助所支付的工作，每一个使用 capsule 的人都能得到。赞助方可以资助整个项目，也可以资助其中一件事：",
+  "an independent audit of the code or of its cryptography, which capsule has not had and which matters most;": "对代码或其密码学部分的独立审计，capsule 还没有做过，而这是最要紧的；",
+  "support for a distribution, an architecture or a kind of hardware;": "对某个发行版、某种架构或某类硬件的支持；",
+  "a feature on the plan, built sooner.": "计划中的某项功能，提前完成。",
+  "A sponsor is named on the project page and in the README, with a logo if it wants one, and in the notes of the release its money paid for. A sponsor does not get a say in what capsule checks or refuses, private features, or earlier notice of a vulnerability than everyone else.": "赞助方的名字会出现在项目页面和 README 中，如果愿意还可以附上标志，也会出现在由其资金支付的那个版本的说明里。赞助方不会因此获得对 capsule 检查什么、拒绝什么的发言权，不会得到私有功能，也不会比其他人更早得知漏洞。",
+  "For a small amount with no agreement, a person or a team can also [buy the author a coffee](https://www.buymeacoffee.com/efkanisazade).": "如果只是一笔小额、无需协议的支持，个人或团队也可以[请作者喝杯咖啡](https://www.buymeacoffee.com/efkanisazade)。",
+  "How to start": "如何开始",
+  "Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of the three you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.": "请写信至 [info@runcapsule.io](mailto:info@runcapsule.io)，说明贵公司正在用 capsule 做什么或想做什么，以及你询问的是三项中的哪一项。没有表单，也没有销售团队：由作者本人答复，价格和付款方式在往来邮件中商定。"
+ }
+}
