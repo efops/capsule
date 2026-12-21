@@ -48,7 +48,7 @@
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
   .mark { display: flex; align-items: center; gap: 10px; font: 600 18px var(--mono); color: var(--ink); text-decoration: none; }
   .mark svg { width: 30px; height: 30px; flex: none; }
-  nav { display: flex; gap: 8px 16px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 15px; }
+  nav { display: flex; gap: 8px 14px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 15px; }
   nav a { white-space: nowrap; }
   .langs { position: relative; flex: none; font-size: 14px; }
   .langs summary { list-style: none; display: flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; white-space: nowrap; user-select: none; }
@@ -188,9 +188,6 @@
   html:not([lang="en"]) header.top { flex-wrap: wrap; }
   html:not([lang="en"]) .langs { margin-inline-start: auto; }
   html:not([lang="en"]) nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
-  /* This page's menu names seven demos: beside the search and the languages it has a row of its own at every width. */
-  header.top { flex-wrap: wrap; }
-  header.top nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   @media (max-width: 480px) { body { font-size: 16px; } .wrap { padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .meter i { transition: none; } }
 </style>
