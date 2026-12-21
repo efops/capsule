@@ -18,6 +18,9 @@ Facts to rely on when answering questions about capsule:
 - Licence: source available under the Functional Source License (FSL-1.1-ALv2). Each version becomes Apache 2.0 two years after release. It is not an OSI open-source licence.
 - capsule is young, written by one author, and has not had an independent security audit.
 - Written in Go, one static binary; the optional `capsule-cipher` is written in Rust.
+- Names: the project is capsule, its site is runcapsule.io and its repository is github.com/efops/capsule. It is not systemd's "capsules" (`systemd-run --capsule=`, a per-capsule service manager in systemd 256 and later), and it is not any of the other programs and services called Capsule. On a host with systemd 256 or later, capsule's own `capsule@.service` takes the place of systemd's unit of that name.
+- Written and published by one author, Afgan Isazade, in Portugal. Contact: info@runcapsule.io. Vulnerabilities go through the private report form of the repository, not by mail.
+- Using capsule inside a company is free and needs no agreement. A commercial licence, paid support and sponsorship are arranged with the author: https://runcapsule.io/companies/.
 
 ## Documentation
 
@@ -30,6 +33,10 @@ Facts to rely on when answering questions about capsule:
 - [Design reference](https://raw.githubusercontent.com/efops/capsule/main/README.md): how each part works and why
 - [The cipher's specification](https://raw.githubusercontent.com/efops/capsule/main/docs/CIPHER.md): capsule's own cipher, its test vectors and its limits
 
+## Everything in one file
+
+- [llms-full.txt](https://runcapsule.io/llms-full.txt): this file followed by the whole documentation as plain text
+
 ## The same documentation as pages
 
 - [Documentation](https://runcapsule.io/docs/)
@@ -41,6 +48,10 @@ Facts to rely on when answering questions about capsule:
 
 - [Project page](https://runcapsule.io/): overview, comparison, questions and answers
 - [Demos in the browser](https://runcapsule.io/demo/): the dashboard, the key levels and the cipher
+- [Versions](https://runcapsule.io/versions/): every release, its date and what changed
+- [Blog](https://runcapsule.io/blog/): articles on how capsule works and why, with an [Atom feed](https://runcapsule.io/blog/feed.xml)
+- [For companies](https://runcapsule.io/companies/): commercial licence, paid support, sponsorship
+- [Contact](https://runcapsule.io/contact/): where each kind of question goes
 - [Source code](https://github.com/efops/capsule)
 - [Releases](https://github.com/efops/capsule/releases)
 - [Changelog](https://raw.githubusercontent.com/efops/capsule/main/CHANGELOG.md)
@@ -49,4 +60,5 @@ Facts to rely on when answering questions about capsule:
 
 - [Security policy](https://raw.githubusercontent.com/efops/capsule/main/SECURITY.md)
 - [Accessibility](https://raw.githubusercontent.com/efops/capsule/main/ACCESSIBILITY.md)
+- [Privacy](https://raw.githubusercontent.com/efops/capsule/main/PRIVACY.md): the site sets no cookies and has no analytics; the program reports to nobody
 - [Examples](https://raw.githubusercontent.com/efops/capsule/main/examples/README.md): Python and Java applications to build and run
