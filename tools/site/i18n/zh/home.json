@@ -293,6 +293,25 @@
   "apk": "apk",
   "pacman": "pacman",
   "Nix": "Nix",
-  "# Nix": "# Nix"
+  "# Nix": "# Nix",
+  "What people run in it": "人们在其中运行什么",
+  "The same sealed directory and the same three checks, whatever is inside. Four kinds of work, and what capsule does for each of them today.": "无论里面是什么，都是同一个已封印的目录和同样的三道检查。四类工作，以及 capsule 如今为每一类所做的事。",
+  "An agent": "智能体",
+  "Run the agent as the capsule's program. It has the files that were sealed and one folder to work in, reaches the hosts its manifest names and no others, and stays inside its memory and process limits. Your keys and the rest of the host are not there to be read, and every run is in the signed log.": "把智能体作为胶囊的程序来运行。它拥有被封印的文件和一个用于工作的文件夹，只能访问其清单中写明的主机，不能访问别的，并且始终处在内存和进程的限额之内。你的密钥和主机的其余部分并不在那里，无从读取，每一次运行都记在已签名的日志中。",
+  "A tool server that runs single commands in capsules is planned; it is not there yet.": "一个在胶囊中运行单条命令的工具服务器已在计划中；目前还没有。",
+  "The manifest, field by field": "清单，逐字段说明",
+  "A capsule named agent holds the agent's program and a work folder. A line to api.example.com on port 443 carries traffic; the lines to every other address and to the host's key folders are cut. Below, the run is in the log and the chain is intact.": "名为 agent 的胶囊包含智能体的程序和一个工作文件夹。通往 api.example.com 的 443 端口的线路承载着流量；通往其他任何地址以及主机密钥文件夹的线路都被切断。下方，这次运行已记入日志，链条完好。",
+  "A model on a GPU": "GPU 上的模型",
+  "Weights, runtime and server are sealed together, so the model that answers is the one that was signed: change one byte of the weights and it does not start. The manifest asks for GPUs, a capsule can have one to itself, and the driver stays the host's. <code>capsule metrics</code> shows the GPU time and memory of each capsule.": "权重、运行时和服务器被一起封印，所以作答的模型就是被签名的那个模型：改动权重中的一个字节，它就无法启动。清单请求 GPU，一个胶囊可以独占一块，而驱动仍是主机的驱动。<code>capsule metrics</code> 显示每个胶囊的 GPU 时间和内存。",
+  "Watch a model served from a capsule": "观看由胶囊提供服务的模型",
+  "A host with two GPUs. The capsule llm is given GPU 0 to itself and the capsule embed GPU 1; bars show the GPU use of each. A third capsule that asks for a GPU of its own is refused: only 0 are not in use by another capsule.": "一台有两块 GPU 的主机。胶囊 llm 独占 GPU 0，胶囊 embed 得到 GPU 1；柱状条显示各自的 GPU 使用情况。第三个要求独占 GPU 的胶囊被拒绝：only 0 are not in use by another capsule。",
+  "Services that talk to each other": "相互通信的服务",
+  "Each service is a capsule. They find each other by name over encrypted tunnels, only on the ports both manifests declare, so a path nobody wrote down does not exist. Under load one becomes several behind the same port, and comes back to one after it.": "每个服务都是一个胶囊。它们通过加密隧道按名称找到彼此，只在双方清单都声明的端口上通信，所以没人写下的路径并不存在。负载升高时，一个会变成同一端口后面的多个，负载过后又回到一个。",
+  "Capsules talking to each other": "相互通信的胶囊",
+  "Three capsules, web, api and db. Traffic comes in to web on port 443, goes from web to api on port 8080 and from api to db on port 5432. A direct line from web to db is cut: no manifest declares it. Two more copies of api appear and share the work.": "三个胶囊：web、api 和 db。流量从 443 端口进入 web，从 web 经 8080 端口到 api，再从 api 经 5432 端口到 db。从 web 直达 db 的线路被切断：没有任何清单声明它。又出现两个 api 的副本，分担工作。",
+  "A job under conditions": "有条件的任务",
+  "A migration, a key rotation, a payout: seal the job with its conditions. Two named people must approve it, it runs only in its window, and it runs once. The host checks all of it at every start, and nobody can relax it afterwards.": "一次迁移、一次密钥轮换、一笔付款：把任务连同它的条件一起封印。必须有两位指定的人批准，它只在自己的时间窗口内运行，并且只运行一次。主机在每次启动时检查所有这些，事后谁也无法放宽。",
+  "Conditions before it runs": "运行之前的条件",
+  "A capsule named migrate is sealed and trusted but not yet allowed: it has 0 of 2 required approvals and is refused. Alice and Bob each approve, and it runs. Started again, it is refused: it already ran 1 of 1 permitted times on this host.": "名为 migrate 的胶囊已封印且受信任，但尚未获准：它在所需的 2 个批准中只有 0 个，因而被拒绝。Alice 和 Bob 各自批准后，它得以运行。再次启动时它被拒绝：它在这台主机上已经运行了允许的 1 次中的 1 次。"
  }
 }

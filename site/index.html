@@ -231,6 +231,62 @@
 
   pre.start { background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 22px 24px; font: 14px/1.75 var(--mono); overflow-x: auto; margin: 0; }
   pre.start .c { color: var(--code-dim); }
+  /* What runs in a capsule: four kinds of work, one picture at a time. Without
+     scripts all four are shown, each with its picture. */
+  .kind { border-top: 1px solid var(--rule); padding: 18px 0 22px; }
+  .kind h3 { margin: 0; font: 500 24px/1.2 var(--serif); letter-spacing: -0.01em; }
+  .kind h3 button { all: unset; font: inherit; color: inherit; }
+  .js .kind h3 button { cursor: pointer; display: block; width: 100%; box-sizing: border-box; color: var(--faint); }
+  .js .kind.on h3 button, .js .kind h3 button:hover { color: var(--ink); }
+  .kind h3 button:focus-visible { outline: 2px solid var(--seal); outline-offset: 4px; border-radius: 4px; }
+  .kind-body p { color: var(--soft); margin: 10px 0 12px; max-width: 34em; text-wrap: pretty; }
+  .kind-body .planned { font-size: 14.5px; color: var(--faint); }
+  .kind-body .more { font-weight: 600; font-size: 15px; }
+  .kind-bar { display: none; height: 2px; margin-top: 16px; }
+  .kind-bar i { display: block; height: 100%; background: var(--seal); transform-origin: 0 50%; transform: scaleX(0); }
+  [dir="rtl"] .kind-bar i { transform-origin: 100% 50%; }
+  .kind-art { background: var(--code-bg); border-radius: 14px; padding: 14px 16px; margin-top: 16px; box-shadow: 0 24px 60px -30px rgba(28, 25, 23, 0.55); }
+  .kind-art svg { display: block; width: 100%; height: auto; }
+  .js .kind:not(.on) .kind-body, .js .kind:not(.on) .kind-art { display: none; }
+  .js .kind.on .kind-body { animation: ka-body 0.35s ease; }
+  @keyframes ka-body { from { opacity: 0; transform: translateY(4px); } }
+  @media (min-width: 900px) {
+    .js .kinds { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: repeat(8, auto) 1fr; column-gap: 48px; }
+    .js .kind { display: contents; }
+    .js .kind > h3, .js .kind-body { grid-column: 1; }
+    .js .kind > h3 { border-top: 1px solid var(--rule); padding: 18px 0; }
+    .js .kind.on > h3 { padding-bottom: 0; }
+    .js .kind-body { padding-bottom: 20px; box-sizing: border-box; }
+    .js .kind-art { grid-column: 2; grid-row: 1 / -1; align-self: start; margin-top: 0; }
+    .js .kinds.seen:not(.held) .kind.on .kind-bar { display: block; }
+    .kind.on .kind-bar i { animation: ka-bar 10s linear forwards; }
+    .kinds:hover .kind-bar i, .kinds:focus-within .kind-bar i { animation-play-state: paused; }
+  }
+  @keyframes ka-bar { to { transform: scaleX(1); } }
+  .ka text { font: 12px var(--mono); fill: #f5f0e8; }
+  .ka .d { fill: #a8a29e; } .ka .ok { fill: #4ade80; } .ka .no { fill: #fb923c; }
+  .ka .box { fill: #292524; stroke: #57534e; }
+  .ka .cap { fill: rgba(251, 146, 60, 0.07); stroke: #fb923c; stroke-width: 1.5; }
+  .ka .go { stroke: #4ade80; stroke-width: 2; fill: none; stroke-dasharray: 4 7; animation: ka-flow 0.9s linear infinite; }
+  .ka .stop { stroke: #fb923c; stroke-width: 2; fill: none; stroke-dasharray: 2 6; }
+  .ka .x { stroke: #fb923c; stroke-width: 2.5; stroke-linecap: round; fill: none; }
+  .ka .rule { stroke: #44403c; }
+  .ka .use rect { fill: #4ade80; transform-box: fill-box; transform-origin: 50% 100%; animation: ka-use 1.3s ease-in-out infinite alternate; }
+  .ka .use rect:nth-child(2n) { animation-duration: 0.9s; } .ka .use rect:nth-child(3n) { animation-duration: 1.7s; animation-delay: -0.6s; }
+  .ka .s { opacity: 0; animation: ka-in 0.45s ease forwards; animation-delay: calc(var(--t) * 1s); }
+  .ka .o1 { animation: ka-in 0.45s ease 1.1s forwards, ka-out 0.3s ease 4.1s forwards; }
+  @keyframes ka-flow { to { stroke-dashoffset: -11; } }
+  @keyframes ka-use { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+  @keyframes ka-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes ka-out { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ka .s { animation: none; opacity: 1; } .ka .o1 { animation: none; opacity: 0; } .ka .go, .ka .use rect, .js .kind.on .kind-body, .kind.on .kind-bar i { animation: none; }
+    .js .kinds .kind-bar { display: none !important; }
+  }
+  .still .ka .s { animation: none; opacity: 1; } .still .ka .o1 { animation: none; opacity: 0; }
+  .still .ka .go, .still .ka .use rect, .still .kind.on .kind-body, .still .kind.on .kind-bar i { animation: none; }
+  .still .kinds .kind-bar { display: none !important; }
+
   .pm { margin: 28px 0 0; }
   .pm h3 { font: 600 17px var(--sans); margin: 0 0 4px; }
   .pm .note { margin: 0 0 12px; }
@@ -500,6 +556,118 @@
         </div>
       </div>
       <p class="note">What it is not: audited by anyone independent, old, or the work of many. It is young and written by one author, and <a href="#why">below</a> is where something else fits better.</p>
+    </section>
+
+    <section id="runs" aria-labelledby="h-runs">
+      <h2 id="h-runs">What people run in it</h2>
+      <p class="sub">The same sealed directory and the same three checks, whatever is inside. Four kinds of work, and what capsule does for each of them today.</p>
+      <div class="kinds" id="kinds">
+        <div class="kind on">
+          <h3><button type="button" aria-expanded="true">An agent</button></h3>
+          <div class="kind-body">
+            <p>Run the agent as the capsule's program. It has the files that were sealed and one folder to work in, reaches the hosts its manifest names and no others, and stays inside its memory and process limits. Your keys and the rest of the host are not there to be read, and every run is in the signed log.</p>
+            <p class="planned">A tool server that runs single commands in capsules is planned; it is not there yet.</p>
+            <a class="more" href="/docs/guide/#13-the-manifest-field-by-field">The manifest, field by field</a>
+            <div class="kind-bar"><i></i></div>
+          </div>
+          <div class="kind-art" role="img" aria-label="A capsule named agent holds the agent's program and a work folder. A line to api.example.com on port 443 carries traffic; the lines to every other address and to the host's key folders are cut. Below, the run is in the log and the chain is intact.">
+            <svg class="ka" viewBox="0 0 520 360" aria-hidden="true">
+              <text x="16" y="24" class="d">$ capsule run agent</text>
+              <rect class="cap" x="160" y="48" width="200" height="216" rx="30"/>
+              <text x="184" y="78" class="no">agent</text>
+              <rect class="box" x="184" y="92" width="152" height="50" rx="8"/><text x="198" y="122">/usr/bin/agent</text>
+              <rect class="box" x="184" y="154" width="152" height="40" rx="8"/><text x="198" y="179">/work</text><text x="324" y="179" class="d" text-anchor="end">volumes</text>
+              <text x="184" y="222" class="d">memory 2G</text><text x="184" y="242" class="d">pids 256</text>
+              <g class="s" style="--t:0.7"><rect class="box" x="388" y="84" width="124" height="50" rx="8"/><text x="398" y="105">api.example.com</text><text x="398" y="123" class="ok">:443 ✓</text><path class="go" d="M360 109H388"/></g>
+              <g class="s" style="--t:1.5"><rect class="box" x="388" y="168" width="124" height="50" rx="8"/><text x="398" y="198" class="d">0.0.0.0/0</text><path class="stop" d="M360 193H388"/></g>
+              <path class="x s" style="--t:1.5" d="M-5-5 5 5M5-5-5 5" transform="translate(374 193)"/>
+              <g class="s" style="--t:2.3"><rect class="box" x="16" y="100" width="100" height="64" rx="8"/><text x="30" y="127" class="d">~/.ssh</text><text x="30" y="147" class="d">~/.aws</text><path class="stop" d="M160 132H116"/></g>
+              <path class="x s" style="--t:2.3" d="M-5-5 5 5M5-5-5 5" transform="translate(138 132)"/>
+              <path class="rule" d="M16 284H504"/>
+              <text x="16" y="308" class="s" style="--t:3.1"><tspan class="d">$ capsule log    </tspan>run agent<tspan class="ok">   chain intact</tspan></text>
+              <text x="16" y="340" class="d">"egress": [{"host": "api.example.com", "port": 443}]</text>
+            </svg>
+          </div>
+        </div>
+        <div class="kind">
+          <h3><button type="button" aria-expanded="false">A model on a GPU</button></h3>
+          <div class="kind-body">
+            <p>Weights, runtime and server are sealed together, so the model that answers is the one that was signed: change one byte of the weights and it does not start. The manifest asks for GPUs, a capsule can have one to itself, and the driver stays the host's. <code>capsule metrics</code> shows the GPU time and memory of each capsule.</p>
+            <a class="more" href="demo/#gpu">Watch a model served from a capsule</a>
+            <div class="kind-bar"><i></i></div>
+          </div>
+          <div class="kind-art" role="img" aria-label="A host with two GPUs. The capsule llm is given GPU 0 to itself and the capsule embed GPU 1; bars show the GPU use of each. A third capsule that asks for a GPU of its own is refused: only 0 are not in use by another capsule.">
+            <svg class="ka" viewBox="0 0 520 360" aria-hidden="true">
+              <text x="16" y="24" class="d">$ capsule host -gpus</text>
+              <text x="504" y="24" class="d" text-anchor="end">"gpus": {"count": 1, "own": true}</text>
+              <rect class="box" x="100" y="44" width="150" height="46" rx="8"/><text x="114" y="64">GPU 0</text><text x="114" y="81" class="d">/dev/nvidia0</text>
+              <rect class="box" x="270" y="44" width="150" height="46" rx="8"/><text x="284" y="64">GPU 1</text><text x="284" y="81" class="d">/dev/nvidia1</text>
+              <g class="s" style="--t:0.6"><path class="go" d="M175 90V128"/><rect class="cap" x="90" y="128" width="170" height="124" rx="30"/><text x="114" y="158" class="no">llm</text><text x="114" y="178" class="d">model.safetensors</text>
+                <g class="use"><rect x="114" y="206" width="8" height="30"/><rect x="126" y="206" width="8" height="30"/><rect x="138" y="206" width="8" height="30"/><rect x="150" y="206" width="8" height="30"/><rect x="162" y="206" width="8" height="30"/><rect x="174" y="206" width="8" height="30"/></g><text x="236" y="234" class="d" text-anchor="end">GPU AVG</text></g>
+              <g class="s" style="--t:1.6"><path class="go" d="M345 90V128"/><rect class="cap" x="270" y="128" width="170" height="124" rx="30"/><text x="294" y="158" class="no">embed</text><text x="294" y="178" class="d">weights.bin</text>
+                <g class="use"><rect x="294" y="206" width="8" height="30"/><rect x="306" y="206" width="8" height="30"/><rect x="318" y="206" width="8" height="30"/><rect x="330" y="206" width="8" height="30"/></g><text x="416" y="234" class="d" text-anchor="end">GPU AVG</text></g>
+              <path class="rule" d="M16 272H504"/>
+              <text x="16" y="296" class="d s" style="--t:2.8">$ capsule run third</text>
+              <text x="16" y="318" class="no s" style="--t:3.3">capsule: refusing to run: gpus: … only 0 are not in use</text>
+              <text x="16" y="338" class="no s" style="--t:3.3">by another capsule</text>
+            </svg>
+          </div>
+        </div>
+        <div class="kind">
+          <h3><button type="button" aria-expanded="false">Services that talk to each other</button></h3>
+          <div class="kind-body">
+            <p>Each service is a capsule. They find each other by name over encrypted tunnels, only on the ports both manifests declare, so a path nobody wrote down does not exist. Under load one becomes several behind the same port, and comes back to one after it.</p>
+            <a class="more" href="/docs/guide/#7-capsules-talking-to-each-other">Capsules talking to each other</a>
+            <div class="kind-bar"><i></i></div>
+          </div>
+          <div class="kind-art" role="img" aria-label="Three capsules, web, api and db. Traffic comes in to web on port 443, goes from web to api on port 8080 and from api to db on port 5432. A direct line from web to db is cut: no manifest declares it. Two more copies of api appear and share the work.">
+            <svg class="ka" viewBox="0 0 520 360" aria-hidden="true">
+              <text x="16" y="24" class="d">"mesh": {"peers": [{"name": "api", "out": [8080]}]}</text>
+              <rect class="cap" x="40" y="120" width="110" height="64" rx="30"/><text x="95" y="157" class="no" text-anchor="middle">web</text>
+              <rect class="cap" x="205" y="120" width="110" height="64" rx="30"/><text x="260" y="157" class="no" text-anchor="middle">api</text>
+              <rect class="cap" x="370" y="120" width="110" height="64" rx="30"/><text x="425" y="157" class="no" text-anchor="middle">db</text>
+              <path class="go" d="M0 152H40"/><text x="4" y="140" class="d">:443</text>
+              <g class="s" style="--t:0.5"><path class="go" d="M150 152H205"/><text x="177" y="140" text-anchor="middle">:8080</text></g>
+              <g class="s" style="--t:1.1"><path class="go" d="M315 152H370"/><text x="342" y="140" text-anchor="middle">:5432</text></g>
+              <path class="stop s" style="--t:1.8" d="M95 120C95 52 425 52 425 120"/>
+              <path class="x s" style="--t:1.8" d="M-5-5 5 5M5-5-5 5" transform="translate(260 69)"/>
+              <g class="s" style="--t:2.9"><rect class="cap" x="205" y="198" width="110" height="46" rx="23"/><text x="260" y="226" class="no" text-anchor="middle">api<tspan class="d"> ·2</tspan></text><path class="go" d="M150 164C182 164 174 221 205 221"/><path class="go" d="M315 221C346 221 338 164 370 164"/></g>
+              <g class="s" style="--t:3.6"><rect class="cap" x="205" y="256" width="110" height="46" rx="23"/><text x="260" y="284" class="no" text-anchor="middle">api<tspan class="d"> ·3</tspan></text><path class="go" d="M150 172C190 172 166 279 205 279"/><path class="go" d="M315 279C354 279 330 172 370 172"/></g>
+              <text x="16" y="318" class="d">WireGuard · ML-KEM-1024</text>
+              <text x="16" y="340" class="d">"scale": {"min": 1, "max": 3, "cpu": 70}</text>
+            </svg>
+          </div>
+        </div>
+        <div class="kind">
+          <h3><button type="button" aria-expanded="false">A job under conditions</button></h3>
+          <div class="kind-body">
+            <p>A migration, a key rotation, a payout: seal the job with its conditions. Two named people must approve it, it runs only in its window, and it runs once. The host checks all of it at every start, and nobody can relax it afterwards.</p>
+            <a class="more" href="/docs/guide/#6-conditions-before-it-runs">Conditions before it runs</a>
+            <div class="kind-bar"><i></i></div>
+          </div>
+          <div class="kind-art" role="img" aria-label="A capsule named migrate is sealed and trusted but not yet allowed: it has 0 of 2 required approvals and is refused. Alice and Bob each approve, and it runs. Started again, it is refused: it already ran 1 of 1 permitted times on this host.">
+            <svg class="ka" viewBox="0 0 520 360" aria-hidden="true">
+              <text x="16" y="24" class="d">"policy": {"approvals": {"required": 2, …}, "max_runs": 1}</text>
+              <rect class="cap" x="16" y="44" width="130" height="52" rx="26"/><text x="81" y="75" class="no" text-anchor="middle">migrate</text>
+              <path class="go" d="M146 70H176"/>
+              <g class="s" style="--t:0.3"><rect class="box" x="176" y="50" width="100" height="40" rx="8"/><text x="190" y="75">sealed <tspan class="ok">✓</tspan></text></g>
+              <g class="s" style="--t:0.7"><rect class="box" x="288" y="50" width="100" height="40" rx="8"/><text x="302" y="75">trusted <tspan class="ok">✓</tspan></text></g>
+              <g class="s" style="--t:1.1"><rect class="box" x="400" y="50" width="104" height="40" rx="8"/><text x="412" y="75">allowed</text></g>
+              <text x="476" y="75" class="no s o1" style="--t:1.1">0/2</text>
+              <text x="482" y="75" class="ok s" style="--t:4.2">✓</text>
+              <path class="rule" d="M16 116H504"/>
+              <text x="16" y="144" class="s" style="--t:1.3"><tspan class="d">$</tspan> capsule run migrate</text>
+              <text x="16" y="164" class="no s" style="--t:1.7">capsule: refusing to run: has 0 of 2 required approvals</text>
+              <text x="16" y="194" class="s" style="--t:2.6"><tspan class="d">$</tspan> capsule approve -key alice.key migrate</text>
+              <text x="16" y="214" class="s" style="--t:3.2"><tspan class="d">$</tspan> capsule approve -key bob.key migrate</text>
+              <text x="16" y="244" class="s" style="--t:4.0"><tspan class="d">$</tspan> capsule run migrate<tspan class="ok">   ✓</tspan></text>
+              <text x="16" y="274" class="s" style="--t:5.2"><tspan class="d">$</tspan> capsule run migrate</text>
+              <text x="16" y="294" class="no s" style="--t:5.6">capsule: refusing to run: already ran 1 of 1 permitted</text>
+              <text x="16" y="312" class="no s" style="--t:5.6">times on this host</text>
+            </svg>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section aria-labelledby="h-what">
@@ -854,6 +1022,23 @@ nix profile install github:efops/capsule</pre></div>
     });
   });
   replay.hidden = false; replay.addEventListener("click", function () { play(current); });
+
+  // ---- what runs in a capsule: one kind at a time, moving on by itself until a reader picks one ----
+  var kinds = [].slice.call(document.querySelectorAll(".kind")), kindsBox = $("kinds");
+  function showKind(k) { kinds.forEach(function (o) { o.classList.toggle("on", o === k); o.querySelector("h3 button").setAttribute("aria-expanded", String(o === k)); }); }
+  kinds.forEach(function (k, n) {
+    k.querySelector("h3 button").addEventListener("click", function () { kindsBox.classList.add("held"); showKind(k); });
+    k.querySelector(".kind-bar i").addEventListener("animationend", function () { if (!kindsBox.classList.contains("held")) showKind(kinds[(n + 1) % kinds.length]); });
+  });
+  // Every text gets the room of the longest, so that the page below does not move when one gives way to the next.
+  function sizeKinds() {
+    var wide = window.matchMedia("(min-width: 900px)").matches, h = 0;
+    var bodies = kinds.map(function (k) { return k.querySelector(".kind-body"); });
+    bodies.forEach(function (b) { b.style.minHeight = ""; if (wide) { b.style.display = "block"; h = Math.max(h, b.offsetHeight); b.style.display = ""; } });
+    if (wide) bodies.forEach(function (b) { b.style.minHeight = h + "px"; });
+  }
+  if (kindsBox) { sizeKinds(); addEventListener("resize", sizeKinds); if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeKinds); }
+  if (kindsBox && "IntersectionObserver" in window) new IntersectionObserver(function (es) { kindsBox.classList.toggle("seen", es[0].isIntersecting); }, { threshold: 0.4 }).observe(kindsBox);
 
   // ---- the pictures: a switch that stops them, and a way to scroll them from the keyboard ----
   var art = [].slice.call(document.querySelectorAll(".art img")), motion = $("motion");
