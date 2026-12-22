@@ -120,6 +120,7 @@ Each refusal is written to the host's signed log, like every other.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
   GNU C library: the driver's libraries need it, so a root filesystem built
   on musl (Alpine) cannot load them.
+- **The CUDA runtime in a capsule must not be newer than the host's driver knows.** The driver is the host's and the runtime is sealed in the capsule, and a driver refuses a runtime made for a later CUDA than its own: driver 575 knows CUDA 12.9, and a program built for CUDA 13 finds no GPU there, though capsule has handed it the devices. The program's own message names the driver. Seal a runtime no newer than the oldest driver it will meet.
 - **Display is not set up.** The libraries for drawing are handed over with
   the rest, but nothing is done for a screen: this is for computing.
 
@@ -130,4 +131,4 @@ Each refusal is written to the host's signed log, like every other.
   and of the wrong version). It checks what capsule itself does: finding,
   choosing, handing over read-only, leaving out what was not asked for, and
   every refusal above.
-- `test/gpu-real.sh`, on a host with a real GPU (NVIDIA RTX 6000 Ada, driver 580.95.05, Ubuntu 22.04 in a rented virtual machine): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. **One distribution and one kind of GPU so far**, and a host with several GPUs has not been tried.
+- `test/gpu-real.sh`, on a host with a real GPU (two rented virtual machines with Ubuntu 22.04: an NVIDIA RTX 6000 Ada with driver 580.95.05, and an RTX 5090 with driver 575.51.03 and NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. **One distribution so far**, and a host with several GPUs has not been tried.

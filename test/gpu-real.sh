@@ -35,6 +35,13 @@ echo "host: $("$CAPSULE" host -gpus | sed -n 1,2p | tr '\n' ' ')"
 HAVE=$("$CAPSULE" host -gpus | grep -c '^gpu ')
 
 # ---- the root filesystem: Ubuntu's base, Python, PyTorch ----
+# The CUDA runtime is in the capsule and the driver is the host's, and a runtime
+# newer than the driver knows is refused by the driver: take the PyTorch built
+# for the newest CUDA this driver has.
+DRIVER=$(cut -d. -f1 /sys/module/nvidia/version)
+if [ "$DRIVER" -ge 580 ]; then TORCH="torch"
+elif [ "$DRIVER" -ge 570 ]; then TORCH="torch --index-url https://download.pytorch.org/whl/cu128"
+else TORCH="torch --index-url https://download.pytorch.org/whl/cu126"; fi
 if [ -n "${ROOTFS:-}" ]; then
   cp -a "$ROOTFS" fs
 else
@@ -42,7 +49,7 @@ else
   curl -fsSL https://cdimage.ubuntu.com/ubuntu-base/releases/22.04/release/ubuntu-base-22.04-base-amd64.tar.gz | tar -xz -C fs
   cp /etc/resolv.conf fs/etc/resolv.conf
   mount --bind /proc fs/proc; mount --bind /dev fs/dev
-  chroot fs sh -c 'export DEBIAN_FRONTEND=noninteractive; apt-get update -q >/dev/null && apt-get install -y -q --no-install-recommends python3 python3-pip >/dev/null 2>&1 && pip3 install --no-cache-dir -q torch 2>/dev/null && apt-get clean && rm -rf /var/lib/apt/lists/*'
+  chroot fs sh -c 'export DEBIAN_FRONTEND=noninteractive; apt-get update -q >/dev/null && apt-get install -y -q --no-install-recommends python3 python3-pip >/dev/null 2>&1 && pip3 install --no-cache-dir -q '"$TORCH"' 2>/dev/null && apt-get clean && rm -rf /var/lib/apt/lists/*'
   umount fs/proc fs/dev
   rm -f fs/etc/resolv.conf
 fi
