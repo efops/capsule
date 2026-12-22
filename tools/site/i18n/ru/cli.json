@@ -260,6 +260,9 @@
   "| File | Written by | Read by |": "| Файл | Кто записывает | Кто читает |",
   "| `capsule.json` | you, `init`, `build` | everything |": "| `capsule.json` | вы, `init`, `build` | все |",
   "| `rootfs/` | you, `init`, `build` | `seal`, `run` |": "| `rootfs/` | вы, `init`, `build` | `seal`, `run` |",
-  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal` (когда в политике есть `hosts` или `timelock`) | `run` |"
+  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal` (когда в политике есть `hosts` или `timelock`) | `run` |",
+  "| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |": "| `GPU AVG`, `GPU MAX` | Доля времени GPU, которую заняли её процессы, в процентах от одного GPU. Показывается, когда капсуле из списка был выдан GPU |",
+  "| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |": "| `GMEM AVG`, `GMEM MAX` | Память GPU, которую удерживают её процессы |",
+  "| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |": "| `gpu-unusual`, `gpu-memory-unusual` | Время GPU или память GPU далеко от обычного |"
  }
 }

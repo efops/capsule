@@ -338,9 +338,13 @@ func cmdRun(args []string) error {
 		if err != nil {
 			return refuse(fmt.Errorf("gpus: %w", err))
 		}
-		if spec.GPU, err = host.grant(m.Gpus); err != nil {
+		// The GPUs are marked as this capsule's for as long as this process
+		// lives: one it asked to have to itself is given to no other.
+		var letGo func()
+		if spec.GPU, letGo, err = host.grantFor(m.Gpus); err != nil {
 			return refuse(err)
 		}
+		defer letGo()
 	}
 
 	if m.Latency != nil && m.Latency.Hugepages && rootless {
@@ -526,7 +530,7 @@ func cmdRun(args []string) error {
 	// start the capsule is garbage now: hand that memory back to the system.
 	debug.SetGCPercent(20)
 	debug.FreeOSMemory()
-	telemetry := startTelemetry(cg, m.Name, id)
+	telemetry := startTelemetry(cg, m.Name, id, spec.GPU)
 
 	err = cmd.Wait()
 	code := 0

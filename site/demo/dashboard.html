@@ -99,7 +99,7 @@ footer { color: var(--text-2); font-size: 12px; padding: 8px 0 24px; }
     <div class="scroll"><table id="capsules" hidden>
       <thead><tr>
         <th>Capsule</th><th>State</th><th>Cores in use, over the period</th><th class="r">Cores now</th>
-        <th>Memory now</th><th class="r">Processes</th><th class="r">Runs ended</th><th>Worth a look</th>
+        <th>Memory now</th><th class="gpu" hidden>GPU now</th><th class="r">Processes</th><th class="r">Runs ended</th><th>Worth a look</th>
       </tr></thead>
       <tbody></tbody>
     </table></div>
@@ -196,7 +196,8 @@ function ago(sec) {
 const WEIGHT = { oom: "critical", failing: "critical", throttled: "serious", "near-limit": "serious", climbing: "serious" };
 const LABEL = { oom: "killed for memory", failing: "keeps failing", throttled: "held back by CPU limit", "near-limit": "memory near its limit", climbing: "memory climbing",
   "cpu-unusual": "CPU unusual", "memory-unusual": "memory unusual", "processes-unusual": "processes unusual", "cpu-pressure": "waiting for CPU",
-  "memory-pressure": "waiting for memory", "disk-pressure": "waiting for disk", "writes-unusual": "disk writes unusual", "reads-unusual": "disk reads unusual" };
+  "memory-pressure": "waiting for memory", "disk-pressure": "waiting for disk", "writes-unusual": "disk writes unusual", "reads-unusual": "disk reads unusual",
+  "gpu-unusual": "GPU use unusual", "gpu-memory-unusual": "GPU memory unusual" };
 function mark(code) {
   const weight = WEIGHT[code] || "warning";
   const s = svg("svg", { class: "mark", viewBox: "0 0 10 10", "aria-hidden": "true" });
@@ -245,6 +246,8 @@ function showOverview(o) {
     tile("Memory in use now", bytes(running.reduce((a, c) => a + c.mem, 0)), "across running capsules"));
   $("empty").hidden = o.capsules.length > 0; $("capsules").hidden = o.capsules.length === 0;
   const top = Math.max(0.05, ...o.capsules.flatMap(c => c.spark.filter(v => v != null)));
+  const anyGPU = o.capsules.some(c => c.digest.gpus); // the GPU's column is there when a capsule was given one
+  document.querySelector("#capsules th.gpu").hidden = !anyGPU;
   const rows = o.capsules.map(c => {
     const tr = el("tr", { class: "pick" + (c.name === chosen ? " chosen" : ""), tabindex: "0", "aria-label": "Show " + c.name });
     const open = () => choose(c.name);
@@ -256,6 +259,7 @@ function showOverview(o) {
     tr.append(el("td", {}, el("strong", { text: c.name })),
       el("td", {}, el("span", { class: "state" }, el("span", { class: "dot" + (c.running ? " on" : "") }), c.running ? "running" : c.last ? "stopped, seen " + ago(o.now - c.last) : "stopped")),
       el("td", {}, sparkline(c.spark, top)), el("td", { class: "r num", text: c.running ? cores(c.cpu) : "–" }), mem,
+      ...(anyGPU ? [el("td", { class: "num", text: c.running && c.gpus ? percent(c.gpu || 0) + " · " + bytes(c.gmem || 0) : "–" })] : []),
       el("td", { class: "r num", text: c.running ? String(c.pids) : "–" }), el("td", { class: "r num", text: ended }), notes);
     return tr;
   });
@@ -270,6 +274,11 @@ const CHARTS = [
   { title: "Waiting", unit: "share of the time some task waited", fmt: percent, series: [["pc", "for a CPU", "--s1"], ["pm", "for memory", "--s2"], ["pi", "for a disk", "--s3"]] },
   { title: "Disk", unit: "bytes a second", fmt: rate, series: [["write", "written", "--s1"], ["read", "read", "--s2"]] },
   { title: "Held back", unit: "share of its CPU periods cut short by the limit", fmt: v => percent(v == null ? null : v * 100), series: [["thr", "held back", "--s1"]] },
+];
+// Only for a capsule that was given a GPU in the period.
+const GPU_CHARTS = [
+  { title: "GPU", unit: "share of a GPU's time its processes computed", fmt: percent, series: [["gpu", "GPU", "--s1"]] },
+  { title: "GPU memory", unit: "held by its processes", fmt: bytes, series: [["gmem", "GPU memory", "--s1"]] },
 ];
 function niceTop(v) {
   if (!(v > 0)) return 1;
@@ -354,13 +363,13 @@ function showDetail(d) {
   $("detail").hidden = false;
   $("detail-name").textContent = d.name;
   const g = d.digest;
-  $("detail-sum").textContent = g.samples ? `${g.samples} measurements · ${cores(g.cpu_avg)} cores on average, ${cores(g.cpu_max)} at most · ${bytes(g.mem_avg)} of memory on average, ${bytes(g.mem_max)} at most` : "nothing measured in this period";
+  $("detail-sum").textContent = g.samples ? `${g.samples} measurements · ${cores(g.cpu_avg)} cores on average, ${cores(g.cpu_max)} at most · ${bytes(g.mem_avg)} of memory on average, ${bytes(g.mem_max)} at most${g.gpus ? ` · GPU at ${percent(g.gpu_avg || 0)} on average, ${percent(g.gpu_max || 0)} at most, ${bytes(g.gpu_mem_max || 0)} of its memory at most` : ""}` : "nothing measured in this period";
   const notes = g.notes.map(n => { const li = el("li"); li.append(mark(n.code), el("span", { text: n.text })); return li; });
   if (!notes.length && g.samples) notes.push(el("li", { class: "muted", text: g.baseline ? "Nothing out of the ordinary, compared with " + g.baseline + " earlier measurements." : "Nothing wrong in itself. There is no earlier telemetry to compare it with yet." }));
   $("detail-notes").replaceChildren(...notes);
   const active = document.activeElement && document.activeElement.classList.contains("chart") ? [...$("charts").children].indexOf(document.activeElement) : -1;
   if (hover != null && hover >= d.lines.cpu.length) hover = null;
-  charts = CHARTS.map(spec => draw(spec, d.lines, d.events));
+  charts = (d.lines.gpu ? [...CHARTS.slice(0, 2), ...GPU_CHARTS, ...CHARTS.slice(2)] : CHARTS).map(spec => draw(spec, d.lines, d.events));
   $("charts").replaceChildren(...charts.map(c => c.box));
   if (active >= 0) $("charts").children[active].focus();
   $("charts").hidden = asTable; $("figures").hidden = !asTable;
@@ -373,7 +382,7 @@ function showDetail(d) {
 }
 function figures(d) {
   const l = d.lines, span = l.step * l.cpu.length;
-  const cols = [["cpu", "Cores", cores], ["thr", "Held back", v => percent(v == null ? null : v * 100)], ["mem", "Memory", bytes], ["pids", "Processes", whole], ["pc", "Waiting, CPU", percent], ["pm", "Waiting, memory", percent], ["pi", "Waiting, disk", percent], ["write", "Written", rate], ["read", "Read", rate]];
+  const cols = [["cpu", "Cores", cores], ["thr", "Held back", v => percent(v == null ? null : v * 100)], ["mem", "Memory", bytes], ["pids", "Processes", whole], ["pc", "Waiting, CPU", percent], ["pm", "Waiting, memory", percent], ["pi", "Waiting, disk", percent], ["write", "Written", rate], ["read", "Read", rate], ...(l.gpu ? [["gpu", "GPU", percent], ["gmem", "GPU memory", bytes]] : [])];
   const t = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "When" }), ...cols.map(c => el("th", { class: "r", text: c[1] })))), el("tbody"));
   for (let i = l.cpu.length - 1; i >= 0; i--) {
     if (l.cpu[i] == null) continue;

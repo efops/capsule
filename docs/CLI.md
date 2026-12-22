@@ -259,6 +259,8 @@ ordinary. With no name, every capsule this user has telemetry for.
 | `SAMPLES` | Measurements in the period |
 | `CPU AVG`, `CPU MAX` | Cores in use |
 | `MEM AVG`, `MEM MAX` | Memory in use |
+| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |
+| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |
 | `THROT` | Share of its CPU limit's periods in which it was held back |
 | `OOM` | Times the kernel killed it for memory |
 | `EXITS` | Times it ended |
@@ -292,6 +294,7 @@ program to read.
 | `cpu-unusual`, `memory-unusual`, `processes-unusual` | Far from its usual, above or below |
 | `cpu-pressure`, `memory-pressure`, `disk-pressure` | Waiting far more, or less, than usual |
 | `writes-unusual`, `reads-unusual` | Disk bytes a second far from its usual |
+| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |
 
 The host sets the pace in `/etc/capsule/telemetry` (for a user without
 root, `~/.config/capsule/telemetry`):

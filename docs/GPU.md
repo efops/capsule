@@ -18,6 +18,7 @@ and what is not there yet.
 | See what a host has | `capsule host -gpus` |
 | See whether this host can run a release | `capsule inspect <dir>` |
 | Name the oldest driver the program works with | `"gpus": {"count": 1, "driver": "580"}` |
+| Ask for a GPU that no other capsule is given | `"gpus": {"count": 1, "own": true}` |
 | See it run | [The guide](GUIDE.md#a-model-on-a-gpu), and [a recording](https://runcapsule.io/demo/#gpu) |
 | Whose GPUs | NVIDIA, with the driver the host already runs |
 | With root, without root | Both, and nothing extra to set up for either |
@@ -54,6 +55,29 @@ starts and names both versions, instead of the program finding out.
 
 The host's order is the order of the cards on the bus, the same order the
 driver's own tools use. `capsule host -gpus` prints it.
+
+## A GPU of its own
+
+`own` may be added: the GPUs are then given to no other capsule for as long as this one runs, as `latency.cores` does for processors.
+
+```json
+"gpus": {"count": 1, "own": true}
+```
+
+| Asked | Given |
+|---|---|
+| `count` with `own` | The first GPUs that no capsule is using, or a refusal when too few are left |
+| `count` without `own` | The first GPUs that are no capsule's own; two such capsules may share one |
+| `ids` or `all` with `own` | Those GPUs, or a refusal when a capsule is using one of them |
+| `ids` or `all` without `own` | Those GPUs, or a refusal when one of them is another capsule's own |
+
+On a host with two GPUs, two capsules sealed with `{"count": 1, "own": true}` are given one each, and a third is refused until one of them ends.
+
+The mark is a lock that the kernel keeps on the GPU's device file, held by the process that looks after the capsule. It is the same for capsules started with root and without, nothing is written anywhere for it, and it is gone the moment the capsule is, however it ended.
+
+**What is held.** No other capsule on the host is given that GPU, and the capsule itself has the device file of no other GPU, so its programs can open no second one.
+
+**What is not held.** A program on the host outside capsule can still use the GPU: the driver makes its device files for every user of the host, and `own` is kept among capsules. And `capsule inspect` says what a host has, not what is in use at that moment: a release it would run may still be refused while another capsule has the GPU.
 
 ## What the capsule is given
 
@@ -109,21 +133,27 @@ tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mp
 | `the capsule asks for 2 and this host has 1` | Fewer GPUs than `count` |
 | `this host has no GPU 3` | An index or id in `ids` that is not on this host |
 | `the capsule needs driver 580 or newer and this host has 575.51.03` | The host's driver is older than the `driver` the release was sealed with |
+| `GPU 0 is given to another capsule alone` | A running capsule has that GPU as its `own` |
+| `asks for GPU 0 to itself, and another capsule is using it` | The release wants the GPU as its `own`, and a capsule is running on it |
+| `only 0 are not in use by another capsule` | `count` with `own`, and too few GPUs are free |
 | `/dev/nvidia-uvm is not there` | The driver is loaded but not set up for computing; the message has the command |
 | `no library of that version was found` | The kernel module is there, its user-space part is not |
 | `capsule.json was changed after sealing` | Someone added `gpus` to a sealed release |
 
 Each refusal is written to the host's signed log, like every other.
 
+## What a capsule used
+
+For a capsule that was given GPUs, each line of its telemetry also has the share of GPU time its processes took and the GPU memory they hold. `capsule metrics` shows them as `GPU AVG`, `GPU MAX`, `GMEM AVG` and `GMEM MAX`, the dashboard as a column and two charts, and a level far from the capsule's own usual is noted like any other, as `gpu-unusual` or `gpu-memory-unusual`.
+
+The figures are the driver's: capsule asks the host's `nvidia-smi` about the capsule's own processes, so two capsules on one GPU each show their own share. Time is in percent of one GPU, added up over the GPUs given: two GPUs in full use read 200%. On a host without `nvidia-smi` the figures are zero.
+
 ## Limits
 
-- **A given GPU is shared, not reserved.** Two capsules may be given the
-  same GPU, and neither is held to a share of its memory or its time: the
-  kernel has no control for that as it has for memory and processors.
+- **No share of a GPU can be held.** The memory and the time of a GPU cannot be limited for one capsule: the kernel has no control for them as it has for memory and processors. Capsules given the same GPU compete for it, and one of them can fill its memory. What can be held is a whole GPU, with `own`. A card that its maker lets the host split into separate parts (NVIDIA's MIG) is not handed over part by part: capsule has not been run on one.
 - **A capsule can tell how many GPUs the host has**, though it can open only
   its own: the driver's control device answers that for every caller.
-- **The GPU is not counted.** `capsule metrics` and the dashboard do not
-  show GPU use yet, and `scale` does not follow it.
+- **`scale` does not follow GPU use.** GPU time and GPU memory are measured for each capsule and not acted on: scaling goes by processors and memory.
 - **In a fleet, placement does not look for GPUs.** A host without one
   refuses the release; nothing steers the release to a host that has one.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
@@ -140,5 +170,5 @@ Each refusal is written to the host's signed log, like every other.
   and of the wrong version). It checks what capsule itself does: finding,
   choosing, handing over read-only, leaving out what was not asked for, and
   every refusal above. On a host with 61 cores it also found that a
-  capsule with a small `pids` limit did not start, which is fixed.
-- `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. **Not tried on arm64.**
+  capsule with a small `pids` limit did not start, which is fixed. It also checks that a GPU one capsule has to itself is given to no other until that capsule ends, and, with the stand-in answering for what each process uses, the figures in `capsule metrics`. It passes on x86-64 and on arm64 (Ubuntu 25.04 in a virtual machine).
+- `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. While one capsule had the first GPU to itself, the next that asked for its own was given the second alone, and one that asked for every GPU was refused, with root and without. Two capsules on one GPU there, one answering questions and one idle, each showed its own share of GPU time and memory in `capsule metrics` and on the dashboard. **No real GPU on arm64 was tried**: on arm64 only `test/gpu.sh` ran.

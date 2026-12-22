@@ -260,6 +260,9 @@
   "| File | Written by | Read by |": "| 文件 | 写入者 | 读取者 |",
   "| `capsule.json` | you, `init`, `build` | everything |": "| `capsule.json` | 你、`init`、`build` | 所有命令 |",
   "| `rootfs/` | you, `init`, `build` | `seal`, `run` |": "| `rootfs/` | 你、`init`、`build` | `seal`、`run` |",
-  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal`（当策略中有 `hosts` 或 `timelock` 时） | `run` |"
+  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal`（当策略中有 `hosts` 或 `timelock` 时） | `run` |",
+  "| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |": "| `GPU AVG`、`GPU MAX` | 其进程占用的 GPU 时间份额，以一个 GPU 的百分比表示。当列出的某个胶囊分到了 GPU 时显示 |",
+  "| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |": "| `GMEM AVG`、`GMEM MAX` | 其进程持有的 GPU 内存 |",
+  "| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |": "| `gpu-unusual`、`gpu-memory-unusual` | GPU 时间或 GPU 内存远离其常态 |"
  }
 }
