@@ -1,11 +1,16 @@
 # An inference run for capsule's GPU test: a small convolutional network with fixed random
 # weights classifies a fixed batch of images on the GPU. It says what it was given and what it was not.
-import glob, os, socket, sys, time
+import glob, os, socket, sys, time, warnings
 import torch, torch.nn as nn
 
 print("torch", torch.__version__, "| devices in the capsule:", " ".join(sorted(glob.glob("/dev/nvidia*"))) or "none")
-if not torch.cuda.is_available():
+with warnings.catch_warnings(record=True) as said:
+    warnings.simplefilter("always")
+    there = torch.cuda.is_available()
+if not there:
     print("NO GPU: CUDA is not available in this capsule")
+    for w in said:
+        if "CUDA" in str(w.message): print("  the driver's reason:", str(w.message).split(". ")[0] + ".")
     sys.exit(3)
 dev = torch.device("cuda:0")
 print("gpu:", torch.cuda.get_device_name(0), "| visible GPUs:", torch.cuda.device_count())

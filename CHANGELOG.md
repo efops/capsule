@@ -32,7 +32,8 @@
 
 ### Known issues and limits
 
-- **GPUs were run on one distribution and one kind of card.** `test/gpu-real.sh` passed on Ubuntu 22.04 with an NVIDIA RTX 6000 Ada (driver 580.95.05) in a rented virtual machine: a sealed capsule ran inference in PyTorch on the GPU with root, without root, and without the helper. Not yet on a second distribution, on a host with several GPUs, or on arm64.
+- **GPUs were run on one distribution.** `test/gpu-real.sh` passed on Ubuntu 22.04 in two rented virtual machines: an NVIDIA RTX 6000 Ada with driver 580.95.05, and an RTX 5090 with driver 575.51.03 and NVIDIA's open kernel modules. A sealed capsule ran inference in PyTorch on the GPU with root, without root, and without the helper, with the same answers on both cards. Not yet on a second distribution, on a host with several GPUs, or on arm64.
+- **The CUDA runtime sealed in a capsule must not be newer than the host's driver knows**: a program built for CUDA 13 finds no GPU on a host with driver 575 (CUDA 12.9), though capsule has given it the devices. `capsule inspect` cannot know this beforehand: what is in the root filesystem is the program's business. [docs/GPU.md](docs/GPU.md) says so, and `test/gpu-real.sh` takes the PyTorch built for the host's driver.
 - **A given GPU is shared, not reserved**, and its memory and time are not limited per capsule.
 - **GPU use is not in `capsule metrics` or on the dashboard**, `scale` does not follow it, and a fleet does not place a release by which hosts have a GPU.
 - **NVIDIA only, and not for root filesystems built on musl** (Alpine): the driver's libraries need the GNU C library.
