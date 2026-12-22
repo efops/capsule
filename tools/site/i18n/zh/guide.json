@@ -401,6 +401,6 @@
   "**It can reach nothing.** Its network is `none`, with one published port: the model is in the capsule because the capsule could not fetch it.": "**它无法访问任何地方。** 它的网络是 `none`，只有一个发布的端口：模型放在胶囊里，是因为胶囊无法去下载它。",
   "**A host that cannot give the GPU refuses**, and `capsule inspect` says so beforehand. Add `driver: \"580\"` beside `count` to have a host with an older driver refuse too.": "**给不出 GPU 的主机会拒绝**，而 `capsule inspect` 会事先说明。在 `count` 旁边加上 `driver: \"580\"`，驱动更旧的主机也会拒绝。",
   "[GPU.md](GPU.md) has the rest: asking for particular GPUs, what the host needs, and the limits. [The demo page](https://runcapsule.io/demo/#gpu) has a recording of these steps.": "其余内容见 [GPU.md](GPU.md)：如何指定特定的 GPU、主机需要什么，以及有哪些限制。[演示页面](https://runcapsule.io/demo/#gpu)上有这些步骤的录像。",
-  "| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, and optionally `driver` (see [GPU.md](GPU.md)) |": "| `gpus` | 它可以用来计算的主机图形处理器：`count`、`all` 或 `ids`，以及可选的 `driver`（见 [GPU.md](GPU.md)） |"
+  "| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver` and `own` (see [GPU.md](GPU.md)) |": "| `gpus` | 它可以用来计算的主机图形处理器：`count`、`all` 或 `ids`，以及可选的 `driver` 和 `own`（见 [GPU.md](GPU.md)） |"
  }
 }

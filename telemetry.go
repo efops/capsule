@@ -105,6 +105,9 @@ type sample struct {
 	PI   float64 `json:"pi,omitempty"`   // ... for a disk
 	RB   int64   `json:"rb,omitempty"`   // bytes read from disk
 	WB   int64   `json:"wb,omitempty"`   // bytes written to disk
+	GN   int     `json:"gn,omitempty"`   // GPUs it was given; on every measurement of a capsule that has any
+	GPU  float64 `json:"gpu,omitempty"`  // percent of a GPU's time its processes computed on it, added up over its GPUs
+	GMem int64   `json:"gmem,omitempty"` // bytes of GPU memory its processes hold
 
 	secs float64 // seconds this line covers; worked out when read, for rates
 }
@@ -162,7 +165,12 @@ type telemetryDigest struct {
 	MemLimit  int64   `json:"mem_limit,omitempty"`
 	Throttled float64 `json:"throttled"` // share of its CPU periods, 0 to 1
 	OOMKills  int     `json:"oom_kills"`
-	Baseline  int     `json:"baseline"` // measurements from before, that it was compared with
+	GPUs      int     `json:"gpus,omitempty"`        // GPUs it was given, if any; the four below are only there with it
+	GPUAvg    float64 `json:"gpu_avg,omitempty"`     // percent of a GPU's time
+	GPUMax    float64 `json:"gpu_max,omitempty"`     //
+	GPUMemAvg int64   `json:"gpu_mem_avg,omitempty"` // bytes of GPU memory
+	GPUMemMax int64   `json:"gpu_mem_max,omitempty"` //
+	Baseline  int     `json:"baseline"`              // measurements from before, that it was compared with
 	Notes     []note  `json:"notes"`
 }
 
@@ -217,8 +225,13 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 	if len(now) == 0 {
 		return d
 	}
-	var cpu, mem, thr float64
+	var cpu, mem, thr, gpu, gmem float64
 	for _, s := range now {
+		gpu += s.GPU
+		gmem += float64(s.GMem)
+		d.GPUs = max(d.GPUs, s.GN)
+		d.GPUMax = math.Max(d.GPUMax, s.GPU)
+		d.GPUMemMax = max(d.GPUMemMax, s.GMem)
 		cpu += s.CPU
 		mem += float64(s.Mem)
 		thr += min(s.Thr, 1) // telemetry from before 0.13.0 can say more
@@ -231,6 +244,9 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 	}
 	n := float64(len(now))
 	d.CPUAvg, d.MemAvg, d.Throttled = cpu/n, int64(mem/n), thr/n
+	if d.GPUs > 0 {
+		d.GPUAvg, d.GPUMemAvg = math.Round(gpu/n*10)/10, int64(gmem/n)
+	}
 
 	add := func(code string, value float64, text string, args ...any) {
 		d.Notes = append(d.Notes, note{Code: code, Value: math.Round(value*100) / 100, Text: fmt.Sprintf(text, args...)})
@@ -329,6 +345,19 @@ func digestTelemetry(name string, all []sample, since time.Time) telemetryDigest
 		rate := func(v float64) string { return sizeText(int64(v)) + " a second" }
 		compare("writes-unusual", "writing to disk", 256<<10, func(s sample) float64 { return perSecond(s.WB, s.secs) }, rate)
 		compare("reads-unusual", "reading from disk", 256<<10, func(s sample) float64 { return perSecond(s.RB, s.secs) }, rate)
+		if d.GPUs > 0 {
+			// Only against measurements that had a GPU too: a release that gained one is not unusual for it.
+			withGPU := before[:0:0]
+			for _, s := range before {
+				if s.GN > 0 {
+					withGPU = append(withGPU, s)
+				}
+			}
+			if before = withGPU; len(before) >= baselineMin {
+				compare("gpu-unusual", "GPU use", 5, func(s sample) float64 { return s.GPU }, percent)
+				compare("gpu-memory-unusual", "GPU memory", 64<<20, func(s sample) float64 { return float64(s.GMem) }, func(v float64) string { return sizeText(int64(v)) })
+			}
+		}
 	}
 	return d
 }
@@ -467,10 +496,22 @@ func reportTelemetry(w io.Writer, names []string, since time.Duration, asJSON bo
 		fmt.Fprintln(w, "no telemetry on this host yet: it is written while a capsule runs")
 		return nil
 	}
-	fmt.Fprintf(w, "%-20s %8s %9s %9s %9s %9s %6s %5s %6s\n", "CAPSULE", "SAMPLES", "CPU AVG", "CPU MAX", "MEM AVG", "MEM MAX", "THROT", "OOM", "EXITS")
+	// The GPU's columns are there when a capsule in the list was given one.
+	withGPU := slices.ContainsFunc(digests, func(d telemetryDigest) bool { return d.GPUs > 0 })
+	fmt.Fprintf(w, "%-20s %8s %9s %9s %9s %9s %6s %5s %6s", "CAPSULE", "SAMPLES", "CPU AVG", "CPU MAX", "MEM AVG", "MEM MAX", "THROT", "OOM", "EXITS")
+	if withGPU {
+		fmt.Fprintf(w, " %8s %8s %9s %9s", "GPU AVG", "GPU MAX", "GMEM AVG", "GMEM MAX")
+	}
+	fmt.Fprintln(w)
 	for _, d := range digests {
-		fmt.Fprintf(w, "%-20s %8d %9.2f %9.2f %9s %9s %5.0f%% %5d %6d\n", d.Capsule, d.Samples, d.CPUAvg, d.CPUMax,
+		fmt.Fprintf(w, "%-20s %8d %9.2f %9.2f %9s %9s %5.0f%% %5d %6d", d.Capsule, d.Samples, d.CPUAvg, d.CPUMax,
 			sizeText(d.MemAvg), sizeText(d.MemMax), d.Throttled*100, d.OOMKills, d.Exits)
+		if d.GPUs > 0 {
+			fmt.Fprintf(w, " %7.0f%% %7.0f%% %9s %9s", d.GPUAvg, d.GPUMax, sizeText(d.GPUMemAvg), sizeText(d.GPUMemMax))
+		} else if withGPU {
+			fmt.Fprintf(w, " %8s %8s %9s %9s", "-", "-", "-", "-")
+		}
+		fmt.Fprintln(w)
 	}
 	quiet := true
 	for _, d := range digests {

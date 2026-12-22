@@ -7,7 +7,7 @@
 # on a real GPU is checked on a host that has one (see docs/GPU.md).
 # As root:
 #   sudo sh test/gpu.sh /usr/local/bin/capsule
-# Without root (it uses sudo once, to make the stand-in device files):
+# Without root (it uses sudo to make the stand-in device files and remove them):
 #   sh test/gpu.sh /usr/local/bin/capsule
 set -eu
 CAPSULE=$(realpath "$1")
@@ -15,7 +15,7 @@ BUSYBOX=$(command -v busybox)
 W=$(mktemp -d)
 export CAPSULE_CONFIG="$W/conf" CAPSULE_DATA="$W/data" CAPSULE_RUN="$W/run"
 if [ "$(id -u)" = 0 ]; then AS=; else AS=sudo; sudo -n true 2>/dev/null || { echo "needs sudo, to make the stand-in device files"; exit 1; }; fi
-cleanup() { set +e; $AS rm -rf "$W/host/dev" "$W/half/dev"; rm -rf "$W"; }
+cleanup() { set +e; $AS umount "$W/host/dev" "$W/half/dev" 2>/dev/null; $AS rm -rf "$W/host/dev" "$W/half/dev"; rm -rf "$W"; }
 trap cleanup EXIT
 cd "$W"
 fail() { echo "FAIL: $1"; exit 1; }
@@ -44,7 +44,23 @@ host() { # $1 = folder, the rest = device files to make
   echo /usr/lib/extra > "$H/etc/ld.so.conf.d/nvidia.conf"
   cp "$LIB" "$H/usr/lib64/libcuda.so.111.1"            # of another driver version: not the host's
   echo "not a library" > "$H/usr/lib64/libnvidia-fake.so.$V"
-  printf '#!/bin/sh\necho stand-in smi\n' > "$H/usr/bin/nvidia-smi"; chmod 755 "$H/usr/bin/nvidia-smi"
+  # The stand-in for the driver's tool. Asked what each process does on the GPUs,
+  # it says the same of every process there is: 7% of GPU 0 and 100 MB of its memory.
+  cat > "$H/usr/bin/nvidia-smi" <<'SMI'
+#!/bin/sh
+if [ "${1:-}" = pmon ]; then
+  echo "# gpu         pid   type     sm    mem     fb    command"
+  echo "# Idx           #    C/G      %      %     MB    name"
+  for p in /proc/[0-9]*; do echo "    0   ${p#/proc/}     C      7      1    100    stand-in"; done
+else
+  echo stand-in smi
+fi
+SMI
+  chmod 755 "$H/usr/bin/nvidia-smi"
+  # The device files are opened, to mark a GPU as in use, and a temporary
+  # folder is often on a filesystem that lets no device be opened: they get
+  # a small one of their own.
+  $AS mount -t tmpfs -o mode=755 tmpfs "$H/dev"
   for d in "$@"; do $AS mknod -m 666 "$H/dev/$d" c 1 3; done
 }
 host "$W/host" nvidiactl nvidia-uvm nvidia0 nvidia1
@@ -93,6 +109,45 @@ capsule write "echo x >> /usr/lib/capsule-gpu/libcuda.so.$V; echo x > /usr/lib/c
 out=$(run write || true)
 echo "$out" | grep -q 'Read-only' && [ "$(echo "$out" | tail -n 1)" = 0 ] && [ "$(sha256sum "$W/host/usr/lib64/libcuda.so.$V" | cut -d' ' -f1)" = "$SUM" ] \
   && pass "the capsule cannot change the host's libraries, nor add to them" || fail "writable: $out"
+
+# ---- what it does on the GPU is measured, for the capsule's own processes only ----
+echo "every 1s" > "$CAPSULE_CONFIG/telemetry"
+capsule meter 'sleep 4' ',"gpus":{"count":1}'; seal meter
+run meter >/dev/null || true
+out=$("$CAPSULE" metrics -json meter)
+echo "$out" | grep -q '"gpus": 1' && echo "$out" | grep -q -E '"gpu_max": (7|14),' && echo "$out" | grep -q -E '"gpu_mem_max": (104857600|209715200),' \
+  && pass "metrics has the GPU use and GPU memory of the capsule's processes, and of no other process" || fail "metrics: $out"
+"$CAPSULE" metrics meter | grep -q 'GPU AVG' && pass "capsule metrics shows the GPU's columns for it" || fail "metrics table: $("$CAPSULE" metrics meter)"
+capsule nometer 'sleep 2'; seal nometer
+run nometer >/dev/null || true
+"$CAPSULE" metrics -json nometer | grep -q gpu && fail "a capsule without a GPU has GPU figures: $("$CAPSULE" metrics -json nometer)" || pass "a capsule that was given no GPU has no GPU figures"
+rm -f "$CAPSULE_CONFIG/telemetry"
+
+# ---- a GPU of its own: given to no other capsule while it runs ----
+capsule mine "$DEVS; sleep 5" ',"gpus":{"count":1,"own":true}'; seal mine
+capsule second "$DEVS" ',"gpus":{"count":1,"own":true}'; seal second
+capsule every "$DEVS" ',"gpus":{"all":true}'; seal every
+capsule first "$DEVS" ',"gpus":{"ids":["0"]}'; seal first
+capsule greedy "$DEVS" ',"gpus":{"all":true,"own":true}'; seal greedy
+"$CAPSULE" inspect -trust dev.pub mine | grep -q 'gpus *1, shared with no other capsule' && pass "inspect says the release wants its GPU to itself" || fail "inspect own: $("$CAPSULE" inspect -trust dev.pub mine)"
+run mine > mine.out & HOLDER=$!
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q nvidia mine.out 2>/dev/null && break; sleep 0.2; done
+[ "$(cat mine.out)" = "nvidia-uvm nvidia1 nvidiactl" ] && pass "a capsule that asks for a GPU of its own is given the first" || fail "own: $(cat mine.out)"
+[ "$(run second)" = "nvidia-uvm nvidia0 nvidiactl" ] && pass "while it runs, a second that asks for its own is given the other GPU" || fail "second own: $(run second)"
+[ "$(run one)" = "nvidia-uvm nvidia0 nvidiactl" ] && pass "and an ordinary capsule asking for one is given the GPU that is nobody's own" || fail "ordinary beside own: $(run one)"
+run first | grep -q 'GPU 0 is given to another capsule alone' && pass "a capsule that names the GPU another has to itself is refused" || fail "named: $(run first)"
+run every | grep -q 'GPU 0 is given to another capsule alone' && pass "so is one that asks for every GPU" || fail "all: $(run every)"
+run greedy | grep -q 'asks for GPU 0 to itself, and another capsule is using it' && pass "and one that wants every GPU to itself" || fail "greedy: $(run greedy)"
+"$CAPSULE" log 2>/dev/null | grep -q 'given to another capsule alone' && pass "the refusal is in the host's log" || fail "log: $("$CAPSULE" log 2>&1 | tail -3)"
+wait $HOLDER || true
+[ "$(run every)" = "nvidia-uvm nvidia0 nvidia1 nvidiactl" ] && pass "when it has ended, its GPU is anyone's again" || fail "after: $(run every)"
+capsule shared "$DEVS; sleep 5" ',"gpus":{"count":1}'; seal shared
+run shared > shared.out & HOLDER=$!
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q nvidia shared.out 2>/dev/null && break; sleep 0.2; done
+[ "$(run second)" = "nvidia-uvm nvidia0 nvidiactl" ] && pass "a capsule that wants its own passes over a GPU an ordinary capsule is using" || fail "own beside ordinary: $(run second)"
+[ "$(run one)" = "nvidia-uvm nvidia1 nvidiactl" ] && pass "and two ordinary capsules share one" || fail "shared: $(run one)"
+run greedy | grep -q 'another capsule is using it' && pass "a GPU in use is not given to a capsule alone" || fail "greedy beside ordinary: $(run greedy)"
+wait $HOLDER || true
 
 # ---- a capsule that does not ask ----
 capsule plain "$DEVS; echo [\$LD_LIBRARY_PATH]; ls /usr/lib 2>/dev/null | grep -c capsule-gpu"; seal plain

@@ -206,6 +206,9 @@ type dashboardCapsule struct {
 	Mem     int64           `json:"mem"`
 	Limit   int64           `json:"limit,omitempty"`
 	Pids    int             `json:"pids"`
+	GPUs    int             `json:"gpus,omitempty"` // GPUs its running instances were given
+	GPU     float64         `json:"gpu,omitempty"`  // percent of a GPU's time, as last measured
+	GMem    int64           `json:"gmem,omitempty"` // bytes of GPU memory
 	Digest  telemetryDigest `json:"digest"`
 	Spark   []*float64      `json:"spark"` // cores in use across the period
 }
@@ -258,6 +261,9 @@ func (d *dashboard) overview(since time.Duration) (any, error) {
 				c.Mem += s.Mem
 				c.Limit += s.Lim
 				c.Pids += s.Pids
+				c.GPUs += s.GN
+				c.GPU += s.GPU
+				c.GMem += s.GMem
 			}
 		}
 		c.Spark = dashboardSeries(all, now.Add(-since).Unix(), now.Unix(), 60).CPU
@@ -280,6 +286,8 @@ type dashboardLines struct {
 	PI    []*float64 `json:"pi"`              // ... a disk
 	Read  []*float64 `json:"read"`            // bytes a second
 	Write []*float64 `json:"write"`           //
+	GPU   []*float64 `json:"gpu,omitempty"`   // percent of a GPU's time; only for a capsule that was given a GPU in the period
+	GMem  []*float64 `json:"gmem,omitempty"`  // bytes of GPU memory
 	Limit int64      `json:"limit,omitempty"` // memory limit, if it was the same throughout
 	// Bridge is how many empty steps in a row are no gap at all, only steps
 	// finer than the capsule was measured: a line is drawn across that many.
@@ -294,7 +302,8 @@ type dashboardLines struct {
 // therefore not counted as if they had run together.
 func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 	step := float64(to-from) / float64(points)
-	type moment struct{ cpu, thr, mem, pids, pc, pm, pi, read, write float64 }
+	type moment struct{ cpu, thr, mem, pids, pc, pm, pi, read, write, gpu, gmem float64 }
+	withGPU := false
 	steps := make([]map[int64]*moment, points)
 	var spacings []float64
 	lastAt := map[string]int64{}
@@ -323,6 +332,9 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 		m.cpu += s.CPU
 		m.mem += float64(s.Mem)
 		m.pids += float64(s.Pids)
+		m.gpu += s.GPU
+		m.gmem += float64(s.GMem)
+		withGPU = withGPU || s.GN > 0
 		m.thr, m.pc, m.pm, m.pi = max(m.thr, min(s.Thr, 1)), max(m.pc, s.PC), max(m.pm, s.PM), max(m.pi, s.PI)
 		if seen && s.T > prev {
 			spacings = append(spacings, float64(s.T-prev))
@@ -336,12 +348,17 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 	l := dashboardLines{From: from, Step: step}
 	mk := func() []*float64 { return make([]*float64, points) }
 	l.CPU, l.Thr, l.Mem, l.Pids, l.PC, l.PM, l.PI, l.Read, l.Write = mk(), mk(), mk(), mk(), mk(), mk(), mk(), mk(), mk()
+	if withGPU {
+		l.GPU, l.GMem = mk(), mk()
+	}
 	for i, moments := range steps {
 		if moments == nil {
 			continue
 		}
-		var cpu, thr, mem, pids, pc, pm, pi, read, write float64
+		var cpu, thr, mem, pids, pc, pm, pi, read, write, gpu, gmem float64
 		for _, m := range moments {
+			gpu += m.gpu
+			gmem = max(gmem, m.gmem)
 			cpu += m.cpu
 			thr += m.thr
 			read += m.read
@@ -351,6 +368,10 @@ func dashboardSeries(all []sample, from, to int64, points int) dashboardLines {
 		}
 		n := float64(len(moments))
 		cpu, thr, read, write = cpu/n, thr/n, read/n, write/n
+		if withGPU {
+			gpu /= n
+			l.GPU[i], l.GMem[i] = &gpu, &gmem
+		}
 		l.CPU[i], l.Thr[i], l.Mem[i], l.Pids[i], l.PC[i], l.PM[i], l.PI[i], l.Read[i], l.Write[i] = &cpu, &thr, &mem, &pids, &pc, &pm, &pi, &read, &write
 	}
 	if len(limits) == 1 {

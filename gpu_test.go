@@ -47,6 +47,9 @@ func TestGpusInTheManifest(t *testing.T) {
 		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"580.65.06"}}`:  "",
 		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"newest"}}`:     "is not a version",
 		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"580."}}`:       "is not a version",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"own":true}}`:            "",
+		`{"name":"a","command":["/x"],"gpus":{"all":true,"own":true}}`:           "",
+		`{"name":"a","command":["/x"],"gpus":{"own":true}}`:                      "only one of the three",
 		`{"name":"a","command":["/x"],"gpus":{"count":1,"maker":"x"}}`:           "unknown field",
 	} {
 		_, err := parseManifest([]byte(manifest))
@@ -173,5 +176,44 @@ func TestGpuDriverRequirement(t *testing.T) {
 	}
 	if got := (&Gpus{Count: 1, Driver: "580"}).String(); got != "1, with driver 580 or newer" {
 		t.Errorf("String: %q", got)
+	}
+}
+
+func TestGPUUseOfProcesses(t *testing.T) {
+	out := `# gpu         pid   type     sm    mem    enc    dec    jpg    ofa     fb   ccpm    command 
+# Idx           #    C/G      %      %      %      %      %      %     MB     MB    name 
+    0      29183     C     14      8      -      -      -      -   4282      0    python3        
+    0      29189     C      -      -      -      -      -      -   4192      0    python3        
+    1      29183     C     40      2      -      -      -      -    100      0    python3        
+    1          -     -      -      -      -      -      -      -      -      -    -              
+`
+	for _, c := range []struct {
+		pids    []int
+		percent float64
+		memory  int64
+	}{
+		{[]int{29183}, 54, 4382 << 20}, // on two GPUs: added up
+		{[]int{29189}, 0, 4192 << 20},  // holds memory, computes nothing
+		{[]int{29183, 29189, 7}, 54, 8574 << 20},
+		{[]int{7}, 0, 0}, // none of its processes is on a GPU
+	} {
+		pids := map[int]bool{}
+		for _, p := range c.pids {
+			pids[p] = true
+		}
+		if percent, memory := parseGPUUse(out, pids); percent != c.percent || memory != c.memory {
+			t.Errorf("%v: %v%% and %d bytes, want %v%% and %d", c.pids, percent, memory, c.percent, c.memory)
+		}
+	}
+	// An older driver's columns, in another order and fewer: found by name.
+	older := "# gpu   pid  type    fb    sm   mem   command\n# Idx     #   C/G    MB     %     %   name\n    0    42     C   512    90    10   x\n"
+	if percent, memory := parseGPUUse(older, map[int]bool{42: true}); percent != 90 || memory != 512<<20 {
+		t.Errorf("another order of columns: %v%% and %d", percent, memory)
+	}
+	// A tool that says something else measures nothing and breaks nothing.
+	for _, junk := range []string{"", "stand-in smi\n", "# gpu pid\n 0 x\n", "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.\n"} {
+		if percent, memory := parseGPUUse(junk, map[int]bool{42: true}); percent != 0 || memory != 0 {
+			t.Errorf("%q: %v%% and %d", junk, percent, memory)
+		}
 	}
 }

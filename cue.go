@@ -100,6 +100,7 @@ const cueSchema = `
 		ids?: [...string]
 		kind?: "nvidia"
 		driver?: string
+		own?:    bool
 	}
 	latency?: {
 		cores?:       int & >0

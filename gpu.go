@@ -2,11 +2,13 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"debug/elf"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -14,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Gpus is what a capsule asks for of the host's graphics processors. It is
@@ -31,6 +34,10 @@ type Gpus struct {
 	// that runtime was made for gives it no GPU. A host with an older driver
 	// refuses the capsule before it starts, with both versions.
 	Driver string `json:"driver,omitempty"`
+	// Own asks for the GPUs to be given to no other capsule while this one
+	// runs, as latency.cores does for processors. It holds among capsules:
+	// see claim.
+	Own bool `json:"own,omitempty"`
 }
 
 var gpuDriverRE = regexp.MustCompile(`^[0-9]{2,4}(\.[0-9]{1,4}){0,2}$`)
@@ -100,6 +107,9 @@ func (g *Gpus) String() string {
 		which = "every one the host has"
 	case len(g.IDs) > 0:
 		which = strings.Join(g.IDs, ", ")
+	}
+	if g.Own {
+		which += ", shared with no other capsule"
 	}
 	if g.Driver != "" {
 		which += ", with driver " + g.Driver + " or newer"
@@ -256,13 +266,131 @@ var gpuTools = []string{"nvidia-smi", "nvidia-debugdump", "nvidia-cuda-mps-contr
 // libraries, which have to be the host's own because they must be of the
 // version of the driver in the kernel.
 func (h *gpuHost) grant(g *Gpus) (*gpuGrant, error) {
-	if g.Driver != "" && driverOlder(h.Version, g.Driver) {
-		return nil, fmt.Errorf("gpus: the capsule needs driver %s or newer and this host has %s", g.Driver, h.Version)
+	if err := h.driverFits(g); err != nil {
+		return nil, err
 	}
 	given, err := h.choose(g)
 	if err != nil {
 		return nil, err
 	}
+	return h.grantOf(given)
+}
+
+func (h *gpuHost) driverFits(g *Gpus) error {
+	if g.Driver != "" && driverOlder(h.Version, g.Driver) {
+		return fmt.Errorf("gpus: the capsule needs driver %s or newer and this host has %s", g.Driver, h.Version)
+	}
+	return nil
+}
+
+// grantFor is grant for a capsule that is about to run: the GPUs are also
+// claimed, and stay claimed until the release it returns is called.
+func (h *gpuHost) grantFor(g *Gpus) (*gpuGrant, func(), error) {
+	if err := h.driverFits(g); err != nil {
+		return nil, nil, err
+	}
+	given, release, err := h.claim(g)
+	if err != nil {
+		return nil, nil, err
+	}
+	grant, err := h.grantOf(given)
+	if err != nil {
+		release()
+		return nil, nil, err
+	}
+	return grant, release, nil
+}
+
+// claim chooses the GPUs as choose does and marks them as in use by a
+// capsule, so that a GPU one capsule asked to have to itself ("own") is
+// given to no other. The mark is a lock on the GPU's device file, held by
+// the process that looks after the capsule: shared for an ordinary capsule,
+// exclusive for one that asked for its own. The kernel keeps it, so it is
+// the same for capsules started with root and without, needs nothing
+// written anywhere, and is gone the moment the holder is, however it ends.
+//
+// With count, the GPUs are the first that can be had: one held as another
+// capsule's own is passed over, and a capsule that wants its own passes
+// over every GPU a capsule is using.
+//
+// It holds among capsules. The driver makes its device files for every user
+// of the host, and a program outside capsule that opens one takes no lock.
+func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
+	var held []*os.File
+	release := func() {
+		for _, f := range held {
+			f.Close()
+		}
+	}
+	take := func(d gpuDevice) (bool, error) {
+		f, err := os.Open(h.Root + "/dev/nvidia" + strconv.Itoa(d.Minor))
+		if err != nil {
+			return false, fmt.Errorf("gpus: GPU %d: %w", d.Index, err)
+		}
+		if err := gpuLock(f, g.Own); err != nil {
+			f.Close()
+			if errors.Is(err, errGPUHeld) {
+				return false, nil
+			}
+			return false, fmt.Errorf("gpus: GPU %d: %w", d.Index, err)
+		}
+		held = append(held, f)
+		return true, nil
+	}
+	held1 := func(d gpuDevice) error {
+		if g.Own {
+			return fmt.Errorf("gpus: the capsule asks for GPU %d to itself, and another capsule is using it", d.Index)
+		}
+		return fmt.Errorf("gpus: GPU %d is given to another capsule alone", d.Index)
+	}
+	if g.Count > 0 {
+		if g.Count > len(h.Devices) {
+			return nil, nil, fmt.Errorf("gpus: the capsule asks for %d and this host has %d", g.Count, len(h.Devices))
+		}
+		var given []gpuDevice
+		for _, d := range h.Devices {
+			got, err := take(d)
+			if err != nil {
+				release()
+				return nil, nil, err
+			}
+			if got {
+				if given = append(given, d); len(given) == g.Count {
+					return given, release, nil
+				}
+			}
+		}
+		release()
+		if len(h.Devices) == 0 {
+			_, err := h.choose(g)
+			return nil, nil, err
+		}
+		if g.Own {
+			return nil, nil, fmt.Errorf("gpus: the capsule asks for %d to itself, and of this host's %d only %d are not in use by another capsule", g.Count, len(h.Devices), len(given))
+		}
+		return nil, nil, fmt.Errorf("gpus: the capsule asks for %d, and of this host's %d only %d are not given to another capsule alone", g.Count, len(h.Devices), len(given))
+	}
+	given, err := h.choose(g)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, d := range given {
+		got, err := take(d)
+		if err == nil && !got {
+			err = held1(d)
+		}
+		if err != nil {
+			release()
+			return nil, nil, err
+		}
+	}
+	return given, release, nil
+}
+
+var errGPUHeld = errors.New("held by another capsule")
+
+// grantOf works out what a capsule needs to use these processors.
+func (h *gpuHost) grantOf(given []gpuDevice) (*gpuGrant, error) {
 	out := &gpuGrant{Version: h.Version, Given: given, Root: h.Root, Links: map[string]string{}}
 	isDevice := func(path string) bool {
 		st, err := os.Stat(h.Root + path)
@@ -418,4 +546,85 @@ func libraryDirs(files []string) []string {
 		}
 	}
 	return dirs
+}
+
+// smi is the host's nvidia-smi, if the driver came with it.
+func (g *gpuGrant) smi() string {
+	for _, bin := range g.Bins {
+		if filepath.Base(bin) == "nvidia-smi" {
+			return filepath.Join(g.Root, bin)
+		}
+	}
+	return ""
+}
+
+// gpuUse is what the processes in pids are doing on the host's GPUs: the
+// percent of a GPU's time they computed on it, added up over GPUs, and the
+// bytes of GPU memory they hold. The driver keeps these per process and its
+// own tool prints them; there is no file of the kernel's to read them from,
+// as there is for memory and CPU. A host without the tool, or a tool that
+// answers something else, gives zeros: a measurement never stops a capsule.
+func gpuUse(smi string, pids map[int]bool) (percent float64, memory int64) {
+	if smi == "" || len(pids) == 0 {
+		return 0, 0
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, smi, "pmon", "-c", "1", "-s", "um").Output()
+	if err != nil {
+		return 0, 0
+	}
+	return parseGPUUse(string(out), pids)
+}
+
+// parseGPUUse reads `nvidia-smi pmon -c 1 -s um`. Its first line names the
+// columns, which differ between driver versions, so they are found by name:
+//
+//	# gpu         pid   type     sm    mem    enc    dec    jpg    ofa     fb   ccpm    command
+//	# Idx           #    C/G      %      %      %      %      %      %     MB     MB    name
+//	    0      29183     C     14      8      -      -      -      -   4282      0    python3
+//
+// sm is the percent of the time the process had a kernel running on the GPU
+// and fb the megabytes of its memory it holds. "-" is nothing to report.
+func parseGPUUse(out string, pids map[int]bool) (percent float64, memory int64) {
+	pidAt, smAt, fbAt := -1, -1, -1
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if fields[0] == "#" {
+			if len(fields) > 1 && fields[1] == "gpu" {
+				for i, name := range fields[1:] {
+					switch name {
+					case "pid":
+						pidAt = i
+					case "sm":
+						smAt = i
+					case "fb":
+						fbAt = i
+					}
+				}
+			}
+			continue
+		}
+		if pidAt < 0 || pidAt >= len(fields) {
+			continue
+		}
+		pid, err := strconv.Atoi(fields[pidAt])
+		if err != nil || !pids[pid] {
+			continue
+		}
+		if smAt >= 0 && smAt < len(fields) {
+			if v, err := strconv.ParseFloat(fields[smAt], 64); err == nil && v >= 0 && v <= 100 {
+				percent += v
+			}
+		}
+		if fbAt >= 0 && fbAt < len(fields) {
+			if v, err := strconv.ParseInt(fields[fbAt], 10, 64); err == nil && v >= 0 {
+				memory += v << 20
+			}
+		}
+	}
+	return percent, memory
 }

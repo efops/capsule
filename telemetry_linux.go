@@ -19,6 +19,8 @@ type recorder struct {
 	done              sync.WaitGroup
 	last              counters
 	lastAt            time.Time
+	gpus              int    // how many GPUs the capsule was given
+	smi               string // the host's nvidia-smi, which says what each process does on them; "" without one
 }
 
 // counters are the kernel's running totals a sample is the difference of.
@@ -31,7 +33,7 @@ type counters struct {
 
 // startTelemetry begins recording, unless the host has turned it off. It
 // never stops a capsule from running: a host that cannot record runs it unrecorded.
-func startTelemetry(cg, name, id string) *recorder {
+func startTelemetry(cg, name, id string, gpu *gpuGrant) *recorder {
 	settings, err := readTelemetrySettings()
 	if err != nil || settings.off {
 		return nil
@@ -50,6 +52,9 @@ func startTelemetry(cg, name, id string) *recorder {
 	}
 	_, short, _ := strings.Cut(id, name+"-")
 	r := &recorder{cg: cg, dir: dir, instance: short, every: settings.every, stop: make(chan struct{})}
+	if gpu != nil {
+		r.gpus, r.smi = len(gpu.Given), gpu.smi()
+	}
 	r.last, r.lastAt = r.read(), time.Now()
 	r.write(sample{T: r.lastAt.Unix(), I: r.instance, Ev: "start", Lim: r.number("memory.max")})
 	r.done.Add(1)
@@ -154,6 +159,10 @@ func (r *recorder) sample() sample {
 		RB:   c.readBytes - r.last.readBytes,
 		WB:   c.writtenBytes - r.last.writtenBytes,
 	}
+	if r.gpus > 0 {
+		s.GN = r.gpus
+		s.GPU, s.GMem = gpuUse(r.smi, cgroupPids(r.cg))
+	}
 	r.last, r.lastAt = c, now
 	return s
 }
@@ -172,4 +181,22 @@ func (r *recorder) write(s sample) {
 	}
 	f.Write(append(line, '\n'))
 	f.Close()
+}
+
+// cgroupPids is every process in a cgroup and in the cgroups under it.
+func cgroupPids(cg string) map[int]bool {
+	pids := map[int]bool{}
+	filepath.WalkDir(cg, func(path string, d os.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return nil
+		}
+		raw, _ := os.ReadFile(filepath.Join(path, "cgroup.procs"))
+		for _, word := range strings.Fields(string(raw)) {
+			if pid, err := strconv.Atoi(word); err == nil {
+				pids[pid] = true
+			}
+		}
+		return nil
+	})
+	return pids
 }

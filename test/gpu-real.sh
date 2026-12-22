@@ -91,6 +91,32 @@ if [ "$HAVE" -ge 2 ]; then
   done
   again '{"all":true}'
   echo "$out" | grep -q "visible GPUs: $HAVE$" && [ "$(echo "$out" | grep -c '^also on GPU .*: the same answers$')" = "$LAST" ] && pass "all: the program sees $HAVE GPUs and computes the same answers on each" || fail "all: $out"
+  # A GPU of its own: while one capsule has the first to itself, the next
+  # that asks for its own is given the second, and nobody is given the first.
+  mkdir -p hold; cp -al infer/rootfs hold/rootfs
+  printf '{"name":"hold","command":["/usr/bin/python3","-c","import time; time.sleep(600)"],"limits":{"memory":"1G","pids":64},"gpus":{"count":1,"own":true}}\n' > hold/capsule.json
+  "$CAPSULE" seal -key dev.key hold >/dev/null
+  "$CAPSULE" run hold > hold.out 2>&1 & HOLDER=$!
+  for i in $(seq 1 50); do [ -n "$(pgrep -P $HOLDER 2>/dev/null)" ] && break; sleep 0.2; done; sleep 1
+  again '{"count":1,"own":true}'
+  echo "$out" | grep -q 'devices in the capsule:.*/dev/nvidia1 ' && ! echo "$out" | grep -q '/dev/nvidia0 ' && echo "$out" | grep -q 'visible GPUs: 1$' && [ "$(echo "$out" | grep '^answer')" = "$ANSWER" ] \
+    && pass "own: while a capsule has GPU 0 to itself, the next that asks for its own is given GPU 1 alone, and the same answers" || fail "own: $out"
+  printf '{"name":"infer","command":["/usr/bin/python3","/app/infer.py"],"limits":{"memory":"16G","pids":512},"gpus":{"all":true}}\n' > infer/capsule.json
+  "$CAPSULE" seal -key dev.key infer >/dev/null
+  "$CAPSULE" run infer 2>&1 | grep -q 'GPU 0 is given to another capsule alone' && pass "own: a capsule that asks for every GPU is refused meanwhile" || fail "own, all: $("$CAPSULE" run infer 2>&1 | tail -1)"
+  if [ -n "${USER_TOO:-}" ]; then
+    O=/home/$USER_TOO/capsule-gpu-own; OID=$(id -u "$USER_TOO")
+    rm -rf "$O"; mkdir -p "$O/c/rootfs/bin" "$O/conf/trust.d"; cp "$CAPSULE" "$O/c/rootfs/bin/x"; cp dev.key dev.pub "$O/"; cp dev.pub "$O/conf/trust.d/"
+    printf '{"name":"other","command":["/bin/x","version"],"gpus":{"ids":["0"]}}\n' > "$O/c/capsule.json"
+    chown -R "$USER_TOO" "$O"
+    msg=$(su - "$USER_TOO" -c "export XDG_RUNTIME_DIR=/run/user/$OID DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$OID/bus CAPSULE_CONFIG=$O/conf CAPSULE_DATA=$O/data CAPSULE_RUN=$O/run; cd $O; $CAPSULE seal -key dev.key c >/dev/null; $CAPSULE run c" 2>&1 || true)
+    echo "$msg" | grep -q 'GPU 0 is given to another capsule alone' && pass "own: nor is it given to a capsule of a user without root" || fail "own, another user: $msg"
+    rm -rf "$O"
+  fi
+  kill $HOLDER 2>/dev/null; wait $HOLDER 2>/dev/null || true
+  again '{"all":true}'
+  echo "$out" | grep -q "visible GPUs: $HAVE$" && pass "own: when it has ended, every GPU can be given again" || fail "own, afterwards: $out"
+  rm -rf hold
   again '{"count":1}'
 else
   echo "skip several GPUs: this host has one"

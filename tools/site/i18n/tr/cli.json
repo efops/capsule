@@ -260,6 +260,9 @@
   "| File | Written by | Read by |": "| Dosya | Yazan | Okuyan |",
   "| `capsule.json` | you, `init`, `build` | everything |": "| `capsule.json` | siz, `init`, `build` | her şey |",
   "| `rootfs/` | you, `init`, `build` | `seal`, `run` |": "| `rootfs/` | siz, `init`, `build` | `seal`, `run` |",
-  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal` (ilkede `hosts` ya da `timelock` varsa) | `run` |"
+  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal` (ilkede `hosts` ya da `timelock` varsa) | `run` |",
+  "| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |": "| `GPU AVG`, `GPU MAX` | Süreçlerinin aldığı GPU zamanı payı, bir GPU'nun yüzdesi olarak. Listelenen bir kapsüle GPU verilmişse gösterilir |",
+  "| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |": "| `GMEM AVG`, `GMEM MAX` | Süreçlerinin tuttuğu GPU belleği |",
+  "| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |": "| `gpu-unusual`, `gpu-memory-unusual` | GPU zamanı ya da GPU belleği olağanından uzak |"
  }
 }

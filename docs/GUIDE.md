@@ -964,7 +964,7 @@ it all come from that file.
 | `scale` | `min`, `max`, `cpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
-| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, and optionally `driver` (see [GPU.md](GPU.md)) |
+| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver` and `own` (see [GPU.md](GPU.md)) |
 | `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `realtime`, `hugepages`, `nic`, `devices` (see below) |
 
 An unknown field is an error, so a typo cannot silently turn a setting off.
