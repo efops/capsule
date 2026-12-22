@@ -26,6 +26,33 @@ type Gpus struct {
 	All   bool     `json:"all,omitempty"`   // every one the host has
 	IDs   []string `json:"ids,omitempty"`   // these: an index ("0") or a GPU's own id ("GPU-5e3c...")
 	Kind  string   `json:"kind,omitempty"`  // whose driver: "nvidia", which is also what is meant when it is left out
+	// Driver is the oldest driver the program works with, such as "580" or
+	// "580.65": the CUDA runtime is in the capsule, and a driver older than
+	// that runtime was made for gives it no GPU. A host with an older driver
+	// refuses the capsule before it starts, with both versions.
+	Driver string `json:"driver,omitempty"`
+}
+
+var gpuDriverRE = regexp.MustCompile(`^[0-9]{2,4}(\.[0-9]{1,4}){0,2}$`)
+
+// driverOlder reports whether the driver version have is older than want.
+// Both are numbers between dots; a part that is left out counts as 0, so
+// "580" is met by every 580.x.
+func driverOlder(have, want string) bool {
+	h, w := strings.Split(have, "."), strings.Split(want, ".")
+	for i := 0; i < len(h) || i < len(w); i++ {
+		var a, b int
+		if i < len(h) {
+			a, _ = strconv.Atoi(h[i])
+		}
+		if i < len(w) {
+			b, _ = strconv.Atoi(w[i])
+		}
+		if a != b {
+			return a < b
+		}
+	}
+	return false
 }
 
 var gpuIDRE = regexp.MustCompile(`^([0-9]{1,3}|GPU-[0-9a-fA-F-]{8,64})$`)
@@ -44,6 +71,8 @@ func (g *Gpus) validate() error {
 	switch {
 	case g.Kind != "" && g.Kind != "nvidia":
 		return fmt.Errorf(`gpus: kind %q is not one capsule knows; it knows "nvidia"`, g.Kind)
+	case g.Driver != "" && !gpuDriverRE.MatchString(g.Driver):
+		return fmt.Errorf(`gpus: driver %q is not a version such as "580" or "580.65"`, g.Driver)
 	case set != 1:
 		return errors.New("gpus: say how many (count), every one (all) or which (ids), and only one of the three")
 	case g.Count < 0 || g.Count > 64:
@@ -65,15 +94,17 @@ func (g *Gpus) validate() error {
 }
 
 func (g *Gpus) String() string {
+	which := strconv.Itoa(g.Count)
 	switch {
 	case g.All:
-		return "every one the host has"
+		which = "every one the host has"
 	case len(g.IDs) > 0:
-		return strings.Join(g.IDs, ", ")
-	case g.Count == 1:
-		return "1"
+		which = strings.Join(g.IDs, ", ")
 	}
-	return strconv.Itoa(g.Count)
+	if g.Driver != "" {
+		which += ", with driver " + g.Driver + " or newer"
+	}
+	return which
 }
 
 // gpuDevice is one graphics processor of the host.
@@ -225,6 +256,9 @@ var gpuTools = []string{"nvidia-smi", "nvidia-debugdump", "nvidia-cuda-mps-contr
 // libraries, which have to be the host's own because they must be of the
 // version of the driver in the kernel.
 func (h *gpuHost) grant(g *Gpus) (*gpuGrant, error) {
+	if g.Driver != "" && driverOlder(h.Version, g.Driver) {
+		return nil, fmt.Errorf("gpus: the capsule needs driver %s or newer and this host has %s", g.Driver, h.Version)
+	}
 	given, err := h.choose(g)
 	if err != nil {
 		return nil, err

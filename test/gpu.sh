@@ -103,6 +103,11 @@ out=$(run plain || true)
 capsule three "$DEVS" ',"gpus":{"count":3}'; seal three
 run three | grep -q 'asks for 3 and this host has 2' && pass "asking for more GPUs than the host has is refused" || fail "count 3: $(run three)"
 "$CAPSULE" inspect -trust dev.pub three | grep -q 'would refuse: gpus: the capsule asks for 3 and this host has 2' && pass "inspect says so beforehand, and does not say the host would run it" || fail "inspect three: $("$CAPSULE" inspect -trust dev.pub three | tail -2)"
+capsule newer "$DEVS" ',"gpus":{"count":1,"driver":"9999"}'; seal newer
+run newer | grep -q "needs driver 9999 or newer and this host has $V" && pass "a capsule that needs a newer driver than the host's is refused" || fail "driver 9999: $(run newer)"
+"$CAPSULE" inspect -trust dev.pub newer | grep -q "would refuse: gpus: the capsule needs driver 9999 or newer" && pass "inspect says so beforehand" || fail "inspect newer: $("$CAPSULE" inspect -trust dev.pub newer | tail -2)"
+capsule older "$DEVS" ',"gpus":{"count":1,"driver":"'"${V%%.*}"'"}'; seal older
+run older | grep -q nvidiactl && pass "a capsule that needs the host's driver or an older one runs" || fail "driver ${V%%.*}: $(run older)"
 capsule none "$DEVS" ',"gpus":{"ids":["5"]}'; seal none
 run none | grep -q 'no GPU 5' && pass "asking for a GPU the host does not have is refused" || fail "ids 5: $(run none)"
 CAPSULE_GPU_ROOT="$W/nothing" run one | grep -q 'no NVIDIA driver loaded' && pass "on a host without the driver the capsule is refused, with the reason" || fail "no driver: $(CAPSULE_GPU_ROOT="$W/nothing" run one)"

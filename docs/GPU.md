@@ -17,6 +17,8 @@ and what is not there yet.
 | Ask for particular ones | `"gpus": {"ids": ["0", "GPU-951802d6-..."]}` |
 | See what a host has | `capsule host -gpus` |
 | See whether this host can run a release | `capsule inspect <dir>` |
+| Name the oldest driver the program works with | `"gpus": {"count": 1, "driver": "580"}` |
+| See it run | [The guide](GUIDE.md#a-model-on-a-gpu), and [a recording](https://runcapsule.io/demo/#gpu) |
 | Whose GPUs | NVIDIA, with the driver the host already runs |
 | With root, without root | Both, and nothing extra to set up for either |
 
@@ -43,6 +45,12 @@ Exactly one of the three is given:
 `kind` may be added and may only be `"nvidia"`, which is also what is meant
 without it. It is there so that other makers can be added without changing
 what existing manifests mean.
+
+`driver` may be added too: the oldest driver the program works with, as
+`"580"` or `"580.65"`. The CUDA runtime is in the capsule and the driver is
+the host's, and a runtime finds no GPU under a driver older than the one it
+was made for. With `driver` set, such a host refuses the capsule before it
+starts and names both versions, instead of the program finding out.
 
 The host's order is the order of the cards on the bus, the same order the
 driver's own tools use. `capsule host -gpus` prints it.
@@ -100,6 +108,7 @@ tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mp
 | `this host has no NVIDIA driver loaded` | The release asks for a GPU and the host has no driver |
 | `the capsule asks for 2 and this host has 1` | Fewer GPUs than `count` |
 | `this host has no GPU 3` | An index or id in `ids` that is not on this host |
+| `the capsule needs driver 580 or newer and this host has 575.51.03` | The host's driver is older than the `driver` the release was sealed with |
 | `/dev/nvidia-uvm is not there` | The driver is loaded but not set up for computing; the message has the command |
 | `no library of that version was found` | The kernel module is there, its user-space part is not |
 | `capsule.json was changed after sealing` | Someone added `gpus` to a sealed release |
@@ -120,7 +129,7 @@ Each refusal is written to the host's signed log, like every other.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
   GNU C library: the driver's libraries need it, so a root filesystem built
   on musl (Alpine) cannot load them.
-- **The CUDA runtime in a capsule must not be newer than the host's driver knows.** The driver is the host's and the runtime is sealed in the capsule, and a driver refuses a runtime made for a later CUDA than its own: driver 575 knows CUDA 12.9, and a program built for CUDA 13 finds no GPU there, though capsule has handed it the devices. The program's own message names the driver. Seal a runtime no newer than the oldest driver it will meet.
+- **The CUDA runtime in a capsule must not be newer than the host's driver knows.** The driver is the host's and the runtime is sealed in the capsule, and a driver refuses a runtime made for a later CUDA than its own: driver 575 knows CUDA 12.9, and a program built for CUDA 13 finds no GPU there, though capsule has handed it the devices. capsule cannot tell this from the files: what is in the root filesystem is the program's business. Say it in the manifest with `driver`, and a host that is too old refuses beforehand; without it, the program's own message names the driver.
 - **Display is not set up.** The libraries for drawing are handed over with
   the rest, but nothing is done for a screen: this is for computing.
 
@@ -130,5 +139,6 @@ Each refusal is written to the host's signed log, like every other.
   stands in for the driver (two GPUs, device files, libraries of the right
   and of the wrong version). It checks what capsule itself does: finding,
   choosing, handing over read-only, leaving out what was not asked for, and
-  every refusal above.
+  every refusal above. On a host with 61 cores it also found that a
+  capsule with a small `pids` limit did not start, which is fixed.
 - `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. **Not tried on arm64.**

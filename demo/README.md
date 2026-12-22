@@ -1,7 +1,7 @@
 # Demos
 
-Four scripts that show capsule doing what it says, and a fifth that runs a
-real application. Each of the four makes its own
+Five scripts that show capsule doing what it says, and a sixth that runs a
+real application. Each of the five makes its own
 capsules in a temporary folder, with settings and data of its own, prints
 every command before running it, and removes all of it when it ends. Nothing
 of the host's own capsule settings is read or changed.
@@ -62,6 +62,22 @@ replicas go again when the load has passed.
 limits; [the same as a video](https://runcapsule.io/demo/#scale).
 
 ![What demo/scale.sh prints](scale.svg)
+
+## gpu.sh
+
+A language model served from a sealed capsule on one of the host's GPUs.
+Unlike the others it needs an NVIDIA GPU on which `nvidia-smi` works, `curl`
+and 25 GB of disk, and its first run downloads about 10 GB into
+`examples/.cache`. It builds [`examples/gpu-llm`](../examples/README.md#gpu-llm-a-model-on-a-gpu),
+runs it, asks the model two questions, then changes one byte of the model's
+weights and shows the refusal, and seals a capsule that asks for one GPU
+more than the host has. [docs/GPU.md](../docs/GPU.md) says what a capsule is
+given; [the same as a video](https://runcapsule.io/demo/#gpu).
+
+![What demo/gpu.sh prints](gpu.svg)
+
+The recording is of Red Hat Enterprise Linux 9.5 with two RTX 5090, without
+root.
 
 ## encrypted.sh
 

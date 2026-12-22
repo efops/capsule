@@ -48,7 +48,7 @@
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
   .mark { display: flex; align-items: center; gap: 10px; font: 600 18px var(--mono); color: var(--ink); text-decoration: none; }
   .mark svg { width: 30px; height: 30px; flex: none; }
-  nav { display: flex; gap: 8px 14px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 15px; }
+  nav { display: flex; gap: 8px 11px; flex-wrap: wrap; justify-content: flex-end; flex: 1; font-size: 14.5px; }
   nav a { white-space: nowrap; }
   .langs { position: relative; flex: none; font-size: 14px; }
   .langs summary { list-style: none; display: flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--faint); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; white-space: nowrap; user-select: none; }
@@ -79,6 +79,12 @@
   details.said summary { cursor: pointer; padding: 6px 0; }
   details.said summary:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; border-radius: 4px; }
   details.said pre { background: #1c1917; color: #f5f0e8; border-radius: 12px; padding: 18px 20px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; margin: 10px 0 0; }
+  .lab { font-size: 14.5px; color: var(--soft); min-width: 10.5em; }
+  dl.gpuans { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; padding: 18px 20px; background: #1c1917; color: #f5f0e8; border-radius: 12px; font-size: 14.5px; }
+  dl.gpuans dt { color: #a8a29e; } dl.gpuans dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  dl.gpuans code { background: none; color: inherit; padding: 0; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  dl.gpuans dd.no code { color: #fca5a5; } dl.gpuans dd.yes code { color: #86efac; }
+  @media (max-width: 640px) { dl.gpuans { grid-template-columns: 1fr; gap: 2px 0; } dl.gpuans dd { margin-bottom: 10px; } }
   .note { font-size: 14.5px; color: var(--soft); margin: 14px 0 0; max-width: 54em; }
   code { font: 0.9em var(--mono); background: var(--seal-wash); color: var(--seal-ink); padding: 1px 5px; border-radius: 4px; }
   button { font: inherit; cursor: pointer; }
@@ -193,6 +199,7 @@
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule runs Prometheus: from a one-line install to a refused change", "description": "A terminal recording on a clean Ubuntu 24.04 host: capsule is installed with one line, Prometheus is built into a sealed capsule from its release archive, run as a systemd service and queried, refused after one line is changed, and both are shown in the host's signed log.", "thumbnailUrl": "https://runcapsule.io/demo/real.jpg", "uploadDate": "2026-12-06T17:36:11+00:00", "duration": "PT87S", "contentUrl": "https://runcapsule.io/demo/real.mp4", "embedUrl": "https://runcapsule.io/demo/#real", "transcript": "# capsule: a real application, sealed and running. Ubuntu 24.04, nothing installed yet.\n\n# 1. Install. One line: it adds capsule's signed apt repository and installs the package.\n$ curl -fsSL https://runcapsule.io/install.sh | sudo sh\ninstalling capsule's package with apt, from https://runcapsule.io\nSetting up capsule (0.17.0-1) ...\ninstalled capsule 0.17.0\n\nNext:\n  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts\n  https://runcapsule.io/docs/guide/    the guide, from the first run on\n  sudo usermod -aG capsule t    to use fast tunnels, sized volumes and low ports without root\n\n# 2. A signing key. This host will run only what a key it trusts has sealed.\n$ capsule keygen dev\n$ sudo cp dev.pub /etc/capsule/trust.d/\n\n# 3. The application: Prometheus, from its own release archive, on a 3 MB Alpine base.\n$ curl -fsSLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/\\\n  alpine-minirootfs-3.20.3-x86_64.tar.gz\n$ curl -fsSLO https://github.com/prometheus/prometheus/releases/download/v3.16.0/\\\n  prometheus-3.16.0.linux-amd64.tar.gz\n$ cat prometheus.cue\n// Prometheus, the monitoring system, as a capsule.\ncapsule: {\n    name: \"prometheus\"\n    command: [\"/opt/prometheus-3.16.0.linux-amd64/prometheus\",\n        \"--config.file=/etc/prometheus.yml\", \"--storage.tsdb.path=/data\"]\n    publish: [9090]                           // the only port that may be opened\n    volumes: [{name: \"data\", path: \"/data\"}]  // everything else is read-only\n    limits: {memory: \"512M\", cpus: 1, pids: 128}\n}\nrootfs: {\n    from: \"alpine-minirootfs-3.20.3-x86_64.tar.gz\"\n    add: [{from: \"prometheus-3.16.0.linux-amd64.tar.gz\", to: \"/opt\"}]\n    files: \"/etc/prometheus.yml\": contents: \"\"\"\n        scrape_configs:\n          - job_name: prometheus\n            scrape_interval: 2s\n            static_configs: [{targets: [\"localhost:9090\"]}]\n\n        \"\"\"\n}\n$ capsule build -key dev.key prometheus.cue\nbuilt and sealed prometheus sha256:f9e6019dd5e67db63a6bd156bb440aa18e0005ba90761c517ae775bc17974e28\n\n# 4. Run it as a service. No daemon, no image, no registry: a signed folder, and systemd.\n$ sudo cp -a prometheus /var/lib/capsule/apps/\n$ echo 'CAPSULE_ARGS=-publish 127.0.0.1:9090:9090' | sudo tee /etc/capsule/apps/prometheus.env\nCAPSULE_ARGS=-publish 127.0.0.1:9090:9090\n$ sudo systemctl start capsule@prometheus\n$ sudo capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nprometheus-e5002540                   9        29.8M       512.0M        1\n$ curl -s localhost:9090/api/v1/status/buildinfo | jq '.data | {version, goVersion}'\n{\n  \"version\": \"3.16.0\",\n  \"goVersion\": \"go1.27.3\"\n}\n$ curl -s 'localhost:9090/api/v1/query?query=up' | jq -c '.data.result[0].value'\n[1796555939.415,\"1\"]\n\n# 5. Change one line of it after sealing, and the host refuses to run it.\n$ echo '# one more line' >> prometheus/rootfs/etc/prometheus.yml\n$ sudo capsule run prometheus\ncapsule: refusing to run: rootfs was changed after sealing\n\n# 6. Every run and every refusal is in the host's signed, chained log.\n$ sudo capsule log | tail -3\n 659  2026-12-06T11:18:47Z  run      prometheus       prometheus-e5002540\n 660  2026-12-06T11:19:09Z  refused  prometheus       rootfs was changed after sealing\n661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4\n\n# That is all of it.  https://runcapsule.io"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule scales up and out: limits changed live, memory raised in time, replicas by load", "description": "A terminal recording on Ubuntu 24.04, without root: a running capsule's memory and CPU limits are changed while it runs, a capsule that writes 48M against a 32M limit has its limit raised before it is killed, and one replica becomes three under load behind one port, survives one being killed, and goes back to one.", "thumbnailUrl": "https://runcapsule.io/demo/scale.jpg", "uploadDate": "2026-12-09T22:00:00+00:00", "duration": "PT77S", "contentUrl": "https://runcapsule.io/demo/scale.mp4", "embedUrl": "https://runcapsule.io/demo/#scale", "transcript": "# A signing key. Everything below is sealed with it, like any capsule.\n$ capsule keygen dev\n\n# UP, by hand. A capsule is running with 32M of memory and half a core.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        32.0M      0.5\n\n# Its limits are changed while it runs. Nothing restarts.\n$ capsule resize -memory 96M -cpus 1 notes-c690d57c\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        96.0M        1\n\n# UP, by itself. This one writes 48M at once, against a limit of 32M.\n$ cat grow/capsule.json\n{\"name\":\"grow\",\n \"command\":[\"/bin/sh\",\"-c\",\"dd if=/dev/zero of=/tmp/big bs=1M count=48 2>/dev/null && echo I wrote 48M and I am still here; sleep 600\"],\n \"limits\":{\"memory\":\"32M\",\"pids\":32},\n \"scale\":{\"min\":1,\"max\":1,\"memory_max\":\"128M\"}}\n$ cat grow.out\ncapsule: scale: grow: 1 replica(s) running, between 1 and 1 allowed\ncapsule: scale: grow: replica r1 was using 30M of 32M; memory limit raised to 48M\ncapsule: scale: grow: replica r1 was using 44M of 48M; memory limit raised to 72M\nI wrote 48M and I am still here\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\ngrow-0fdb1f37                         1        48.3M        72.0M        -\n\n# OUT. One capsule, as many replicas as the load needs, behind one port.\n$ tail -n 3 web/capsule.json\n \"publish\":[8080],\n \"limits\":{\"memory\":\"32M\",\"cpus\":0.2,\"pids\":32},\n \"scale\":{\"min\":1,\"max\":3,\"cpu\":50,\"cooldown\":\"4s\"}}\n$ capsule run -trust dev.pub -publish 127.0.0.1:18080:8080 web > web.out 2>&1 &\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\n\n# Every replica is busy. While that lasts, capsule adds replicas, up to the 3 the seal allows.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\nweb-eb53a4a5                          3         0.4M        32.0M      0.2\nweb-37e3f5dc                          3         0.4M        32.0M      0.2\n\n# One port for all of them. Twelve connections, and who answered:\n$ ask 12 | sort | uniq -c\n      4 10730e87\n      4 b84949d8\n      4 d10cbcd8\n\n# One replica dies. The port goes on answering, and the replica is started again.\n$ capsule kill web-37e3f5dc\n$ ask 4 | sort | uniq -c\n      2 10730e87\n      2 b84949d8\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-eb53a4a5                          3         1.5M        32.0M      0.2\nweb-ed9b0029                          3         0.3M        32.0M      0.2\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# The load passes, and the replicas go, back to the 1 the seal asks for.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# What capsule did, in its own words:\n$ cat web.out\ncapsule: scale: web: 1 replica(s) running, between 1 and 3 allowed\ncapsule: scale: web: CPU at 100% of limit across 1 replica(s), above the 50% target: now 2 here\ncapsule: scale: web: CPU at 100% of limit across 2 replica(s), above the 50% target: now 3 here\ncapsule: scale: web: replica r3 exited with status 137; starting it again\ncapsule: scale: web: CPU at 0% of limit across 3 replica(s), well below the 50% target: now 2 here\ncapsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% target: now 1 here\n"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule serves a language model on a GPU: sealed with its weights, refused when one byte changes", "description": "A terminal recording on Red Hat Enterprise Linux 9.5, without root: a language model of 1.7 billion parameters is built into a capsule with PyTorch and sealed with one GPU, runs on an NVIDIA RTX 5090 and answers two questions over HTTP; then one byte of its weights is changed and the host refuses it, and a capsule that asks for one GPU more than the host has is refused, as inspect said beforehand.", "thumbnailUrl": "https://runcapsule.io/demo/gpu.jpg", "uploadDate": "2026-12-22T16:00:00+00:00", "duration": "PT124S", "contentUrl": "https://runcapsule.io/demo/gpu.mp4", "embedUrl": "https://runcapsule.io/demo/#gpu", "transcript": "# What this host has. The driver is the host's; capsule needs nothing else of the maker's.\n$ capsule host -gpus\ndriver     620.70.10\ngpu 0      NVIDIA GeForce RTX 5090  GPU-9e9b16da-db86-1894-663b-44c53d687ef4  /dev/nvidia0  bus 0000:00:08.0\ngpu 1      NVIDIA GeForce RTX 5090  GPU-49ce4694-102e-6efb-d3fc-363160d4bb61  /dev/nvidia1  bus 0000:00:09.0\ndevices    /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia0 /dev/nvidia1\nlibraries  32 of the driver, from /usr/lib64\ntools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mps-control /usr/bin/nvidia-cuda-mps-server\n\n# A signing key. A host runs only what a key it trusts has sealed.\n$ capsule keygen dev\n\n# The capsule, as a file: a program, a model's weights, and one GPU.\n$ grep -v '^//' /home/tester/capsule/examples/gpu-llm/capsule.cue\ncapsule: {\n    name: \"llm\"\n    command: [\"/opt/python/bin/python3\", \"/app/serve.py\"]\n    env: {\n        PYTHONUNBUFFERED:        \"1\"\n        PYTHONDONTWRITEBYTECODE: \"1\" // the root filesystem is read-only\n        PYTHONPATH:              \"/opt/site\"\n        HF_HUB_OFFLINE:          \"1\" // everything it needs is in the capsule\n        HOME:                    \"/tmp\"\n    }\n    publish: [8080]\n    gpus: count: 1\n    limits: {memory: \"16G\", pids: 512}\n}\nrootfs: {\n    from: \"../.cache/glibc.tar.gz\" // the driver's libraries need the GNU C library\n    add: [\n        {from: \"../.cache/python-gnu.tar.gz\", to: \"/opt\"}, // unpacks as /opt/python\n        {from: \"../.cache/gpu-site\", to: \"/opt/site\"},     // PyTorch with its CUDA runtime, and transformers\n        {from: \"../.cache/model\", to: \"/model\"},           // the model's weights and its tokenizer\n    ]\n    files: \"/app/serve.py\": source: \"serve.py\"\n}\n\n# What it is built from: a base system, Python, PyTorch with its CUDA runtime, the model.\n$ sh /home/tester/capsule/examples/fetch.sh glibc python-gnu gpu-site model\n$ du -sh /home/tester/capsule/examples/.cache/gpu-site /home/tester/capsule/examples/.cache/model | sed 's|/home/tester/capsule/examples/.cache/||'\n5.8G    gpu-site\n3.2G    model\n\n# Build and seal. The GPU and every byte of the model are now part of what is signed.\n$ capsule build -force -key dev.key -o llm /home/tester/capsule/examples/gpu-llm/capsule.cue\nbuilt and sealed llm sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f\n$ capsule inspect -trust dev.pub llm | grep -v ^signer\nname       llm\ncommand    /opt/python/bin/python3 /app/serve.py\nnetwork    none\npublish    [8080]\nlimits     memory 16G  cpus 0  pids 512\ngpus       1\n  here     driver 620.70.10, 0: NVIDIA GeForce RTX 5090 (GPU-9e9b16da-db86-1894-663b-44c53d687ef4); 32 libraries of the driver\nseal       sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f\nrootfs     matches the seal\nthis host  would run it\n\n# Run it. Its port is published on this machine only.\n$ capsule run -trust dev.pub -publish 127.0.0.1:18088:8080 llm > llm.out 2>&1 &\n$ cat llm.out\nmodel loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080\n\n# Ask it.\n$ curl -s http://127.0.0.1:18088/\n1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a question to /ask.\n$ curl -s -d 'In two sentences: what is a GPU good for?' http://127.0.0.1:18088/ask\nA GPU, or Graphics Processing Unit, is a specialized computer component designed to handle graphics rendering and other graphics-intensive tasks. It's particularly useful for tasks such as video editing, 3D modeling, scientific simulations, and machine learning, as it can process large amounts of data much faster than a standard CPU.\n\n[64 tokens in 1.84 s: 35 tokens a second on NVIDIA GeForce RTX 5090]\n$ curl -s -d 'Why should software be signed? One sentence.' http://127.0.0.1:18088/ask\nSoftware should be signed to ensure its authenticity, integrity, and to protect users from potential security threats and malicious software.\n\n[24 tokens in 0.68 s: 36 tokens a second on NVIDIA GeForce RTX 5090]\n\n# The host's own view: one program on the GPU, and it is the capsule's.\n$ nvidia-smi --query-compute-apps=pid,used_memory --format=csv\npid, used_gpu_memory [MiB]\n21940, 4274 MiB\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nllm-e5a667e2                        126      1353.8M     16384.0M        -\n\n# Stop it. Then one byte of the model's 3.4 GB is changed, as a bad copy or an intruder would.\n$ capsule kill llm-e5a667e2\n$ printf X | dd of=llm/rootfs/model/model.safetensors bs=1 seek=123456789 conv=notrunc 2>/dev/null\n$ capsule run -trust dev.pub llm\ncapsule: refusing to run: rootfs was changed after sealing\n\n# A capsule cannot take more than it was sealed with. This one asks for one GPU more than the host has.\n$ cat greedy/capsule.json\n{\"name\":\"greedy\",\"command\":[\"/bin/sh\",\"-c\",\"true\"],\"gpus\":{\"count\":3}}\n$ capsule seal -key dev.key greedy\nsealed sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f\n$ capsule inspect -trust dev.pub greedy | grep -v ^signer\nname       greedy\ncommand    /bin/sh -c true\nnetwork    none\nlimits     memory -  cpus 0  pids 0\ngpus       3\n  here     the capsule asks for 3 and this host has 2\nseal       sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f\nrootfs     matches the seal\nthis host  would refuse: gpus: the capsule asks for 3 and this host has 2\n$ capsule run -trust dev.pub greedy\ncapsule: refusing to run: gpus: the capsule asks for 3 and this host has 2\n\n# Every run and every refusal is in the host's signed log.\n$ capsule log\n   0  2026-12-22T15:25:08Z  run      llm              llm-e5a667e2\n   1  2026-12-22T15:25:45Z  exit     llm              llm-e5a667e2 status=137\n   2  2026-12-22T15:25:57Z  refused  llm              rootfs was changed after sealing\n   3  2026-12-22T15:25:57Z  refused  greedy           gpus: the capsule asks for 3 and this host has 2\n4 entries, chain intact, head sha256:07ebc3144b7721a4a0336c64d60b88408e7fb4edda3154a98c938b0d4eb13979"}</script>
 <script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
@@ -208,6 +215,7 @@
     <nav aria-label="Demos">
       <a href="#real">A real application</a>
       <a href="#scale">Scaling</a>
+      <a href="#gpu">GPUs</a>
       <a href="#dashboard">Dashboard</a>
       <a href="#walls">Key levels</a>
       <a href="#cipher">Own cipher</a>
@@ -430,6 +438,162 @@ capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% 
       </details>
     </section>
 
+    <section id="gpu" aria-labelledby="h-gpu">
+      <h2 id="h-gpu">A model on a GPU, sealed with its weights</h2>
+      <p class="sub">A recording of a terminal on Red Hat Enterprise Linux 9.5, without root, 124 seconds long. A language model of 1.7 billion parameters is built into a capsule with PyTorch and sealed with one GPU. It runs on an NVIDIA RTX 5090 and answers two questions over HTTP. Then one byte of its 3.4 GB of weights is changed and the host refuses it, and a capsule that asks for one GPU more than the host has is refused, as <code>inspect</code> said beforehand.</p>
+      <video controls preload="metadata" poster="gpu.jpg" width="1280" height="926" style="display:block;width:100%;height:auto;border-radius:12px;background:#1c1917" aria-describedby="gpu-what">
+        <source src="gpu.mp4" type="video/mp4">
+        <a href="gpu.mp4">The recording as a video file</a>
+      </video>
+      <p class="note" id="gpu-what">Every line is what <a href="https://github.com/efops/capsule/blob/main/demo/gpu.sh"><code>sh demo/gpu.sh</code></a> printed on that host: nothing shown is canned, and the answers are the model's own. The pace is not the host's: the commands are typed out, each step is held long enough to read, and the waits, 35 seconds to build and seal 9 GB and 26 to load the model, are cut short. Long lines are folded. It does not play by itself and has no sound. <a href="/docs/gpu/">GPUs, in full</a> says what a capsule is given and what is not there yet. The same recording <a href="gpu.cast">for asciinema</a>, and <a href="gpu.txt">as plain text</a>.</p>
+      <details class="said">
+        <summary>Everything the recording shows, as text</summary>
+<pre tabindex="0" aria-label="The text of the recording"># What this host has. The driver is the host's; capsule needs nothing else of the maker's.
+$ capsule host -gpus
+driver     620.70.10
+gpu 0      NVIDIA GeForce RTX 5090  GPU-9e9b16da-db86-1894-663b-44c53d687ef4  /dev/nvidia0  bus 0000:00:08.0
+gpu 1      NVIDIA GeForce RTX 5090  GPU-49ce4694-102e-6efb-d3fc-363160d4bb61  /dev/nvidia1  bus 0000:00:09.0
+devices    /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia0 /dev/nvidia1
+libraries  32 of the driver, from /usr/lib64
+tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mps-control /usr/bin/nvidia-cuda-mps-server
+
+# A signing key. A host runs only what a key it trusts has sealed.
+$ capsule keygen dev
+
+# The capsule, as a file: a program, a model's weights, and one GPU.
+$ grep -v '^//' /home/tester/capsule/examples/gpu-llm/capsule.cue
+capsule: {
+    name: "llm"
+    command: ["/opt/python/bin/python3", "/app/serve.py"]
+    env: {
+        PYTHONUNBUFFERED:        "1"
+        PYTHONDONTWRITEBYTECODE: "1" // the root filesystem is read-only
+        PYTHONPATH:              "/opt/site"
+        HF_HUB_OFFLINE:          "1" // everything it needs is in the capsule
+        HOME:                    "/tmp"
+    }
+    publish: [8080]
+    gpus: count: 1
+    limits: {memory: "16G", pids: 512}
+}
+rootfs: {
+    from: "../.cache/glibc.tar.gz" // the driver's libraries need the GNU C library
+    add: [
+        {from: "../.cache/python-gnu.tar.gz", to: "/opt"}, // unpacks as /opt/python
+        {from: "../.cache/gpu-site", to: "/opt/site"},     // PyTorch with its CUDA runtime, and transformers
+        {from: "../.cache/model", to: "/model"},           // the model's weights and its tokenizer
+    ]
+    files: "/app/serve.py": source: "serve.py"
+}
+
+# What it is built from: a base system, Python, PyTorch with its CUDA runtime, the model.
+$ sh /home/tester/capsule/examples/fetch.sh glibc python-gnu gpu-site model
+$ du -sh /home/tester/capsule/examples/.cache/gpu-site /home/tester/capsule/examples/.cache/model | sed 's|/home/tester/capsule/examples/.cache/||'
+5.8G    gpu-site
+3.2G    model
+
+# Build and seal. The GPU and every byte of the model are now part of what is signed.
+$ capsule build -force -key dev.key -o llm /home/tester/capsule/examples/gpu-llm/capsule.cue
+built and sealed llm sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f
+$ capsule inspect -trust dev.pub llm | grep -v ^signer
+name       llm
+command    /opt/python/bin/python3 /app/serve.py
+network    none
+publish    [8080]
+limits     memory 16G  cpus 0  pids 512
+gpus       1
+  here     driver 620.70.10, 0: NVIDIA GeForce RTX 5090 (GPU-9e9b16da-db86-1894-663b-44c53d687ef4); 32 libraries of the driver
+seal       sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f
+rootfs     matches the seal
+this host  would run it
+
+# Run it. Its port is published on this machine only.
+$ capsule run -trust dev.pub -publish 127.0.0.1:18088:8080 llm &gt; llm.out 2&gt;&amp;1 &amp;
+$ cat llm.out
+model loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080
+
+# Ask it.
+$ curl -s http://127.0.0.1:18088/
+1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a question to /ask.
+$ curl -s -d 'In two sentences: what is a GPU good for?' http://127.0.0.1:18088/ask
+A GPU, or Graphics Processing Unit, is a specialized computer component designed to handle graphics rendering and other graphics-intensive tasks. It's particularly useful for tasks such as video editing, 3D modeling, scientific simulations, and machine learning, as it can process large amounts of data much faster than a standard CPU.
+
+[64 tokens in 1.84 s: 35 tokens a second on NVIDIA GeForce RTX 5090]
+$ curl -s -d 'Why should software be signed? One sentence.' http://127.0.0.1:18088/ask
+Software should be signed to ensure its authenticity, integrity, and to protect users from potential security threats and malicious software.
+
+[24 tokens in 0.68 s: 36 tokens a second on NVIDIA GeForce RTX 5090]
+
+# The host's own view: one program on the GPU, and it is the capsule's.
+$ nvidia-smi --query-compute-apps=pid,used_memory --format=csv
+pid, used_gpu_memory [MiB]
+21940, 4274 MiB
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+llm-e5a667e2                        126      1353.8M     16384.0M        -
+
+# Stop it. Then one byte of the model's 3.4 GB is changed, as a bad copy or an intruder would.
+$ capsule kill llm-e5a667e2
+$ printf X | dd of=llm/rootfs/model/model.safetensors bs=1 seek=123456789 conv=notrunc 2&gt;/dev/null
+$ capsule run -trust dev.pub llm
+capsule: refusing to run: rootfs was changed after sealing
+
+# A capsule cannot take more than it was sealed with. This one asks for one GPU more than the host has.
+$ cat greedy/capsule.json
+{"name":"greedy","command":["/bin/sh","-c","true"],"gpus":{"count":3}}
+$ capsule seal -key dev.key greedy
+sealed sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f
+$ capsule inspect -trust dev.pub greedy | grep -v ^signer
+name       greedy
+command    /bin/sh -c true
+network    none
+limits     memory -  cpus 0  pids 0
+gpus       3
+  here     the capsule asks for 3 and this host has 2
+seal       sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f
+rootfs     matches the seal
+this host  would refuse: gpus: the capsule asks for 3 and this host has 2
+$ capsule run -trust dev.pub greedy
+capsule: refusing to run: gpus: the capsule asks for 3 and this host has 2
+
+# Every run and every refusal is in the host's signed log.
+$ capsule log
+   0  2026-12-22T15:25:08Z  run      llm              llm-e5a667e2
+   1  2026-12-22T15:25:45Z  exit     llm              llm-e5a667e2 status=137
+   2  2026-12-22T15:25:57Z  refused  llm              rootfs was changed after sealing
+   3  2026-12-22T15:25:57Z  refused  greedy           gpus: the capsule asks for 3 and this host has 2
+4 entries, chain intact, head sha256:07ebc3144b7721a4a0336c64d60b88408e7fb4edda3154a98c938b0d4eb13979</pre>
+      </details>
+
+      <h3 style="margin-top:34px" id="h-gpu-try">What a host answers</h3>
+      <p class="sub">Choose what a capsule was sealed with and what the host has. The answer is the one capsule gives on such a host, before anything starts; the four hosts are the machines it was tested on.</p>
+      <div class="row" style="margin-bottom:10px">
+        <span class="lab" id="gpu-ask-l">The capsule asks for</span>
+        <div class="seg" role="group" aria-labelledby="gpu-ask-l" id="gpu-ask">
+          <button type="button" data-ask="one" aria-pressed="true">one GPU</button>
+          <button type="button" data-ask="second" aria-pressed="false">the second GPU</button>
+          <button type="button" data-ask="all" aria-pressed="false">every GPU</button>
+          <button type="button" data-ask="three" aria-pressed="false">three GPUs</button>
+          <button type="button" data-ask="driver" aria-pressed="false">one, and driver 580 or newer</button>
+          <button type="button" data-ask="none" aria-pressed="false">no GPU</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <span class="lab" id="gpu-host-l">The host has</span>
+        <div class="seg" role="group" aria-labelledby="gpu-host-l" id="gpu-host">
+          <button type="button" data-host="two" aria-pressed="true">two RTX 5090, driver 620.70.10</button>
+          <button type="button" data-host="ada" aria-pressed="false">one RTX 6000 Ada, driver 580.95.05</button>
+          <button type="button" data-host="old" aria-pressed="false">one RTX 5090, driver 575.51.03</button>
+          <button type="button" data-host="nothing" aria-pressed="false">no NVIDIA driver</button>
+        </div>
+      </div>
+      <dl class="gpuans" id="gpu-ans" aria-live="polite">
+        <dt>In the manifest</dt><dd><code id="gpu-man"></code></dd>
+        <dt>This host</dt><dd><code id="gpu-verdict"></code></dd>
+        <dt>In the capsule</dt><dd id="gpu-given"></dd>
+      </dl>
+    </section>
+
     <section id="dashboard" aria-labelledby="h-dash">
       <div class="framebar">
         <h2 id="h-dash">The dashboard, on recorded telemetry</h2>
@@ -567,6 +731,7 @@ capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% 
           <button type="button" data-cast="encrypted" aria-pressed="false">encrypted.sh</button>
           <button type="button" data-cast="dashboard" aria-pressed="false">dashboard.sh</button>
           <button type="button" data-cast="scale" aria-pressed="false">scale.sh</button>
+          <button type="button" data-cast="gpu" aria-pressed="false">gpu.sh</button>
         </div>
         <button class="btn" type="button" id="cast-again">Play again</button>
         <button class="btn" type="button" id="cast-still" aria-pressed="false">Show it whole, without motion</button>
@@ -577,6 +742,7 @@ capsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% 
         <a href="https://github.com/efops/capsule/tree/main/demo#encryptedsh"><b>demo/encrypted.sh</b><span>A capsule encrypted for one host, with capsule's own cipher over it; another host cannot open it.</span></a>
         <a href="https://github.com/efops/capsule/tree/main/demo#dashboardsh"><b>demo/dashboard.sh</b><span>Four capsules behaving differently, and the dashboard over them, live.</span></a>
         <a href="https://github.com/efops/capsule/tree/main/demo#scalesh"><b>demo/scale.sh</b><span>Up and out: limits changed while a capsule runs, memory raised in time, and one replica becoming three under load.</span></a>
+        <a href="https://github.com/efops/capsule/tree/main/demo#gpush"><b>demo/gpu.sh</b><span>A language model served from a sealed capsule on a GPU, and refused once a byte of it changes. Needs an NVIDIA GPU.</span></a>
       </div>
     </section>
   </main>
@@ -826,6 +992,41 @@ function drawCipher(compare) {
   const tagged = new Uint8Array(nonce.length + covered.length); tagged.set(nonce); tagged.set(covered, nonce.length);
   $("tag").textContent = hex(tagOf(cipher, tagged));
 }
+// What a host answers to a capsule that asks for GPUs: the choosing capsule does, and its own words.
+const gpuHosts = { two: { v: "620.70.10", n: 2 }, ada: { v: "580.95.05", n: 1 }, old: { v: "575.51.03", n: 1 }, nothing: { v: "", n: 0 } };
+const gpuAsks = { one: '"gpus": {"count": 1}', second: '"gpus": {"ids": ["1"]}', all: '"gpus": {"all": true}', three: '"gpus": {"count": 3}', driver: '"gpus": {"count": 1, "driver": "580"}', none: "" };
+let gpuAsk = "one", gpuHost = "two";
+function gpuAnswer() {
+  const h = gpuHosts[gpuHost];
+  let no = "", given = [];
+  if (gpuAsk !== "none") {
+    if (!h.n) no = "this host has no NVIDIA driver loaded";
+    else if (gpuAsk === "driver" && parseInt(h.v) < 580) no = "the capsule needs driver 580 or newer and this host has " + h.v;
+    else if (gpuAsk === "three" && h.n < 3) no = "the capsule asks for 3 and this host has " + h.n;
+    else if (gpuAsk === "second" && h.n < 2) no = "this host has no GPU 1 (it has " + h.n + ")";
+    else given = gpuAsk === "all" ? [...Array(h.n).keys()] : gpuAsk === "second" ? [1] : [0];
+  }
+  $("gpu-man").textContent = gpuAsks[gpuAsk] || T("nothing about GPUs");
+  $("gpu-verdict").textContent = no ? "would refuse: gpus: " + no : "would run it";
+  $("gpu-verdict").parentNode.className = no ? "no" : "yes";
+  $("gpu-given").textContent = "";
+  const line = (text, mono) => { const d = document.createElement("div"); if (mono) { const c = document.createElement("code"); c.textContent = text; d.append(c); } else d.textContent = text; $("gpu-given").append(d); };
+  if (no) line(T("Nothing: it does not start, and the refusal is written to the host's signed log."));
+  else if (!given.length) line(T("No device file of a GPU and no library of the driver, whatever the host has."));
+  else {
+    line("/dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools " + given.map(i => "/dev/nvidia" + i).join(" "), true);
+    line(fill(T("The libraries of the host's driver {0}, read-only, in {1}."), h.v, "/usr/lib/capsule-gpu"));
+    if (given.length < h.n) line(T("The host's other GPU has no device file in the capsule."));
+  }
+}
+for (const [group, key] of [["gpu-ask", "ask"], ["gpu-host", "host"]])
+  for (const b of $(group).children) b.onclick = () => {
+    if (key === "ask") gpuAsk = b.dataset.ask; else gpuHost = b.dataset.host;
+    for (const o of $(group).children) o.setAttribute("aria-pressed", String(o === b));
+    gpuAnswer();
+  };
+gpuAnswer();
+
 let castN = 0, castStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function showCast(name) {
   for (const b of $("casts").children) b.setAttribute("aria-pressed", String(b.dataset.cast === name));

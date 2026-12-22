@@ -397,7 +397,7 @@ func execIn(name, label string, command []string, limit time.Duration) (string, 
 	runtime.LockOSThread() // the child is killed if the thread that started it exits
 	defer runtime.UnlockOSThread()
 	cmd := exec.CommandContext(ctx, nsenter, args...)
-	cmd.Env = []string{"CAPSULE_ENTER=" + string(specJSON)}
+	cmd.Env = []string{"CAPSULE_ENTER=" + string(specJSON), "GOMAXPROCS=1"} // as for the first process: it runs inside the capsule's pids limit
 	out := &limitedBuffer{max: orderOutputMax}
 	cmd.Stdout, cmd.Stderr = out, out
 	cmd.ExtraFiles = []*os.File{mnt} // fd 3
