@@ -455,7 +455,7 @@ fields are rejected.
 | `unlock` | Environment variables that apply once their time has come. |
 | `volumes` | Directories that persist between runs. Everything else is read-only or discarded. |
 | `scale` | Run as replicas that grow and shrink with load, and grow memory when needed. |
-| `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`. See [docs/GPU.md](docs/GPU.md). |
+| `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`, and optionally `"driver"`, the oldest driver it works with. See [docs/GPU.md](docs/GPU.md). |
 | `syscalls` | An allow list that narrows the default profile. |
 
 ## What the sandbox does

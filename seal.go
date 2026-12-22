@@ -282,7 +282,7 @@ func cmdSeal(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("sealed", s.Rootfs)
+	fmt.Println("sealed", s.id()) // the name inspect, build and the log give it
 	return nil
 }
 

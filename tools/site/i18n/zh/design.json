@@ -133,7 +133,6 @@
   "| `unlock` | Environment variables that apply once their time has come. |": "| `unlock` | 到时间才生效的环境变量。 |",
   "| `volumes` | Directories that persist between runs. Everything else is read-only or discarded. |": "| `volumes` | 跨运行保留的目录。其他一切要么只读，要么被丢弃。 |",
   "| `scale` | Run as replicas that grow and shrink with load, and grow memory when needed. |": "| `scale` | 以随负载增减的副本形式运行，并在需要时增加内存。 |",
-  "| `gpus` | Graphics processors of the host it may compute on: `{\"count\": 1}`, `{\"all\": true}` or `{\"ids\": [...]}`. See [docs/GPU.md](docs/GPU.md). |": "| `gpus` | 它可以用来计算的主机图形处理器：`{\"count\": 1}`、`{\"all\": true}` 或 `{\"ids\": [...]}`。见 [docs/GPU.md](docs/GPU.md)。 |",
   "| `syscalls` | An allow list that narrows the default profile. |": "| `syscalls` | 一份允许列表，用来收窄默认配置。 |",
   "What the sandbox does": "沙箱做了什么",
   "Own PID, mount, network, IPC and hostname namespaces.": "它自己的 PID、挂载、网络、IPC 和主机名命名空间。",
@@ -397,6 +396,7 @@
   "Versions up to 0.13.0 were released under Apache 2.0 and stay so.": "0.13.0 及之前的版本是按 Apache 2.0 发布的，并保持不变。",
   "Selling capsule, or a licence for a use the terms above do not allow, is with its author: [COMPANIES.md](COMPANIES.md) says what a company can get, with paid support and sponsorship beside it.": "出售 capsule，或者为上述条款不允许的用途取得许可，需与作者商定：[COMPANIES.md](COMPANIES.md) 说明了企业可以得到什么，其中还有付费支持和赞助。",
   "This is a source-available licence, not an open source one as the Open Source Initiative defines the term. The code in `internal/mceliece/` is CIRCL's and stays under its BSD licence, which is in that folder.": "这是一个源码可用的许可证，而不是 Open Source Initiative 所定义的那种开源许可证。`internal/mceliece/` 中的代码属于 CIRCL，并保持在它的 BSD 许可证之下，该许可证位于那个目录中。",
-  "**capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.": "**capsule 只传送连接，不打开连接。** 胶囊之间的流量只要可能就留在内核里，capsule 从不终止 TLS 会话，也不读取请求。这样流量保持快速，也让读取陌生人输入的代码留在每个服务都依赖的运行时之外。按 HTTP 路径或主机路由、重试和追踪是代理的工作，而代理和其他服务一样作为胶囊运行。"
+  "**capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.": "**capsule 只传送连接，不打开连接。** 胶囊之间的流量只要可能就留在内核里，capsule 从不终止 TLS 会话，也不读取请求。这样流量保持快速，也让读取陌生人输入的代码留在每个服务都依赖的运行时之外。按 HTTP 路径或主机路由、重试和追踪是代理的工作，而代理和其他服务一样作为胶囊运行。",
+  "| `gpus` | Graphics processors of the host it may compute on: `{\"count\": 1}`, `{\"all\": true}` or `{\"ids\": [...]}`, and optionally `\"driver\"`, the oldest driver it works with. See [docs/GPU.md](docs/GPU.md). |": "| `gpus` | 它可以用来计算的主机图形处理器：`{\"count\": 1}`、`{\"all\": true}` 或 `{\"ids\": [...]}`，以及可选的 `\"driver\"`，即它可用的最旧驱动。见 [docs/GPU.md](docs/GPU.md)。 |"
  }
 }

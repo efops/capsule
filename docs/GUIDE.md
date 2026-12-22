@@ -799,6 +799,41 @@ time with `capsule build -rules team.cue`.
 and capsules into one folder per host, and prints the commands to copy each
 into place.
 
+### A model on a GPU
+
+The same way of building carries a program that computes on a GPU. The
+example `gpu-llm` is a language model of 1.7 billion parameters that answers
+over HTTP; the capsule holds the program, PyTorch with its CUDA runtime, and
+the model's weights. It needs a host where `nvidia-smi` works, `curl`, and
+25 GB of disk.
+
+```sh
+capsule host -gpus                       # what this host has
+sh examples/build.sh gpu-llm dev.key     # the first time, it downloads about 10 GB
+capsule inspect examples/out/llm         # "this host  would run it"
+sudo capsule run -publish 127.0.0.1:8080:8080 examples/out/llm
+```
+
+When it says `listening on 8080`, in another terminal:
+
+```sh
+curl -d 'In two sentences: what is a GPU good for?' http://127.0.0.1:8080/ask
+sudo capsule log
+```
+
+What makes it a GPU capsule is one line of `examples/gpu-llm/capsule.cue`:
+
+```cue
+capsule: gpus: count: 1
+```
+
+- **The driver stays on the host.** The capsule is given the device files of the GPU it asked for and the host driver's libraries, read-only. It carries everything above the driver, so its base has to be built on the GNU C library, not on Alpine's.
+- **The model is sealed with the program.** Change one byte of its 3.4 GB after sealing and the host refuses to start it, as with any other file.
+- **It can reach nothing.** Its network is `none`, with one published port: the model is in the capsule because the capsule could not fetch it.
+- **A host that cannot give the GPU refuses**, and `capsule inspect` says so beforehand. Add `driver: "580"` beside `count` to have a host with an older driver refuse too.
+
+[GPU.md](GPU.md) has the rest: asking for particular GPUs, what the host needs, and the limits. [The demo page](https://runcapsule.io/demo/#gpu) has a recording of these steps.
+
 ## 11. Running without root
 
 Most of capsule works as an ordinary user: drop the `sudo`.
@@ -929,6 +964,7 @@ it all come from that file.
 | `scale` | `min`, `max`, `cpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
+| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, and optionally `driver` (see [GPU.md](GPU.md)) |
 | `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `realtime`, `hugepages`, `nic`, `devices` (see below) |
 
 An unknown field is an error, so a typo cannot silently turn a setting off.

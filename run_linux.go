@@ -414,7 +414,12 @@ func cmdRun(args []string) error {
 		flags |= unix.CLONE_NEWNET
 	}
 	cmd := exec.Command("/proc/self/exe", "__init")
-	cmd.Env = []string{"CAPSULE_SPEC=" + string(specJSON)}
+	// The first process is already inside the capsule's limits, and the Go
+	// runtime starts a thread for every core it may use: on a host with many
+	// cores that alone went past a small pids limit. It only sets the capsule
+	// up and then becomes the program, so one core is all it needs. This
+	// environment is its own and is not the program's.
+	cmd.Env = []string{"CAPSULE_SPEC=" + string(specJSON), "GOMAXPROCS=1"}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	output := sha256.New()
 	if *receiptPath != "" {

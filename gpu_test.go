@@ -43,7 +43,11 @@ func TestGpusInTheManifest(t *testing.T) {
 		`{"name":"a","command":["/x"],"gpus":{"ids":["../dev/sda"]}}`:            "is not an index",
 		`{"name":"a","command":["/x"],"gpus":{"ids":["0","0"]}}`:                 "named twice",
 		`{"name":"a","command":["/x"],"gpus":{"count":1,"kind":"other"}}`:        "is not one capsule knows",
-		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"x"}}`:          "unknown field",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"580"}}`:        "",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"580.65.06"}}`:  "",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"newest"}}`:     "is not a version",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"driver":"580."}}`:       "is not a version",
+		`{"name":"a","command":["/x"],"gpus":{"count":1,"maker":"x"}}`:           "unknown field",
 	} {
 		_, err := parseManifest([]byte(manifest))
 		if want == "" {
@@ -141,5 +145,33 @@ func TestGpuEnv(t *testing.T) {
 	gpuEnv(env)
 	if env["LD_LIBRARY_PATH"] != "/app/lib:"+gpuLibDir {
 		t.Fatalf("env is %v", env)
+	}
+}
+
+func TestGpuDriverRequirement(t *testing.T) {
+	for _, c := range []struct {
+		have, want string
+		older      bool
+	}{
+		{"575.51.03", "580", true}, {"580.65.06", "580", false}, {"580.65.06", "580.65", false},
+		{"580.65.06", "580.82", true}, {"580.65.06", "580.65.06", false}, {"580.65.06", "580.65.7", true},
+		{"620.70.10", "580", false}, {"99.1", "580", true}, {"580", "580.0.1", true},
+	} {
+		if got := driverOlder(c.have, c.want); got != c.older {
+			t.Errorf("driverOlder(%s, %s) = %v", c.have, c.want, got)
+		}
+	}
+	host, err := findGPUs(fakeDriver(t, "575.51.03", "0000:01:00.0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := host.grant(&Gpus{Count: 1, Driver: "580"}); err == nil || err.Error() != "gpus: the capsule needs driver 580 or newer and this host has 575.51.03" {
+		t.Errorf("an older driver: %v", err)
+	}
+	if _, err := host.grant(&Gpus{Count: 1, Driver: "570"}); err != nil && strings.Contains(err.Error(), "needs driver") {
+		t.Errorf("a driver that is new enough: %v", err)
+	}
+	if got := (&Gpus{Count: 1, Driver: "580"}).String(); got != "1, with driver 580 or newer" {
+		t.Errorf("String: %q", got)
 	}
 }

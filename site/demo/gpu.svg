@@ -1,0 +1,391 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787 2559" width="787" role="img" aria-label="demo/gpu.sh: a recording of what it prints">
+<style>
+text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8;white-space:pre}
+.h{font-weight:700}.d{fill:#a8a29e}.no{fill:#fb923c}.t{fill:#a8a29e;font-size:12px}
+@keyframes s0{0%,5.29%{opacity:0}6.09%,98%{opacity:1}100%{opacity:0}}
+#l0{animation:s0 37.8s linear infinite}
+@keyframes s1{0%,6.61%{opacity:0}7.41%,98%{opacity:1}100%{opacity:0}}
+#l1{animation:s1 37.8s linear infinite}
+@keyframes s2{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l2{animation:s2 37.8s linear infinite}
+@keyframes s3{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l3{animation:s3 37.8s linear infinite}
+@keyframes s4{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l4{animation:s4 37.8s linear infinite}
+@keyframes s5{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l5{animation:s5 37.8s linear infinite}
+@keyframes s6{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l6{animation:s6 37.8s linear infinite}
+@keyframes s7{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l7{animation:s7 37.8s linear infinite}
+@keyframes s8{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l8{animation:s8 37.8s linear infinite}
+@keyframes s9{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l9{animation:s9 37.8s linear infinite}
+@keyframes s10{0%,7.54%{opacity:0}8.34%,98%{opacity:1}100%{opacity:0}}
+#l10{animation:s10 37.8s linear infinite}
+@keyframes s11{0%,6.61%{opacity:0}7.41%,98%{opacity:1}100%{opacity:0}}
+#l11{animation:s11 37.8s linear infinite}
+@keyframes s12{0%,10.32%{opacity:0}11.12%,98%{opacity:1}100%{opacity:0}}
+#l12{animation:s12 37.8s linear infinite}
+@keyframes s13{0%,11.64%{opacity:0}12.44%,98%{opacity:1}100%{opacity:0}}
+#l13{animation:s13 37.8s linear infinite}
+@keyframes s14{0%,11.64%{opacity:0}12.44%,98%{opacity:1}100%{opacity:0}}
+#l14{animation:s14 37.8s linear infinite}
+@keyframes s15{0%,15.34%{opacity:0}16.14%,98%{opacity:1}100%{opacity:0}}
+#l15{animation:s15 37.8s linear infinite}
+@keyframes s16{0%,16.67%{opacity:0}17.47%,98%{opacity:1}100%{opacity:0}}
+#l16{animation:s16 37.8s linear infinite}
+@keyframes s17{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l17{animation:s17 37.8s linear infinite}
+@keyframes s18{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l18{animation:s18 37.8s linear infinite}
+@keyframes s19{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l19{animation:s19 37.8s linear infinite}
+@keyframes s20{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l20{animation:s20 37.8s linear infinite}
+@keyframes s21{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l21{animation:s21 37.8s linear infinite}
+@keyframes s22{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l22{animation:s22 37.8s linear infinite}
+@keyframes s23{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l23{animation:s23 37.8s linear infinite}
+@keyframes s24{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l24{animation:s24 37.8s linear infinite}
+@keyframes s25{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l25{animation:s25 37.8s linear infinite}
+@keyframes s26{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l26{animation:s26 37.8s linear infinite}
+@keyframes s27{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l27{animation:s27 37.8s linear infinite}
+@keyframes s28{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l28{animation:s28 37.8s linear infinite}
+@keyframes s29{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l29{animation:s29 37.8s linear infinite}
+@keyframes s30{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l30{animation:s30 37.8s linear infinite}
+@keyframes s31{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l31{animation:s31 37.8s linear infinite}
+@keyframes s32{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l32{animation:s32 37.8s linear infinite}
+@keyframes s33{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l33{animation:s33 37.8s linear infinite}
+@keyframes s34{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l34{animation:s34 37.8s linear infinite}
+@keyframes s35{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l35{animation:s35 37.8s linear infinite}
+@keyframes s36{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l36{animation:s36 37.8s linear infinite}
+@keyframes s37{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l37{animation:s37 37.8s linear infinite}
+@keyframes s38{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l38{animation:s38 37.8s linear infinite}
+@keyframes s39{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l39{animation:s39 37.8s linear infinite}
+@keyframes s40{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l40{animation:s40 37.8s linear infinite}
+@keyframes s41{0%,17.59%{opacity:0}18.39%,98%{opacity:1}100%{opacity:0}}
+#l41{animation:s41 37.8s linear infinite}
+@keyframes s42{0%,16.67%{opacity:0}17.47%,98%{opacity:1}100%{opacity:0}}
+#l42{animation:s42 37.8s linear infinite}
+@keyframes s43{0%,20.37%{opacity:0}21.17%,98%{opacity:1}100%{opacity:0}}
+#l43{animation:s43 37.8s linear infinite}
+@keyframes s44{0%,21.69%{opacity:0}22.49%,98%{opacity:1}100%{opacity:0}}
+#l44{animation:s44 37.8s linear infinite}
+@keyframes s45{0%,24.07%{opacity:0}24.87%,98%{opacity:1}100%{opacity:0}}
+#l45{animation:s45 37.8s linear infinite}
+@keyframes s46{0%,25.00%{opacity:0}25.80%,98%{opacity:1}100%{opacity:0}}
+#l46{animation:s46 37.8s linear infinite}
+@keyframes s47{0%,25.00%{opacity:0}25.80%,98%{opacity:1}100%{opacity:0}}
+#l47{animation:s47 37.8s linear infinite}
+@keyframes s48{0%,25.00%{opacity:0}25.80%,98%{opacity:1}100%{opacity:0}}
+#l48{animation:s48 37.8s linear infinite}
+@keyframes s49{0%,24.07%{opacity:0}24.87%,98%{opacity:1}100%{opacity:0}}
+#l49{animation:s49 37.8s linear infinite}
+@keyframes s50{0%,27.78%{opacity:0}28.58%,98%{opacity:1}100%{opacity:0}}
+#l50{animation:s50 37.8s linear infinite}
+@keyframes s51{0%,29.10%{opacity:0}29.90%,98%{opacity:1}100%{opacity:0}}
+#l51{animation:s51 37.8s linear infinite}
+@keyframes s52{0%,30.03%{opacity:0}30.83%,98%{opacity:1}100%{opacity:0}}
+#l52{animation:s52 37.8s linear infinite}
+@keyframes s53{0%,31.48%{opacity:0}32.28%,98%{opacity:1}100%{opacity:0}}
+#l53{animation:s53 37.8s linear infinite}
+@keyframes s54{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l54{animation:s54 37.8s linear infinite}
+@keyframes s55{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l55{animation:s55 37.8s linear infinite}
+@keyframes s56{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l56{animation:s56 37.8s linear infinite}
+@keyframes s57{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l57{animation:s57 37.8s linear infinite}
+@keyframes s58{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l58{animation:s58 37.8s linear infinite}
+@keyframes s59{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l59{animation:s59 37.8s linear infinite}
+@keyframes s60{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l60{animation:s60 37.8s linear infinite}
+@keyframes s61{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l61{animation:s61 37.8s linear infinite}
+@keyframes s62{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l62{animation:s62 37.8s linear infinite}
+@keyframes s63{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l63{animation:s63 37.8s linear infinite}
+@keyframes s64{0%,32.41%{opacity:0}33.21%,98%{opacity:1}100%{opacity:0}}
+#l64{animation:s64 37.8s linear infinite}
+@keyframes s65{0%,31.48%{opacity:0}32.28%,98%{opacity:1}100%{opacity:0}}
+#l65{animation:s65 37.8s linear infinite}
+@keyframes s66{0%,35.19%{opacity:0}35.99%,98%{opacity:1}100%{opacity:0}}
+#l66{animation:s66 37.8s linear infinite}
+@keyframes s67{0%,36.51%{opacity:0}37.31%,98%{opacity:1}100%{opacity:0}}
+#l67{animation:s67 37.8s linear infinite}
+@keyframes s68{0%,38.89%{opacity:0}39.69%,98%{opacity:1}100%{opacity:0}}
+#l68{animation:s68 37.8s linear infinite}
+@keyframes s69{0%,39.81%{opacity:0}40.61%,98%{opacity:1}100%{opacity:0}}
+#l69{animation:s69 37.8s linear infinite}
+@keyframes s70{0%,38.89%{opacity:0}39.69%,98%{opacity:1}100%{opacity:0}}
+#l70{animation:s70 37.8s linear infinite}
+@keyframes s71{0%,42.59%{opacity:0}43.39%,98%{opacity:1}100%{opacity:0}}
+#l71{animation:s71 37.8s linear infinite}
+@keyframes s72{0%,43.92%{opacity:0}44.72%,98%{opacity:1}100%{opacity:0}}
+#l72{animation:s72 37.8s linear infinite}
+@keyframes s73{0%,44.84%{opacity:0}45.64%,98%{opacity:1}100%{opacity:0}}
+#l73{animation:s73 37.8s linear infinite}
+@keyframes s74{0%,44.84%{opacity:0}45.64%,98%{opacity:1}100%{opacity:0}}
+#l74{animation:s74 37.8s linear infinite}
+@keyframes s75{0%,46.30%{opacity:0}47.10%,98%{opacity:1}100%{opacity:0}}
+#l75{animation:s75 37.8s linear infinite}
+@keyframes s76{0%,47.22%{opacity:0}48.02%,98%{opacity:1}100%{opacity:0}}
+#l76{animation:s76 37.8s linear infinite}
+@keyframes s77{0%,47.22%{opacity:0}48.02%,98%{opacity:1}100%{opacity:0}}
+#l77{animation:s77 37.8s linear infinite}
+@keyframes s78{0%,47.22%{opacity:0}48.02%,98%{opacity:1}100%{opacity:0}}
+#l78{animation:s78 37.8s linear infinite}
+@keyframes s79{0%,47.22%{opacity:0}48.02%,98%{opacity:1}100%{opacity:0}}
+#l79{animation:s79 37.8s linear infinite}
+@keyframes s80{0%,46.30%{opacity:0}47.10%,98%{opacity:1}100%{opacity:0}}
+#l80{animation:s80 37.8s linear infinite}
+@keyframes s81{0%,47.22%{opacity:0}48.02%,98%{opacity:1}100%{opacity:0}}
+#l81{animation:s81 37.8s linear infinite}
+@keyframes s82{0%,48.68%{opacity:0}49.48%,98%{opacity:1}100%{opacity:0}}
+#l82{animation:s82 37.8s linear infinite}
+@keyframes s83{0%,49.60%{opacity:0}50.40%,98%{opacity:1}100%{opacity:0}}
+#l83{animation:s83 37.8s linear infinite}
+@keyframes s84{0%,49.60%{opacity:0}50.40%,98%{opacity:1}100%{opacity:0}}
+#l84{animation:s84 37.8s linear infinite}
+@keyframes s85{0%,48.68%{opacity:0}49.48%,98%{opacity:1}100%{opacity:0}}
+#l85{animation:s85 37.8s linear infinite}
+@keyframes s86{0%,49.60%{opacity:0}50.40%,98%{opacity:1}100%{opacity:0}}
+#l86{animation:s86 37.8s linear infinite}
+@keyframes s87{0%,48.68%{opacity:0}49.48%,98%{opacity:1}100%{opacity:0}}
+#l87{animation:s87 37.8s linear infinite}
+@keyframes s88{0%,52.38%{opacity:0}53.18%,98%{opacity:1}100%{opacity:0}}
+#l88{animation:s88 37.8s linear infinite}
+@keyframes s89{0%,53.70%{opacity:0}54.50%,98%{opacity:1}100%{opacity:0}}
+#l89{animation:s89 37.8s linear infinite}
+@keyframes s90{0%,54.63%{opacity:0}55.43%,98%{opacity:1}100%{opacity:0}}
+#l90{animation:s90 37.8s linear infinite}
+@keyframes s91{0%,54.63%{opacity:0}55.43%,98%{opacity:1}100%{opacity:0}}
+#l91{animation:s91 37.8s linear infinite}
+@keyframes s92{0%,56.08%{opacity:0}56.88%,98%{opacity:1}100%{opacity:0}}
+#l92{animation:s92 37.8s linear infinite}
+@keyframes s93{0%,57.01%{opacity:0}57.81%,98%{opacity:1}100%{opacity:0}}
+#l93{animation:s93 37.8s linear infinite}
+@keyframes s94{0%,57.01%{opacity:0}57.81%,98%{opacity:1}100%{opacity:0}}
+#l94{animation:s94 37.8s linear infinite}
+@keyframes s95{0%,56.08%{opacity:0}56.88%,98%{opacity:1}100%{opacity:0}}
+#l95{animation:s95 37.8s linear infinite}
+@keyframes s96{0%,59.79%{opacity:0}60.59%,98%{opacity:1}100%{opacity:0}}
+#l96{animation:s96 37.8s linear infinite}
+@keyframes s97{0%,61.11%{opacity:0}61.91%,98%{opacity:1}100%{opacity:0}}
+#l97{animation:s97 37.8s linear infinite}
+@keyframes s98{0%,63.49%{opacity:0}64.29%,98%{opacity:1}100%{opacity:0}}
+#l98{animation:s98 37.8s linear infinite}
+@keyframes s99{0%,64.42%{opacity:0}65.22%,98%{opacity:1}100%{opacity:0}}
+#l99{animation:s99 37.8s linear infinite}
+@keyframes s100{0%,65.87%{opacity:0}66.67%,98%{opacity:1}100%{opacity:0}}
+#l100{animation:s100 37.8s linear infinite}
+@keyframes s101{0%,66.80%{opacity:0}67.60%,98%{opacity:1}100%{opacity:0}}
+#l101{animation:s101 37.8s linear infinite}
+@keyframes s102{0%,65.87%{opacity:0}66.67%,98%{opacity:1}100%{opacity:0}}
+#l102{animation:s102 37.8s linear infinite}
+@keyframes s103{0%,69.58%{opacity:0}70.38%,98%{opacity:1}100%{opacity:0}}
+#l103{animation:s103 37.8s linear infinite}
+@keyframes s104{0%,70.50%{opacity:0}71.30%,98%{opacity:1}100%{opacity:0}}
+#l104{animation:s104 37.8s linear infinite}
+@keyframes s105{0%,71.96%{opacity:0}72.76%,98%{opacity:1}100%{opacity:0}}
+#l105{animation:s105 37.8s linear infinite}
+@keyframes s106{0%,72.88%{opacity:0}73.68%,98%{opacity:1}100%{opacity:0}}
+#l106{animation:s106 37.8s linear infinite}
+@keyframes s107{0%,74.34%{opacity:0}75.14%,98%{opacity:1}100%{opacity:0}}
+#l107{animation:s107 37.8s linear infinite}
+@keyframes s108{0%,75.26%{opacity:0}76.06%,98%{opacity:1}100%{opacity:0}}
+#l108{animation:s108 37.8s linear infinite}
+@keyframes s109{0%,76.72%{opacity:0}77.52%,98%{opacity:1}100%{opacity:0}}
+#l109{animation:s109 37.8s linear infinite}
+@keyframes s110{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l110{animation:s110 37.8s linear infinite}
+@keyframes s111{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l111{animation:s111 37.8s linear infinite}
+@keyframes s112{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l112{animation:s112 37.8s linear infinite}
+@keyframes s113{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l113{animation:s113 37.8s linear infinite}
+@keyframes s114{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l114{animation:s114 37.8s linear infinite}
+@keyframes s115{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l115{animation:s115 37.8s linear infinite}
+@keyframes s116{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l116{animation:s116 37.8s linear infinite}
+@keyframes s117{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l117{animation:s117 37.8s linear infinite}
+@keyframes s118{0%,77.65%{opacity:0}78.45%,98%{opacity:1}100%{opacity:0}}
+#l118{animation:s118 37.8s linear infinite}
+@keyframes s119{0%,79.10%{opacity:0}79.90%,98%{opacity:1}100%{opacity:0}}
+#l119{animation:s119 37.8s linear infinite}
+@keyframes s120{0%,80.03%{opacity:0}80.83%,98%{opacity:1}100%{opacity:0}}
+#l120{animation:s120 37.8s linear infinite}
+@keyframes s121{0%,79.10%{opacity:0}79.90%,98%{opacity:1}100%{opacity:0}}
+#l121{animation:s121 37.8s linear infinite}
+@keyframes s122{0%,82.80%{opacity:0}83.60%,98%{opacity:1}100%{opacity:0}}
+#l122{animation:s122 37.8s linear infinite}
+@keyframes s123{0%,84.13%{opacity:0}84.93%,98%{opacity:1}100%{opacity:0}}
+#l123{animation:s123 37.8s linear infinite}
+@keyframes s124{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l124{animation:s124 37.8s linear infinite}
+@keyframes s125{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l125{animation:s125 37.8s linear infinite}
+@keyframes s126{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l126{animation:s126 37.8s linear infinite}
+@keyframes s127{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l127{animation:s127 37.8s linear infinite}
+@keyframes s128{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l128{animation:s128 37.8s linear infinite}
+@keyframes s129{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l129{animation:s129 37.8s linear infinite}
+@keyframes s130{0%,85.05%{opacity:0}85.85%,98%{opacity:1}100%{opacity:0}}
+#l130{animation:s130 37.8s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important}}
+</style>
+<rect width="787" height="2559" rx="12" fill="#1c1917"/>
+<circle cx="20" cy="17" r="5" fill="#44403c"/><circle cx="36" cy="17" r="5" fill="#44403c"/><circle cx="52" cy="17" r="5" fill="#44403c"/>
+<text class="t" x="393.5" y="21" text-anchor="middle">demo/gpu.sh</text>
+<text id="l0" x="18" y="65" xml:space="preserve" class="h"># What this host has. The driver is the host&#x27;s; capsule needs nothing else of the maker&#x27;s.</text>
+<text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule host -gpus</text>
+<text id="l2" x="18" y="103" xml:space="preserve">driver     620.70.10</text>
+<text id="l3" x="18" y="122" xml:space="preserve">gpu 0      NVIDIA GeForce RTX 5090  GPU-9e9b16da-db86-1894-663b-44c53d687ef4  /dev/nvidia0  bus</text>
+<text id="l4" x="18" y="141" xml:space="preserve">0000:00:08.0</text>
+<text id="l5" x="18" y="160" xml:space="preserve">gpu 1      NVIDIA GeForce RTX 5090  GPU-49ce4694-102e-6efb-d3fc-363160d4bb61  /dev/nvidia1  bus</text>
+<text id="l6" x="18" y="179" xml:space="preserve">0000:00:09.0</text>
+<text id="l7" x="18" y="198" xml:space="preserve">devices    /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia0 /dev/nvidia1</text>
+<text id="l8" x="18" y="217" xml:space="preserve">libraries  32 of the driver, from /usr/lib64</text>
+<text id="l9" x="18" y="236" xml:space="preserve">tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mps-control</text>
+<text id="l10" x="18" y="255" xml:space="preserve">/usr/bin/nvidia-cuda-mps-server</text>
+<text id="l12" x="18" y="293" xml:space="preserve" class="h"># A signing key. A host runs only what a key it trusts has sealed.</text>
+<text id="l13" x="18" y="312" xml:space="preserve"><tspan class="d">$</tspan> capsule keygen dev</text>
+<text id="l15" x="18" y="350" xml:space="preserve" class="h"># The capsule, as a file: a program, a model&#x27;s weights, and one GPU.</text>
+<text id="l16" x="18" y="369" xml:space="preserve"><tspan class="d">$</tspan> grep -v &#x27;^//&#x27; /home/tester/capsule/examples/gpu-llm/capsule.cue</text>
+<text id="l17" x="18" y="388" xml:space="preserve">capsule: {</text>
+<text id="l18" x="18" y="407" xml:space="preserve">    name: &quot;llm&quot;</text>
+<text id="l19" x="18" y="426" xml:space="preserve">    command: [&quot;/opt/python/bin/python3&quot;, &quot;/app/serve.py&quot;]</text>
+<text id="l20" x="18" y="445" xml:space="preserve">    env: {</text>
+<text id="l21" x="18" y="464" xml:space="preserve">        PYTHONUNBUFFERED:        &quot;1&quot;</text>
+<text id="l22" x="18" y="483" xml:space="preserve">        PYTHONDONTWRITEBYTECODE: &quot;1&quot; // the root filesystem is read-only</text>
+<text id="l23" x="18" y="502" xml:space="preserve">        PYTHONPATH:              &quot;/opt/site&quot;</text>
+<text id="l24" x="18" y="521" xml:space="preserve">        HF_HUB_OFFLINE:          &quot;1&quot; // everything it needs is in the capsule</text>
+<text id="l25" x="18" y="540" xml:space="preserve">        HOME:                    &quot;/tmp&quot;</text>
+<text id="l26" x="18" y="559" xml:space="preserve">    }</text>
+<text id="l27" x="18" y="578" xml:space="preserve">    publish: [8080]</text>
+<text id="l28" x="18" y="597" xml:space="preserve">    gpus: count: 1</text>
+<text id="l29" x="18" y="616" xml:space="preserve">    limits: {memory: &quot;16G&quot;, pids: 512}</text>
+<text id="l30" x="18" y="635" xml:space="preserve">}</text>
+<text id="l31" x="18" y="654" xml:space="preserve">rootfs: {</text>
+<text id="l32" x="18" y="673" xml:space="preserve">    from: &quot;../.cache/glibc.tar.gz&quot; // the driver&#x27;s libraries need the GNU C library</text>
+<text id="l33" x="18" y="692" xml:space="preserve">    add: [</text>
+<text id="l34" x="18" y="711" xml:space="preserve">        {from: &quot;../.cache/python-gnu.tar.gz&quot;, to: &quot;/opt&quot;}, // unpacks as /opt/python</text>
+<text id="l35" x="18" y="730" xml:space="preserve">        {from: &quot;../.cache/gpu-site&quot;, to: &quot;/opt/site&quot;},     // PyTorch with its CUDA runtime,</text>
+<text id="l36" x="18" y="749" xml:space="preserve">and transformers</text>
+<text id="l37" x="18" y="768" xml:space="preserve">        {from: &quot;../.cache/model&quot;, to: &quot;/model&quot;},           // the model&#x27;s weights and its</text>
+<text id="l38" x="18" y="787" xml:space="preserve">tokenizer</text>
+<text id="l39" x="18" y="806" xml:space="preserve">    ]</text>
+<text id="l40" x="18" y="825" xml:space="preserve">    files: &quot;/app/serve.py&quot;: source: &quot;serve.py&quot;</text>
+<text id="l41" x="18" y="844" xml:space="preserve">}</text>
+<text id="l43" x="18" y="882" xml:space="preserve" class="h"># What it is built from: a base system, Python, PyTorch with its CUDA runtime, the model.</text>
+<text id="l44" x="18" y="901" xml:space="preserve"><tspan class="d">$</tspan> sh /home/tester/capsule/examples/fetch.sh glibc python-gnu gpu-site model</text>
+<text id="l45" x="18" y="920" xml:space="preserve"><tspan class="d">$</tspan> du -sh /home/tester/capsule/examples/.cache/gpu-site</text>
+<text id="l46" x="18" y="939" xml:space="preserve">/home/tester/capsule/examples/.cache/model | sed &#x27;s|/home/tester/capsule/examples/.cache/||&#x27;</text>
+<text id="l47" x="18" y="958" xml:space="preserve">5.8G    gpu-site</text>
+<text id="l48" x="18" y="977" xml:space="preserve">3.2G    model</text>
+<text id="l50" x="18" y="1015" xml:space="preserve" class="h"># Build and seal. The GPU and every byte of the model are now part of what is signed.</text>
+<text id="l51" x="18" y="1034" xml:space="preserve"><tspan class="d">$</tspan> capsule build -force -key dev.key -o llm /home/tester/capsule/examples/gpu-llm/capsule.cue</text>
+<text id="l52" x="18" y="1053" xml:space="preserve">built and sealed llm sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f</text>
+<text id="l53" x="18" y="1072" xml:space="preserve"><tspan class="d">$</tspan> capsule inspect -trust dev.pub llm | grep -v ^signer</text>
+<text id="l54" x="18" y="1091" xml:space="preserve">name       llm</text>
+<text id="l55" x="18" y="1110" xml:space="preserve">command    /opt/python/bin/python3 /app/serve.py</text>
+<text id="l56" x="18" y="1129" xml:space="preserve">network    none</text>
+<text id="l57" x="18" y="1148" xml:space="preserve">publish    [8080]</text>
+<text id="l58" x="18" y="1167" xml:space="preserve">limits     memory 16G  cpus 0  pids 512</text>
+<text id="l59" x="18" y="1186" xml:space="preserve">gpus       1</text>
+<text id="l60" x="18" y="1205" xml:space="preserve">  here     driver 620.70.10, 0: NVIDIA GeForce RTX 5090</text>
+<text id="l61" x="18" y="1224" xml:space="preserve">(GPU-9e9b16da-db86-1894-663b-44c53d687ef4); 32 libraries of the driver</text>
+<text id="l62" x="18" y="1243" xml:space="preserve">seal       sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f</text>
+<text id="l63" x="18" y="1262" xml:space="preserve">rootfs     matches the seal</text>
+<text id="l64" x="18" y="1281" xml:space="preserve">this host  would run it</text>
+<text id="l66" x="18" y="1319" xml:space="preserve" class="h"># Run it. Its port is published on this machine only.</text>
+<text id="l67" x="18" y="1338" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub -publish 127.0.0.1:18088:8080 llm &gt; llm.out 2&gt;&amp;1 &amp;</text>
+<text id="l68" x="18" y="1357" xml:space="preserve"><tspan class="d">$</tspan> cat llm.out</text>
+<text id="l69" x="18" y="1376" xml:space="preserve">model loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080</text>
+<text id="l71" x="18" y="1414" xml:space="preserve" class="h"># Ask it.</text>
+<text id="l72" x="18" y="1433" xml:space="preserve"><tspan class="d">$</tspan> curl -s http://127.0.0.1:18088/</text>
+<text id="l73" x="18" y="1452" xml:space="preserve">1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a</text>
+<text id="l74" x="18" y="1471" xml:space="preserve">question to /ask.</text>
+<text id="l75" x="18" y="1490" xml:space="preserve"><tspan class="d">$</tspan> curl -s -d &#x27;In two sentences: what is a GPU good for?&#x27; http://127.0.0.1:18088/ask</text>
+<text id="l76" x="18" y="1509" xml:space="preserve">A GPU, or Graphics Processing Unit, is a specialized computer component designed to handle</text>
+<text id="l77" x="18" y="1528" xml:space="preserve">graphics rendering and other graphics-intensive tasks. It&#x27;s particularly useful for tasks such</text>
+<text id="l78" x="18" y="1547" xml:space="preserve">as video editing, 3D modeling, scientific simulations, and machine learning, as it can process</text>
+<text id="l79" x="18" y="1566" xml:space="preserve">large amounts of data much faster than a standard CPU.</text>
+<text id="l81" x="18" y="1604" xml:space="preserve">[64 tokens in 1.84 s: 35 tokens a second on NVIDIA GeForce RTX 5090]</text>
+<text id="l82" x="18" y="1623" xml:space="preserve"><tspan class="d">$</tspan> curl -s -d &#x27;Why should software be signed? One sentence.&#x27; http://127.0.0.1:18088/ask</text>
+<text id="l83" x="18" y="1642" xml:space="preserve">Software should be signed to ensure its authenticity, integrity, and to protect users from</text>
+<text id="l84" x="18" y="1661" xml:space="preserve">potential security threats and malicious software.</text>
+<text id="l86" x="18" y="1699" xml:space="preserve">[24 tokens in 0.68 s: 36 tokens a second on NVIDIA GeForce RTX 5090]</text>
+<text id="l88" x="18" y="1737" xml:space="preserve" class="h"># The host&#x27;s own view: one program on the GPU, and it is the capsule&#x27;s.</text>
+<text id="l89" x="18" y="1756" xml:space="preserve"><tspan class="d">$</tspan> nvidia-smi --query-compute-apps=pid,used_memory --format=csv</text>
+<text id="l90" x="18" y="1775" xml:space="preserve">pid, used_gpu_memory [MiB]</text>
+<text id="l91" x="18" y="1794" xml:space="preserve">21940, 4274 MiB</text>
+<text id="l92" x="18" y="1813" xml:space="preserve"><tspan class="d">$</tspan> capsule ps</text>
+<text id="l93" x="18" y="1832" xml:space="preserve">ID                                 PIDS       MEMORY    MEM LIMIT     CPUS</text>
+<text id="l94" x="18" y="1851" xml:space="preserve">llm-e5a667e2                        126      1353.8M     16384.0M        -</text>
+<text id="l96" x="18" y="1889" xml:space="preserve" class="h"># Stop it. Then one byte of the model&#x27;s 3.4 GB is changed, as a bad copy or an intruder would.</text>
+<text id="l97" x="18" y="1908" xml:space="preserve"><tspan class="d">$</tspan> capsule kill llm-e5a667e2</text>
+<text id="l98" x="18" y="1927" xml:space="preserve"><tspan class="d">$</tspan> printf X | dd of=llm/rootfs/model/model.safetensors bs=1 seek=123456789 conv=notrunc</text>
+<text id="l99" x="18" y="1946" xml:space="preserve">2&gt;/dev/null</text>
+<text id="l100" x="18" y="1965" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub llm</text>
+<text id="l101" x="18" y="1984" xml:space="preserve" class="no">capsule: refusing to run: rootfs was changed after sealing</text>
+<text id="l103" x="18" y="2022" xml:space="preserve" class="h"># A capsule cannot take more than it was sealed with. This one asks for one GPU more than the</text>
+<text id="l104" x="18" y="2041" xml:space="preserve">host has.</text>
+<text id="l105" x="18" y="2060" xml:space="preserve"><tspan class="d">$</tspan> cat greedy/capsule.json</text>
+<text id="l106" x="18" y="2079" xml:space="preserve">{&quot;name&quot;:&quot;greedy&quot;,&quot;command&quot;:[&quot;/bin/sh&quot;,&quot;-c&quot;,&quot;true&quot;],&quot;gpus&quot;:{&quot;count&quot;:3}}</text>
+<text id="l107" x="18" y="2098" xml:space="preserve"><tspan class="d">$</tspan> capsule seal -key dev.key greedy</text>
+<text id="l108" x="18" y="2117" xml:space="preserve">sealed sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f</text>
+<text id="l109" x="18" y="2136" xml:space="preserve"><tspan class="d">$</tspan> capsule inspect -trust dev.pub greedy | grep -v ^signer</text>
+<text id="l110" x="18" y="2155" xml:space="preserve">name       greedy</text>
+<text id="l111" x="18" y="2174" xml:space="preserve">command    /bin/sh -c true</text>
+<text id="l112" x="18" y="2193" xml:space="preserve">network    none</text>
+<text id="l113" x="18" y="2212" xml:space="preserve">limits     memory -  cpus 0  pids 0</text>
+<text id="l114" x="18" y="2231" xml:space="preserve">gpus       3</text>
+<text id="l115" x="18" y="2250" xml:space="preserve">  here     the capsule asks for 3 and this host has 2</text>
+<text id="l116" x="18" y="2269" xml:space="preserve">seal       sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f</text>
+<text id="l117" x="18" y="2288" xml:space="preserve">rootfs     matches the seal</text>
+<text id="l118" x="18" y="2307" xml:space="preserve">this host  would refuse: gpus: the capsule asks for 3 and this host has 2</text>
+<text id="l119" x="18" y="2326" xml:space="preserve"><tspan class="d">$</tspan> capsule run -trust dev.pub greedy</text>
+<text id="l120" x="18" y="2345" xml:space="preserve" class="no">capsule: refusing to run: gpus: the capsule asks for 3 and this host has 2</text>
+<text id="l122" x="18" y="2383" xml:space="preserve" class="h"># Every run and every refusal is in the host&#x27;s signed log.</text>
+<text id="l123" x="18" y="2402" xml:space="preserve"><tspan class="d">$</tspan> capsule log</text>
+<text id="l124" x="18" y="2421" xml:space="preserve">   0  2026-12-22T15:25:08Z  run      llm              llm-e5a667e2</text>
+<text id="l125" x="18" y="2440" xml:space="preserve">   1  2026-12-22T15:25:45Z  exit     llm              llm-e5a667e2 status=137</text>
+<text id="l126" x="18" y="2459" xml:space="preserve">   2  2026-12-22T15:25:57Z  refused  llm              rootfs was changed after sealing</text>
+<text id="l127" x="18" y="2478" xml:space="preserve">   3  2026-12-22T15:25:57Z  refused  greedy           gpus: the capsule asks for 3 and this</text>
+<text id="l128" x="18" y="2497" xml:space="preserve">host has 2</text>
+<text id="l129" x="18" y="2516" xml:space="preserve">4 entries, chain intact, head</text>
+<text id="l130" x="18" y="2535" xml:space="preserve">sha256:07ebc3144b7721a4a0336c64d60b88408e7fb4edda3154a98c938b0d4eb13979</text>
+</svg>

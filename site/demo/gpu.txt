@@ -1,0 +1,115 @@
+# What this host has. The driver is the host's; capsule needs nothing else of the maker's.
+$ capsule host -gpus
+driver     620.70.10
+gpu 0      NVIDIA GeForce RTX 5090  GPU-9e9b16da-db86-1894-663b-44c53d687ef4  /dev/nvidia0  bus 0000:00:08.0
+gpu 1      NVIDIA GeForce RTX 5090  GPU-49ce4694-102e-6efb-d3fc-363160d4bb61  /dev/nvidia1  bus 0000:00:09.0
+devices    /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia0 /dev/nvidia1
+libraries  32 of the driver, from /usr/lib64
+tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mps-control /usr/bin/nvidia-cuda-mps-server
+
+# A signing key. A host runs only what a key it trusts has sealed.
+$ capsule keygen dev
+
+# The capsule, as a file: a program, a model's weights, and one GPU.
+$ grep -v '^//' /home/tester/capsule/examples/gpu-llm/capsule.cue
+capsule: {
+    name: "llm"
+    command: ["/opt/python/bin/python3", "/app/serve.py"]
+    env: {
+        PYTHONUNBUFFERED:        "1"
+        PYTHONDONTWRITEBYTECODE: "1" // the root filesystem is read-only
+        PYTHONPATH:              "/opt/site"
+        HF_HUB_OFFLINE:          "1" // everything it needs is in the capsule
+        HOME:                    "/tmp"
+    }
+    publish: [8080]
+    gpus: count: 1
+    limits: {memory: "16G", pids: 512}
+}
+rootfs: {
+    from: "../.cache/glibc.tar.gz" // the driver's libraries need the GNU C library
+    add: [
+        {from: "../.cache/python-gnu.tar.gz", to: "/opt"}, // unpacks as /opt/python
+        {from: "../.cache/gpu-site", to: "/opt/site"},     // PyTorch with its CUDA runtime, and transformers
+        {from: "../.cache/model", to: "/model"},           // the model's weights and its tokenizer
+    ]
+    files: "/app/serve.py": source: "serve.py"
+}
+
+# What it is built from: a base system, Python, PyTorch with its CUDA runtime, the model.
+$ sh /home/tester/capsule/examples/fetch.sh glibc python-gnu gpu-site model
+$ du -sh /home/tester/capsule/examples/.cache/gpu-site /home/tester/capsule/examples/.cache/model | sed 's|/home/tester/capsule/examples/.cache/||'
+5.8G    gpu-site
+3.2G    model
+
+# Build and seal. The GPU and every byte of the model are now part of what is signed.
+$ capsule build -force -key dev.key -o llm /home/tester/capsule/examples/gpu-llm/capsule.cue
+built and sealed llm sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f
+$ capsule inspect -trust dev.pub llm | grep -v ^signer
+name       llm
+command    /opt/python/bin/python3 /app/serve.py
+network    none
+publish    [8080]
+limits     memory 16G  cpus 0  pids 512
+gpus       1
+  here     driver 620.70.10, 0: NVIDIA GeForce RTX 5090 (GPU-9e9b16da-db86-1894-663b-44c53d687ef4); 32 libraries of the driver
+seal       sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f
+rootfs     matches the seal
+this host  would run it
+
+# Run it. Its port is published on this machine only.
+$ capsule run -trust dev.pub -publish 127.0.0.1:18088:8080 llm > llm.out 2>&1 &
+$ cat llm.out
+model loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080
+
+# Ask it.
+$ curl -s http://127.0.0.1:18088/
+1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a question to /ask.
+$ curl -s -d 'In two sentences: what is a GPU good for?' http://127.0.0.1:18088/ask
+A GPU, or Graphics Processing Unit, is a specialized computer component designed to handle graphics rendering and other graphics-intensive tasks. It's particularly useful for tasks such as video editing, 3D modeling, scientific simulations, and machine learning, as it can process large amounts of data much faster than a standard CPU.
+
+[64 tokens in 1.84 s: 35 tokens a second on NVIDIA GeForce RTX 5090]
+$ curl -s -d 'Why should software be signed? One sentence.' http://127.0.0.1:18088/ask
+Software should be signed to ensure its authenticity, integrity, and to protect users from potential security threats and malicious software.
+
+[24 tokens in 0.68 s: 36 tokens a second on NVIDIA GeForce RTX 5090]
+
+# The host's own view: one program on the GPU, and it is the capsule's.
+$ nvidia-smi --query-compute-apps=pid,used_memory --format=csv
+pid, used_gpu_memory [MiB]
+21940, 4274 MiB
+$ capsule ps
+ID                                 PIDS       MEMORY    MEM LIMIT     CPUS
+llm-e5a667e2                        126      1353.8M     16384.0M        -
+
+# Stop it. Then one byte of the model's 3.4 GB is changed, as a bad copy or an intruder would.
+$ capsule kill llm-e5a667e2
+$ printf X | dd of=llm/rootfs/model/model.safetensors bs=1 seek=123456789 conv=notrunc 2>/dev/null
+$ capsule run -trust dev.pub llm
+capsule: refusing to run: rootfs was changed after sealing
+
+# A capsule cannot take more than it was sealed with. This one asks for one GPU more than the host has.
+$ cat greedy/capsule.json
+{"name":"greedy","command":["/bin/sh","-c","true"],"gpus":{"count":3}}
+$ capsule seal -key dev.key greedy
+sealed sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f
+$ capsule inspect -trust dev.pub greedy | grep -v ^signer
+name       greedy
+command    /bin/sh -c true
+network    none
+limits     memory -  cpus 0  pids 0
+gpus       3
+  here     the capsule asks for 3 and this host has 2
+seal       sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f
+rootfs     matches the seal
+this host  would refuse: gpus: the capsule asks for 3 and this host has 2
+$ capsule run -trust dev.pub greedy
+capsule: refusing to run: gpus: the capsule asks for 3 and this host has 2
+
+# Every run and every refusal is in the host's signed log.
+$ capsule log
+   0  2026-12-22T15:25:08Z  run      llm              llm-e5a667e2
+   1  2026-12-22T15:25:45Z  exit     llm              llm-e5a667e2 status=137
+   2  2026-12-22T15:25:57Z  refused  llm              rootfs was changed after sealing
+   3  2026-12-22T15:25:57Z  refused  greedy           gpus: the capsule asks for 3 and this host has 2
+4 entries, chain intact, head sha256:07ebc3144b7721a4a0336c64d60b88408e7fb4edda3154a98c938b0d4eb13979

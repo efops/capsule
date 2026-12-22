@@ -1,15 +1,17 @@
 # Example capsules
 
-Three small applications, each built from a CUE file and its source code.
+Four small applications, each built from a CUE file and its source code.
 
 | Example | What it shows | Runtime |
 |---|---|---|
 | [`python-web`](python-web/) | A web service that keeps data in a volume | Python 3.12 |
 | [`python-job`](python-job/) | A batch job that runs once, with a signed receipt | Python 3.12 |
 | [`java-web`](java-web/) | A web service scaled to several replicas behind one port | Java 21 |
+| [`gpu-llm`](gpu-llm/) | A language model answering over HTTP, computed on a GPU | Python 3.12, PyTorch |
 
-All three work with or without root. `test/examples.sh` builds and runs every
-one of them.
+All four work with or without root. `test/examples.sh` builds and runs the
+first three; `gpu-llm` needs a host with an NVIDIA GPU, and `demo/gpu.sh`
+runs it there.
 
 ## Before you start
 
@@ -126,6 +128,48 @@ Two details worth knowing for Java:
 
 - A capsule cannot see the host's memory limit files, so the JVM is told its heap size with `-Xmx`. Keep it comfortably below `limits.memory`.
 - Each JVM thread counts towards `limits.pids`, so that limit is set higher than for the Python examples.
+
+## gpu-llm: a model on a GPU
+
+This one needs a host with an NVIDIA GPU on which `nvidia-smi` works, and
+25 GB of disk. The first build downloads about 10 GB: an Ubuntu base system
+(the driver's libraries need the GNU C library, so not Alpine), Python,
+PyTorch with its CUDA runtime, and the model, SmolLM2 1.7B Instruct (Apache
+2.0), at a fixed revision.
+
+```sh
+capsule host -gpus
+sh examples/build.sh gpu-llm dev.key
+sudo capsule run -publish 127.0.0.1:8080:8080 examples/out/llm
+# model loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080
+```
+
+In another terminal:
+
+```sh
+curl http://127.0.0.1:8080/
+# 1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a question to /ask.
+curl -d 'Why should software be signed? One sentence.' http://127.0.0.1:8080/ask
+# Software should be signed to ensure its authenticity, integrity, and to protect users from potential security threats and malicious software.
+#
+# [24 tokens in 0.71 s: 34 tokens a second on NVIDIA GeForce RTX 5090]
+```
+
+The model's weights are files of the capsule, so they are sealed with it,
+and the capsule has no network to fetch others. The driver is the host's:
+the capsule is given its libraries, read-only, and the device file of one
+GPU.
+
+Things to try:
+
+- Change one byte of `examples/out/llm/rootfs/model/model.safetensors` and run: it is refused.
+- `gpus: {count: 1, driver: "580"}` in `capsule.cue`: a host with an older driver refuses it before it starts.
+- Another model: `MODEL=<owner/name> MODEL_REV=<commit> sh examples/fetch.sh model`, then build again.
+
+Two details worth knowing for GPUs:
+
+- The PyTorch that `fetch.sh` installs is the one built for this host's driver. A capsule built on a host with a newer driver may find no GPU on an older one; [docs/GPU.md](../docs/GPU.md) says why.
+- The speed is that of plain `transformers` code, written to be read. A serving engine made for the purpose is several times faster on the same GPU.
 
 ## Running an example as a service
 
