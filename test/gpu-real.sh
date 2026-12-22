@@ -8,6 +8,8 @@
 # Its root filesystem is Ubuntu's base archive with Python and PyTorch put in,
 # about 5.5 GB, fetched from Ubuntu and PyPI; ROOTFS=<folder> uses one made
 # before. The keys are made for the run and thrown away with it.
+# On a host with several GPUs it also checks the one named by index and by id,
+# and all of them.
 #
 # As root, on a host where nvidia-smi works:
 #   sudo sh test/gpu-real.sh /usr/bin/capsule
@@ -71,6 +73,28 @@ echo "$out" | grep -q '^inference: ' && pass "inference ran on the GPU" || fail 
 echo "$out" | grep -q '^network: none' && pass "it has no network, as sealed" || fail "network"
 echo "$out" | grep -q '^root filesystem: read-only' && pass "its root filesystem is read-only, as sealed" || fail "rootfs"
 ANSWER=$(echo "$out" | grep '^answer')
+
+# ---- a host with several: the one named, by index and by its own id, and all of them ----
+if [ "$HAVE" -ge 2 ]; then
+  echo "$out" | grep -q 'devices in the capsule:.*/dev/nvidia0 ' && ! echo "$out" | grep -q '/dev/nvidia1 ' && pass "count 1 on a host with $HAVE: the first GPU's device file and no other" || fail "count 1 gave: $(echo "$out" | head -n 1)"
+  again() { # $1 = the gpus the capsule asks for
+    printf '{"name":"infer","command":["/usr/bin/python3","/app/infer.py"],"env":{"PYTHONDONTWRITEBYTECODE":"1","HOME":"/tmp"},"limits":{"memory":"16G","pids":512},"gpus":%s}\n' "$1" > infer/capsule.json
+    "$CAPSULE" seal -key dev.key infer >/dev/null
+    out=$("$CAPSULE" run infer 2>&1 | quiet) || fail "run with gpus $1: $out"
+  }
+  LAST=$((HAVE - 1))
+  UUID=$("$CAPSULE" host -gpus | awk -v g="$LAST" '$1 == "gpu" && $2 == g { for (i = 3; i <= NF; i++) if ($i ~ /^GPU-/) print $i }')
+  for which in "\"$LAST\"" "\"$UUID\""; do
+    again "{\"ids\":[$which]}"
+    echo "$out" | grep -q "devices in the capsule:.*/dev/nvidia$LAST " && ! echo "$out" | grep -q '/dev/nvidia0 ' && echo "$out" | grep -q 'visible GPUs: 1$' && [ "$(echo "$out" | grep '^answer')" = "$ANSWER" ] \
+      && pass "ids [$which]: GPU $LAST and no other, and the same answers" || fail "ids [$which]: $out"
+  done
+  again '{"all":true}'
+  echo "$out" | grep -q "visible GPUs: $HAVE$" && [ "$(echo "$out" | grep -c '^also on GPU .*: the same answers$')" = "$LAST" ] && pass "all: the program sees $HAVE GPUs and computes the same answers on each" || fail "all: $out"
+  again '{"count":1}'
+else
+  echo "skip several GPUs: this host has one"
+fi
 
 # ---- sealed without: no device, no GPU ----
 capsule plain ''

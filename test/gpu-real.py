@@ -27,6 +27,10 @@ with torch.no_grad():
 print("inference: %d images in %.2f s, %.0f images/s" % (rounds * 64, took, rounds * 64 / took))
 print("answer for the first image: class %d; sum of the batch's answers: %d" % (out[0].argmax().item(), out.argmax(1).sum().item()))
 print("GPU memory used by this program: %d MiB" % (torch.cuda.max_memory_allocated() // 2**20))
+for i in range(1, torch.cuda.device_count()):
+    with torch.no_grad(): other = net.to("cuda:%d" % i)(images.to("cuda:%d" % i))
+    same = other.argmax(1).cpu().equal(out.argmax(1).cpu())
+    print("also on GPU %d (%s): %s" % (i, torch.cuda.get_device_name(i), "the same answers" if same else "OTHER ANSWERS (not expected)"))
 
 # What the capsule was not given.
 try:
