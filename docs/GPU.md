@@ -130,10 +130,4 @@ Each refusal is written to the host's signed log, like every other.
   and of the wrong version). It checks what capsule itself does: finding,
   choosing, handing over read-only, leaving out what was not asked for, and
   every refusal above.
-- On a real GPU (Tesla T4, driver 580.82.07): `capsule host -gpus` against
-  the real driver, and a program computing on the GPU with exactly the
-  device files and libraries capsule lists and nothing else of the driver
-  visible; with none of them, the same program finds no GPU. That host does
-  not allow capsules to be started, so the two halves were shown apart:
-  **a sealed capsule computing on a real GPU from start to finish has not
-  been run yet.**
+- `test/gpu-real.sh`, on a host with a real GPU (NVIDIA RTX 6000 Ada, driver 580.95.05, Ubuntu 22.04 in a rented virtual machine): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. **One distribution and one kind of GPU so far**, and a host with several GPUs has not been tried.

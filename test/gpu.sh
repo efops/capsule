@@ -102,9 +102,11 @@ out=$(run plain || true)
 # ---- refusals ----
 capsule three "$DEVS" ',"gpus":{"count":3}'; seal three
 run three | grep -q 'asks for 3 and this host has 2' && pass "asking for more GPUs than the host has is refused" || fail "count 3: $(run three)"
+"$CAPSULE" inspect -trust dev.pub three | grep -q 'would refuse: gpus: the capsule asks for 3 and this host has 2' && pass "inspect says so beforehand, and does not say the host would run it" || fail "inspect three: $("$CAPSULE" inspect -trust dev.pub three | tail -2)"
 capsule none "$DEVS" ',"gpus":{"ids":["5"]}'; seal none
 run none | grep -q 'no GPU 5' && pass "asking for a GPU the host does not have is refused" || fail "ids 5: $(run none)"
 CAPSULE_GPU_ROOT="$W/nothing" run one | grep -q 'no NVIDIA driver loaded' && pass "on a host without the driver the capsule is refused, with the reason" || fail "no driver: $(CAPSULE_GPU_ROOT="$W/nothing" run one)"
+CAPSULE_GPU_ROOT="$W/nothing" "$CAPSULE" inspect -trust dev.pub one | grep -q 'would refuse: gpus: this host has no NVIDIA driver loaded' && pass "inspect on a host without the driver says it would refuse" || fail "inspect, no driver: $(CAPSULE_GPU_ROOT="$W/nothing" "$CAPSULE" inspect -trust dev.pub one | tail -2)"
 "$CAPSULE" log 2>/dev/null | grep -q 'no NVIDIA driver loaded' && pass "the refusal is in the host's log" || fail "log: $("$CAPSULE" log 2>&1 | tail -3)"
 CAPSULE_GPU_ROOT="$W/half" run one | grep -q 'nvidia-uvm is not there' && pass "a driver that is not ready to compute is refused, with what to do" || fail "no uvm: $(CAPSULE_GPU_ROOT="$W/half" run one)"
 
