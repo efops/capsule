@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The scaler no longer names a "100% target" for a capsule scaled by GPU** (#197). With `scale.gpu` the load is given as a percent of the target, and the message said "load at 141% of the target …, above the 100% target", as if a target of 100% had been set. It now says "above it" and "well below it". With `scale.cpu` alone the message names the target that was set, as before.
+
 ## 0.23.0
 
 *In candidate: 0.23.0 is not released yet. 0.23.0-rc.2 is the second candidate of it. Since the first, 0.23.0-rc.1, it has gained the limit on GPU memory (#191) and scaling by GPU (#120).*

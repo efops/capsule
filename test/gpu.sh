@@ -181,6 +181,7 @@ sleep 8
 [ "$(count)" = 1 ] && pass "scale: with its GPU idle, one replica and no more" || fail "scale: $(count) replicas on an idle GPU: $(cat svc.out)"
 echo "90 2" > "$BUSY"
 until_count 2 40 && pass "scale: its GPU busy above the target, a second replica is added" || fail "scale: no second replica: $(cat svc.out)"
+grep -q "of the target across 1 replica(s), above it: now 2 here" svc.out && ! grep -q "100% target" svc.out && pass "scale: it says the load is above the target, and names no target that nobody set" || fail "scale: what it said: $(cat svc.out)"
 sleep 2
 [ "$(grep -c '^nvidia-uvm nvidia1 nvidiactl$' svc.out)" = 1 ] && [ "$(grep -c '^nvidia-uvm nvidia0 nvidiactl$' svc.out)" = 1 ] && pass "scale: on the GPU that was not busy, not beside the first" || fail "scale: the replicas' GPUs: $(cat svc.out)"
 sleep 10
