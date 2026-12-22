@@ -495,6 +495,7 @@ turns answering: one published port is shared by all replicas.
 |---|---|
 | `min`, `max` | How many replicas |
 | `cpu` | Add a replica when average CPU stays above this percent of the CPU limit; remove one when it stays below half |
+| `gpu` | The same by how busy the capsule's GPUs are, for a capsule that asks for `gpus` (see [SCALING.md](SCALING.md)) |
 | `memory_max` | Raise a replica's memory limit as it fills, up to this |
 | `cooldown` | Shortest time between changes (default `30s`) |
 | `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |
@@ -961,10 +962,10 @@ it all come from that file.
 | `needs` | For a cell: `name`, `from`, and optionally `port`, `udp`, `balance` |
 | `mesh.peers` | `name`, `in`, `out`, `in_udp`, `out_udp`, `balance` |
 | `policy` | `not_before`, `expires`, `timelock`, `max_runs`, `fleet`, `hosts`, `approvals`, `permits` |
-| `scale` | `min`, `max`, `cpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
+| `scale` | `min`, `max`, `cpu`, `gpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
-| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver` and `own` (see [GPU.md](GPU.md)) |
+| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver`, `own` and `memory` (see [GPU.md](GPU.md)) |
 | `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `realtime`, `hugepages`, `nic`, `devices` (see below) |
 
 An unknown field is an error, so a typo cannot silently turn a setting off.

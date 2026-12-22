@@ -127,6 +127,7 @@ type Scale struct {
 	Min       int    `json:"min"`                  // replicas always kept running
 	Max       int    `json:"max"`                  // never more than this
 	CPU       int    `json:"cpu,omitempty"`        // add a replica when average CPU stays above this percent of limits.cpus
+	GPU       int    `json:"gpu,omitempty"`        // add a replica when the GPUs its replicas are on stay busier than this percent of the time
 	Cooldown  string `json:"cooldown,omitempty"`   // wait this long between changes (default 30s)
 	MemoryMax string `json:"memory_max,omitempty"` // raise a replica's memory limit, up to this, when it nears it
 	Restart   string `json:"restart,omitempty"`    // "always" (default), "on-failure" or "never": what to do when a replica exits
@@ -138,8 +139,12 @@ func (s *Scale) validate(m Manifest) error {
 	switch {
 	case s.Min < 0 || s.Max < 1 || s.Max < s.Min || (s.Min == 0 && !s.Fleet):
 		return errors.New("scale: need 1 <= min <= max (min may be 0 only with fleet, for a host that takes overflow)")
-	case s.Max > s.Min && (s.CPU < 1 || s.CPU > 100):
-		return errors.New("scale: cpu must be a percentage from 1 to 100 when max is above min")
+	case s.GPU != 0 && m.Gpus == nil:
+		return errors.New("scale: gpu is a target for GPUs, and the capsule asks for none (gpus)")
+	case s.GPU < 0 || s.GPU > 100:
+		return errors.New("scale: gpu must be a percentage from 1 to 100")
+	case s.Max > s.Min && s.GPU == 0 && (s.CPU < 1 || s.CPU > 100):
+		return errors.New("scale: cpu or gpu must be a percentage from 1 to 100 when max is above min")
 	case s.CPU < 0 || s.CPU > 100:
 		return errors.New("scale: cpu must be a percentage from 1 to 100")
 	}

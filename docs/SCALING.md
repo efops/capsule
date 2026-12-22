@@ -21,6 +21,7 @@ script, run on Ubuntu 24.04.
 | The same on another host | The order `resize <name> memory=1G cpus=2` | That host checks the order's signatures and does it | [Orders](GUIDE.md) set up |
 | Memory that grows before it runs out | `"scale": {"memory_max": "1G"}` | At 85% of its limit a capsule's limit is raised by half, up to that | Nothing more |
 | More copies under load | `"scale": {"min": 1, "max": 4, "cpu": 70}` | Replicas are added while CPU stays high and removed when it falls | Nothing more |
+| More copies while its GPUs are busy | `"scale": {"min": 1, "max": 4, "gpu": 70}` | Replicas are added on GPUs that have room and are not busy themselves | A capsule that asks for `gpus` |
 | One address for all copies | `capsule run -publish 8080:8080` | One host port, shared among the replicas that answer | Nothing more |
 | Copies on several hosts | `"scale": {..., "fleet": true}` | The hosts share their figures; the next replica goes where there are fewest | A ledger, and each host delegated the capsule's name |
 | A whole application kept alive across a fleet | A [tissue](../README.md#orchestration-the-tissue): one signed file | Every host works out the same placement and takes over by lease | A ledger |
@@ -86,12 +87,27 @@ capsule run -publish 8080:8080 shop
 - Every replica is the same sealed capsule, checked like any other before
   it starts. Their files are stored once and shared.
 
+**By GPU.** A capsule that computes on GPUs is short of GPU long before its CPU shows it. With `gpu` in place of `cpu`, or beside it, the replicas are counted by the GPU:
+
+```json
+"gpus": {"count": 1, "memory": "8G"},
+"scale": {"min": 1, "max": 4, "gpu": 70}
+```
+
+- What is measured is the share of a GPU's time that this capsule's replicas on that GPU took between them, as the driver reports it. Two replicas that fill one GPU are each at 100; a GPU that another capsule keeps busy does not count.
+- Three samples above `gpu` percent add a replica, five below half of it remove one, as with `cpu`. With both set, the one nearer its target decides.
+- A new replica goes to the GPU that has the fewest replicas of this capsule, and never to one that is itself busier than the target: a replica more on a busy GPU computes nothing more. On a host whose GPUs are all busy the count stays where it is, and the autoscaler says why.
+- With `gpus.memory`, a replica goes only where that much GPU memory is not promised to others, so replicas share a GPU as far as its memory goes and no further. With `gpus.own`, each replica has a GPU to itself and there are at most as many as GPUs.
+- A capsule that names its GPUs (`ids`) or asks for `all` has every replica on the same ones.
+
+On a host with one GPU, then, `gpu` adds a replica only while that GPU has time and memory to spare. Its use is on hosts with several GPUs, and across hosts.
+
 **Across hosts.** With `"fleet": true` and a ledger, every host that runs
 the capsule publishes its figures, and they scale as one. The next replica
 goes to the host that has the fewest, and one is taken from the host that
 has the most. Each host works that out from the same figures and only the
 host named acts, so two hosts never both jump. A host may have `min` 0 and
-only take overflow.
+only take overflow. A host whose GPUs have no place for another replica counts as full, and the next replica goes to a host that has one.
 
 **A whole application.** A tissue is one signed file that names the
 capsules an application is made of, how many of each may live (`min`,
@@ -142,7 +158,8 @@ signed. So:
 ## Limits
 
 - **capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.
-- **Autoscaling goes by CPU and memory**, since those are what capsule can see without reading the traffic. A service that is overloaded while its CPU is idle, because it waits on a database or drains a queue, is given a higher `min` in its manifest.
+- **Autoscaling goes by CPU, GPU and memory**, since those are what capsule can see without reading the traffic. A service that is overloaded while its CPU and GPU are idle, because it waits on a database or drains a queue, is given a higher `min` in its manifest.
+- **Scaling by GPU reads the driver's own tool.** How busy a GPU is comes from the host's `nvidia-smi`; on a host without it `gpu` adds no replica, and the autoscaler says so when it starts. A model takes seconds to minutes to load, so set `cooldown` to at least that.
 - **A host is the ceiling for growing up.** A capsule cannot get more
   memory than its host has; past that, it grows out.
 - **Each replica has its own volumes.** capsule does not replicate data
@@ -164,3 +181,8 @@ distribution: the memory limit raised in time, a published port shared
 evenly and kept answering with a replica down, growth to the maximum under
 load and back, a dead replica started again, and two hosts scaling as one.
 `test/tissue.sh` and `test/takeover.sh` do the same for the tissue.
+`test/gpu.sh` has the GPU's part, with a stand-in for the driver on a host
+without a GPU: a second replica when the first one's GPU is busy, on the GPU
+that is not; no third when both are; back to one when they are idle.
+**Scaling by GPU has not been run under a real load on real GPUs**: what was
+tried on a real GPU is the limit on GPU memory that it places replicas by.

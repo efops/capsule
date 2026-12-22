@@ -97,6 +97,8 @@
   "| `SAMPLES` | Measurements in the period |": "| `SAMPLES` | 该时段内的测量次数 |",
   "| `CPU AVG`, `CPU MAX` | Cores in use |": "| `CPU AVG`、`CPU MAX` | 使用中的核心数 |",
   "| `MEM AVG`, `MEM MAX` | Memory in use |": "| `MEM AVG`、`MEM MAX` | 使用中的内存 |",
+  "| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |": "| `GPU AVG`、`GPU MAX` | 其进程占用的 GPU 时间份额，以一个 GPU 的百分比表示。当列出的某个胶囊分到了 GPU 时显示 |",
+  "| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |": "| `GMEM AVG`、`GMEM MAX` | 其进程持有的 GPU 内存 |",
   "| `THROT` | Share of its CPU limit's periods in which it was held back |": "| `THROT` | 在其 CPU 限额的各个周期中，它被压制的周期所占的比例 |",
   "| `OOM` | Times the kernel killed it for memory |": "| `OOM` | 内核因内存而杀死它的次数 |",
   "| `EXITS` | Times it ended |": "| `EXITS` | 它结束的次数 |",
@@ -111,6 +113,7 @@
   "| `cpu-unusual`, `memory-unusual`, `processes-unusual` | Far from its usual, above or below |": "| `cpu-unusual`、`memory-unusual`、`processes-unusual` | 远离其常态，偏高或偏低 |",
   "| `cpu-pressure`, `memory-pressure`, `disk-pressure` | Waiting far more, or less, than usual |": "| `cpu-pressure`、`memory-pressure`、`disk-pressure` | 等待远多于或远少于常态 |",
   "| `writes-unusual`, `reads-unusual` | Disk bytes a second far from its usual |": "| `writes-unusual`、`reads-unusual` | 每秒的磁盘字节数远离其常态 |",
+  "| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |": "| `gpu-unusual`、`gpu-memory-unusual` | GPU 时间或 GPU 内存远离其常态 |",
   "The host sets the pace in `/etc/capsule/telemetry` (for a user without root, `~/.config/capsule/telemetry`):": "主机在 `/etc/capsule/telemetry` 中设定节奏（对于没有 root 的用户是 `~/.config/capsule/telemetry`）：",
   "Lines are in `/var/lib/capsule/telemetry/<name>/<day>.jsonl`, readable by their owner only. Use `sudo capsule metrics` for capsules started with `sudo`.": "各行记录位于 `/var/lib/capsule/telemetry/<name>/<day>.jsonl`，只有其所有者可读。对于用 `sudo` 启动的胶囊，使用 `sudo capsule metrics`。",
   "dashboard": "dashboard",
@@ -166,7 +169,7 @@
   "| `-export` | Print the host file instead: the public keys someone needs to seal a capsule for this host or grant it a volume. Contains nothing secret |": "| `-export` | 改为打印主机文件：别人为这台主机封印胶囊或授予它某个卷时所需的公钥。不包含任何秘密内容 |",
   "| `-secret` | On a host of level 7 or 9: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |": "| `-secret` | 在 7 级或 9 级的主机上：打印它与为它封印的人共享的秘密。**这个是秘密。** 请用你信任的方式传递它，并保持只有所有者可读 |",
   "| `-for <name>` | With `-secret`: a secret that is that sealer's own. It can be withdrawn alone |": "| `-for <name>` | 与 `-secret` 一起使用：专属于那位封印者的秘密。它可以单独撤回 |",
-  "| `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPU.md](GPU.md) |": "| `-gpus` | 改为打印这台主机的图形处理器：驱动的版本，每个 GPU 及其索引、id 和设备文件，以及请求 `gpus` 的胶囊会得到驱动的哪些东西。不启动任何东西，也不生成主机秘密。见 [GPU.md](GPU.md) |",
+  "| `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, whether a capsule can be held to a part of its memory and how much of it is promised, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPU.md](GPU.md) |": "| `-gpus` | 改为打印这台主机的图形处理器：驱动的版本，每个 GPU 及其索引、id 和设备文件，胶囊能否被限制在它内存的一部分以及其中已许诺多少，以及请求 `gpus` 的胶囊会得到驱动的哪些东西。不启动任何东西，也不生成主机秘密。见 [GPU.md](GPU.md) |",
   "| `-json` | With `-gpus`: the same as JSON, with every device file and library named |": "| `-json` | 与 `-gpus` 一起使用：以 JSON 输出同样的内容，列出每个设备文件和库 |",
   "A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made (for instance `CAPSULE_LEVEL=7 capsule host` on a new machine). It signs with three signatures, and whoever wraps a key for it, to seal a capsule, grant a volume or return an order's result, needs its shared secret: named with `-shared`, or kept as `<name>.secret` in `shared.d/` of their settings folder. A host of level 7 or 9 made by 0.15.0 or later has a secret of 512 bits and shares one of 512 bits, and a key wrapped for it is wrapped 512 bits wide; `capsule host` says so. Versions before 0.15.0 cannot seal for such a host. A host made earlier keeps the 256-bit secret it has.": "如果在首次生成秘密时设置了 `CAPSULE_LEVEL=7`（例如在新机器上运行 `CAPSULE_LEVEL=7 capsule host`），主机就是 7 级。它用三个签名来签名，任何为它封装密钥的人，无论是为了封印胶囊、授予卷还是返回指令的结果，都需要它的共享秘密：用 `-shared` 指明，或者作为 `<name>.secret` 保存在其设置文件夹的 `shared.d/` 中。由 0.15.0 或更高版本生成的 7 级或 9 级主机拥有 512 位的秘密，并共享一个 512 位的秘密，为它封装的密钥以 512 位的宽度封装；`capsule host` 会说明这一点。0.15.0 之前的版本无法为这样的主机封印。更早生成的主机保留它已有的 256 位秘密。",
   "With `CAPSULE_LEVEL=9` the host is level 9: as level 7, and a key wrap for it also takes a Classic McEliece exchange. Its host file then carries that key (about 1.4 MB), and whoever wraps for it needs the host file too: given with `-host`, or kept as `<name>.host` in `shared.d/`. The first command on such a host takes a second or two, while the key is worked out; it is then kept in `host.mceliece` beside the host's secret.": "使用 `CAPSULE_LEVEL=9` 时主机是 9 级：与 7 级相同，并且为它封装密钥还要进行一次 Classic McEliece 交换。此时它的主机文件带有那个密钥（大约 1.4 MB），为它封装的人还需要主机文件：用 `-host` 给出，或者作为 `<name>.host` 保存在 `shared.d/` 中。在这样的主机上，第一个命令要花一两秒来算出密钥；之后它保存在主机秘密旁边的 `host.mceliece` 中。",
@@ -260,9 +263,6 @@
   "| File | Written by | Read by |": "| 文件 | 写入者 | 读取者 |",
   "| `capsule.json` | you, `init`, `build` | everything |": "| `capsule.json` | 你、`init`、`build` | 所有命令 |",
   "| `rootfs/` | you, `init`, `build` | `seal`, `run` |": "| `rootfs/` | 你、`init`、`build` | `seal`、`run` |",
-  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal`（当策略中有 `hosts` 或 `timelock` 时） | `run` |",
-  "| `GPU AVG`, `GPU MAX` | Share of GPU time its processes took, in percent of one GPU. Shown when a listed capsule was given a GPU |": "| `GPU AVG`、`GPU MAX` | 其进程占用的 GPU 时间份额，以一个 GPU 的百分比表示。当列出的某个胶囊分到了 GPU 时显示 |",
-  "| `GMEM AVG`, `GMEM MAX` | GPU memory its processes hold |": "| `GMEM AVG`、`GMEM MAX` | 其进程持有的 GPU 内存 |",
-  "| `gpu-unusual`, `gpu-memory-unusual` | GPU time or GPU memory far from its usual |": "| `gpu-unusual`、`gpu-memory-unusual` | GPU 时间或 GPU 内存远离其常态 |"
+  "| `rootfs.enc` | `seal` (when the policy has `hosts` or `timelock`) | `run` |": "| `rootfs.enc` | `seal`（当策略中有 `hosts` 或 `timelock` 时） | `run` |"
  }
 }

@@ -217,3 +217,149 @@ func TestGPUUseOfProcesses(t *testing.T) {
 		}
 	}
 }
+
+func TestGPUMemoryRooms(t *testing.T) {
+	top := t.TempDir()
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(top, path)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(top, path), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const a, b = "nvidia/00000000:01:00.0/vidmem", "nvidia/00000000:02:00.0/vidmem"
+	const G = int64(1) << 30
+	line := func(region string, n int64) string {
+		if n < 0 {
+			return region + " max\n"
+		}
+		return fmt.Sprintf("%s %d\n", region, n)
+	}
+	write("dmem.capacity", line(a, 24*G)+line(b, 24*G))
+	// A capsule of root's with a limit on the first GPU, which it has not used yet.
+	write("capsule/dmem.max", line(a, -1)+line(b, -1))
+	write("capsule/web-1/dmem.max", line(a, 8*G)+line(b, -1))
+	write("capsule/web-1/dmem.current", line(a, 0)+line(b, 0))
+	// A user's capsule, limited on the second, deep in their session.
+	write("user.slice/dmem.max", line(a, -1)+line(b, -1))
+	write("user.slice/user-1000.slice/dmem.max", line(a, -1)+line(b, -1))
+	write("user.slice/user-1000.slice/scope/dmem.max", line(a, -1)+line(b, -1))
+	write("user.slice/user-1000.slice/scope/supervisor/dmem.max", line(a, -1)+line(b, -1))
+	write("user.slice/user-1000.slice/scope/supervisor/dmem.current", line(a, 0)+line(b, 0))
+	write("user.slice/user-1000.slice/scope/llm-2/dmem.max", line(a, -1)+line(b, 6*G))
+	// Something that is not a capsule and has no limit: what it holds now.
+	write("system.slice/dmem.max", line(a, -1)+line(b, -1))
+	write("system.slice/dmem.current", line(a, 2*G)+line(b, 0))
+	write("system.slice/other.service/cgroup.procs", "")
+	devices := []gpuDevice{{Index: 0, Bus: "0000:01:00.0"}, {Index: 1, Bus: "0000:02:00.0"}, {Index: 2, Bus: "0000:03:00.0"}}
+	rooms, ok := gpuRooms(top, devices)
+	if !ok {
+		t.Fatal("the controller was not found")
+	}
+	if r := rooms[0]; r.Region != a || r.Size != 24*G || r.Promised != 10*G || r.free() != 14*G {
+		t.Errorf("GPU 0: %+v", r)
+	}
+	if r := rooms[1]; r.Region != b || r.Promised != 6*G || r.free() != 18*G {
+		t.Errorf("GPU 1: %+v", r)
+	}
+	if r := rooms[2]; r.Region != "" {
+		t.Errorf("GPU 2 is not in the kernel's list and got %+v", r)
+	}
+	if order := byRoom(devices[:2], rooms); order[0].Index != 1 {
+		t.Errorf("the GPU with more room is not first: %+v", order)
+	}
+	g := &Gpus{Count: 1, Memory: "16G"}
+	if err := g.fits(devices[0], rooms); err == nil || !strings.Contains(err.Error(), "only 14.0G is not promised") {
+		t.Errorf("16G on a GPU with 14G left: %v", err)
+	}
+	if err := g.fits(devices[1], rooms); err != nil {
+		t.Errorf("16G on a GPU with 18G left: %v", err)
+	}
+	if err := g.fits(devices[2], rooms); err == nil || !strings.Contains(err.Error(), "does not account") {
+		t.Errorf("a GPU the kernel does not account: %v", err)
+	}
+	if err := (&Gpus{Count: 1, Memory: "32G"}).fits(devices[1], rooms); err == nil || !strings.Contains(err.Error(), "has 24.0G") {
+		t.Errorf("more than the GPU has: %v", err)
+	}
+	if _, ok := gpuRooms(t.TempDir(), devices); ok {
+		t.Error("a host without the controller was taken to have it")
+	}
+	for text, want := range map[string]int64{"8G": 8 * G, "512M": 512 << 20, "": 0, "lots": -1, "0": -1, "100": -1} {
+		if got := (&Gpus{Memory: text}).memory(); got != want {
+			t.Errorf("memory %q reads as %d, want %d", text, got, want)
+		}
+	}
+	if err := (&Gpus{Count: 1, Memory: "lots"}).validate(); err == nil {
+		t.Error("a memory that is not a size was accepted")
+	}
+	if s := (&Gpus{Count: 1, Memory: "8G"}).String(); !strings.Contains(s, "up to 8G") {
+		t.Errorf("described as %q", s)
+	}
+}
+
+func TestPlaceReplica(t *testing.T) {
+	const G = int64(1) << 30
+	h := &gpuHost{Devices: []gpuDevice{{Index: 0, UUID: "GPU-aaaaaaaa"}, {Index: 1, UUID: "GPU-bbbbbbbb"}}}
+	room := func(a, b int64) map[int]gpuRoom {
+		return map[int]gpuRoom{0: {Region: "a", Size: 24 * G, Promised: 24*G - a}, 1: {Region: "b", Size: 24 * G, Promised: 24*G - b}}
+	}
+	type c struct {
+		name  string
+		g     Gpus
+		rooms map[int]gpuRoom
+		busy  map[int]float64
+		taken map[int]int
+		above float64
+		at    string
+		ok    bool
+	}
+	for _, c := range []c{
+		{"the first replica goes on the first GPU", Gpus{Count: 1}, nil, nil, nil, 0, "[0]", true},
+		{"the second on the GPU that has none", Gpus{Count: 1}, nil, nil, map[int]int{0: 1}, 0, "[1]", true},
+		{"the third shares again", Gpus{Count: 1}, nil, nil, map[int]int{0: 1, 1: 1}, 0, "[0]", true},
+		{"a busy GPU is no place for one more", Gpus{Count: 1}, nil, map[int]float64{0: 20, 1: 95}, map[int]int{0: 1}, 70, "[0]", true},
+		{"nor is any when all are busy", Gpus{Count: 1}, nil, map[int]float64{0: 90, 1: 95}, nil, 70, "[]", false},
+		{"busy does not matter when it is not asked", Gpus{Count: 1}, nil, map[int]float64{0: 90, 1: 95}, nil, 0, "[0]", true},
+		{"memory: the GPU with enough left", Gpus{Count: 1, Memory: "8G"}, room(4*G, 10*G), nil, map[int]int{1: 1}, 0, "[1]", true},
+		{"memory: none has enough", Gpus{Count: 1, Memory: "8G"}, room(4*G, 6*G), nil, nil, 0, "[]", false},
+		{"memory: among equals, the one with more left", Gpus{Count: 1, Memory: "2G"}, room(4*G, 6*G), nil, nil, 0, "[1]", true},
+		{"own: one replica a GPU", Gpus{Count: 1, Own: true}, nil, nil, map[int]int{0: 1}, 0, "[1]", true},
+		{"own: and no third", Gpus{Count: 1, Own: true}, nil, nil, map[int]int{0: 1, 1: 1}, 0, "[]", false},
+		{"two each: both", Gpus{Count: 2}, nil, nil, nil, 0, "[0 1]", true},
+		{"two each, one busy: no place", Gpus{Count: 2}, nil, map[int]float64{1: 99}, nil, 70, "[]", false},
+		{"named: room on it", Gpus{IDs: []string{"1"}, Memory: "8G"}, room(0, 10*G), nil, map[int]int{1: 1}, 0, "[]", true},
+		{"named: no room on it", Gpus{IDs: []string{"0"}, Memory: "8G"}, room(0, 10*G), nil, nil, 0, "[]", false},
+		{"named and busy", Gpus{IDs: []string{"1"}}, nil, map[int]float64{1: 80}, nil, 70, "[]", false},
+		{"all, its own: a second replica has no place", Gpus{All: true, Own: true}, nil, nil, map[int]int{0: 1, 1: 1}, 0, "[]", false},
+		{"a GPU the host has not", Gpus{IDs: []string{"5"}}, nil, nil, nil, 0, "[]", false},
+	} {
+		at, ok := h.placeReplica(&c.g, c.rooms, c.busy, c.taken, c.above)
+		if fmt.Sprint(at) != c.at || ok != c.ok {
+			t.Errorf("%s: placed at %v, %v; want %s, %v", c.name, at, ok, c.at, c.ok)
+		}
+	}
+	if b := parseGPUBusy("0, 37\n1, 100\nnot a line\n2, 400\n"); len(b) != 2 || b[0] != 37 || b[1] != 100 {
+		t.Errorf("busy read as %v", b)
+	}
+	pmon := "# gpu         pid   type     sm    mem    enc    dec    jpg    ofa     fb   ccpm    command\n# Idx           #    C/G      %      %      %      %      %      %     MB     MB    name\n" +
+		"    0        100     C     40      8      -      -      -      -   4282      0    python3\n    0        101     C     45      8      -      -      -      -   4282      0    python3\n" +
+		"    1        102     C     30      8      -      -      -      -   4282      0    python3\n    1        999     C     60      8      -      -      -      -   4282      0    other\n    0        103     C      -      -      -      -      -      -      -      -    idle\n"
+	if took := parseGPUTime(pmon, map[int]bool{100: true, 101: true, 102: true, 103: true}); took[0] != 85 || took[1] != 30 {
+		t.Errorf("the replicas' share of each GPU read as %v, want 85 and 30", took)
+	}
+	m := Manifest{Limits: Limits{}, Gpus: &Gpus{Count: 1}}
+	if err := (&Scale{Min: 1, Max: 3, GPU: 70}).validate(m); err != nil {
+		t.Errorf("a GPU target alone: %v", err)
+	}
+	if err := (&Scale{Min: 1, Max: 3, GPU: 70}).validate(Manifest{}); err == nil {
+		t.Error("a GPU target was accepted for a capsule that asks for no GPU")
+	}
+	if err := (&Scale{Min: 1, Max: 3}).validate(m); err == nil {
+		t.Error("max above min was accepted with no target")
+	}
+	if err := (&Scale{Min: 1, Max: 3, GPU: 170}).validate(m); err == nil {
+		t.Error("a GPU target of 170 percent was accepted")
+	}
+}

@@ -38,6 +38,10 @@ type Gpus struct {
 	// runs, as latency.cores does for processors. It holds among capsules:
 	// see claim.
 	Own bool `json:"own,omitempty"`
+	// Memory is the most GPU memory the capsule may hold on each GPU it is
+	// given, such as "8G". The kernel keeps it: see gpumem.go. A host that
+	// cannot keep it refuses the capsule.
+	Memory string `json:"memory,omitempty"`
 }
 
 var gpuDriverRE = regexp.MustCompile(`^[0-9]{2,4}(\.[0-9]{1,4}){0,2}$`)
@@ -80,6 +84,8 @@ func (g *Gpus) validate() error {
 		return fmt.Errorf(`gpus: kind %q is not one capsule knows; it knows "nvidia"`, g.Kind)
 	case g.Driver != "" && !gpuDriverRE.MatchString(g.Driver):
 		return fmt.Errorf(`gpus: driver %q is not a version such as "580" or "580.65"`, g.Driver)
+	case g.Memory != "" && g.memory() <= 0:
+		return fmt.Errorf(`gpus: memory %q is not a size such as "8G" or "512M"`, g.Memory)
 	case set != 1:
 		return errors.New("gpus: say how many (count), every one (all) or which (ids), and only one of the three")
 	case g.Count < 0 || g.Count > 64:
@@ -100,6 +106,18 @@ func (g *Gpus) validate() error {
 	return nil
 }
 
+// memory is the limit in bytes, or 0 for none.
+func (g *Gpus) memory() int64 {
+	if g.Memory == "" {
+		return 0
+	}
+	n, err := parseSizeText(g.Memory)
+	if err != nil || n < 1<<20 {
+		return -1
+	}
+	return n
+}
+
 func (g *Gpus) String() string {
 	which := strconv.Itoa(g.Count)
 	switch {
@@ -110,6 +128,9 @@ func (g *Gpus) String() string {
 	}
 	if g.Own {
 		which += ", shared with no other capsule"
+	}
+	if g.Memory != "" {
+		which += ", up to " + g.Memory + " of the memory of each"
 	}
 	if g.Driver != "" {
 		which += ", with driver " + g.Driver + " or newer"
@@ -273,7 +294,43 @@ func (h *gpuHost) grant(g *Gpus) (*gpuGrant, error) {
 	if err != nil {
 		return nil, err
 	}
+	if g.memory() > 0 {
+		// What a run would find now, without taking anything.
+		rooms, ok := gpuRooms(dmemTop, h.Devices)
+		if !ok {
+			return nil, errNoDmem(g)
+		}
+		if g.Count > 0 {
+			given = given[:0]
+			var short error
+			for _, d := range byRoom(h.Devices, rooms) {
+				if err := g.fits(d, rooms); err != nil {
+					if short == nil {
+						short = err
+					}
+				} else if len(given) < g.Count {
+					given = append(given, d)
+				}
+			}
+			if len(given) < g.Count {
+				return nil, short
+			}
+			sort.Slice(given, func(i, j int) bool { return given[i].Index < given[j].Index })
+		}
+		for _, d := range given {
+			if err := g.fits(d, rooms); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return h.grantOf(given)
+}
+
+// dmemTop is the cgroup filesystem, where the kernel's files for device memory are.
+var dmemTop = "/sys/fs/cgroup"
+
+func errNoDmem(g *Gpus) error {
+	return fmt.Errorf("gpus: the capsule limits its GPU memory to %s, and this host's kernel cannot hold it to that (it takes Linux 6.14 or newer, which has the dmem cgroup controller)", g.Memory)
 }
 
 func (h *gpuHost) driverFits(g *Gpus) error {
@@ -284,14 +341,32 @@ func (h *gpuHost) driverFits(g *Gpus) error {
 }
 
 // grantFor is grant for a capsule that is about to run: the GPUs are also
-// claimed, and stay claimed until the release it returns is called.
-func (h *gpuHost) grantFor(g *Gpus) (*gpuGrant, func(), error) {
+// claimed, and stay claimed until the release it returns is called. cg is
+// the capsule's cgroup, where a limit on GPU memory is set before anything
+// runs in it.
+func (h *gpuHost) grantFor(g *Gpus, cg string) (*gpuGrant, func(), error) {
 	if err := h.driverFits(g); err != nil {
 		return nil, nil, err
 	}
-	given, release, err := h.claim(g)
+	var rooms map[int]gpuRoom
+	if g.memory() > 0 {
+		// One capsule is placed at a time: the next one counts what this
+		// one was promised.
+		placed, err := h.limitMemory(g, cg, &rooms)
+		if err != nil {
+			return nil, nil, err
+		}
+		defer placed()
+	}
+	given, release, err := h.claim(g, rooms)
 	if err != nil {
 		return nil, nil, err
+	}
+	if rooms != nil {
+		if err := setGPUMemory(cg, given, rooms, g.memory()); err != nil {
+			release()
+			return nil, nil, err
+		}
 	}
 	grant, err := h.grantOf(given)
 	if err != nil {
@@ -299,6 +374,23 @@ func (h *gpuHost) grantFor(g *Gpus) (*gpuGrant, func(), error) {
 		return nil, nil, err
 	}
 	return grant, release, nil
+}
+
+// fits says why a capsule that limits its GPU memory cannot go on GPU d, or nil.
+func (g *Gpus) fits(d gpuDevice, rooms map[int]gpuRoom) error {
+	if rooms == nil {
+		return nil
+	}
+	r := rooms[d.Index]
+	switch {
+	case r.Region == "":
+		return fmt.Errorf("gpus: the capsule limits its GPU memory to %s, and this host's driver does not account the memory of GPU %d to the kernel, so nothing would hold it to that (for NVIDIA it takes driver 620 or newer)", g.Memory, d.Index)
+	case g.memory() > r.Size:
+		return fmt.Errorf("gpus: the capsule asks for %s of GPU memory and GPU %d has %s", g.Memory, d.Index, sizeText(r.Size))
+	case g.memory() > r.free():
+		return fmt.Errorf("gpus: the capsule asks for %s of GPU memory, and of GPU %d's %s only %s is not promised to others", g.Memory, d.Index, sizeText(r.Size), sizeText(r.free()))
+	}
+	return nil
 }
 
 // claim chooses the GPUs as choose does and marks them as in use by a
@@ -313,9 +405,13 @@ func (h *gpuHost) grantFor(g *Gpus) (*gpuGrant, func(), error) {
 // capsule's own is passed over, and a capsule that wants its own passes
 // over every GPU a capsule is using.
 //
+// A capsule that limits its GPU memory (rooms is then what each GPU has
+// left) goes to the GPUs with the most memory not promised to others, and
+// to none that has less than it asks for.
+//
 // It holds among capsules. The driver makes its device files for every user
 // of the host, and a program outside capsule that opens one takes no lock.
-func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
+func (h *gpuHost) claim(g *Gpus, rooms map[int]gpuRoom) ([]gpuDevice, func(), error) {
 	var held []*os.File
 	release := func() {
 		for _, f := range held {
@@ -348,7 +444,18 @@ func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
 			return nil, nil, fmt.Errorf("gpus: the capsule asks for %d and this host has %d", g.Count, len(h.Devices))
 		}
 		var given []gpuDevice
-		for _, d := range h.Devices {
+		var short error
+		devices := h.Devices
+		if rooms != nil {
+			devices = byRoom(devices, rooms)
+		}
+		for _, d := range devices {
+			if err := g.fits(d, rooms); err != nil {
+				if short == nil {
+					short = err
+				}
+				continue
+			}
 			got, err := take(d)
 			if err != nil {
 				release()
@@ -356,6 +463,7 @@ func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
 			}
 			if got {
 				if given = append(given, d); len(given) == g.Count {
+					sort.Slice(given, func(i, j int) bool { return given[i].Index < given[j].Index })
 					return given, release, nil
 				}
 			}
@@ -364,6 +472,12 @@ func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
 		if len(h.Devices) == 0 {
 			_, err := h.choose(g)
 			return nil, nil, err
+		}
+		if short != nil {
+			if len(h.Devices) == 1 {
+				return nil, nil, short
+			}
+			return nil, nil, fmt.Errorf("gpus: the capsule asks for %d with %s of memory each, and of this host's %d only %d can give that (the first that cannot: %s)", g.Count, g.Memory, len(h.Devices), len(given), strings.TrimPrefix(short.Error(), "gpus: "))
 		}
 		if g.Own {
 			return nil, nil, fmt.Errorf("gpus: the capsule asks for %d to itself, and of this host's %d only %d are not in use by another capsule", g.Count, len(h.Devices), len(given))
@@ -375,6 +489,10 @@ func (h *gpuHost) claim(g *Gpus) ([]gpuDevice, func(), error) {
 		return nil, nil, err
 	}
 	for _, d := range given {
+		if err := g.fits(d, rooms); err != nil {
+			release()
+			return nil, nil, err
+		}
 		got, err := take(d)
 		if err == nil && !got {
 			err = held1(d)
@@ -530,6 +648,17 @@ func printGPUs(asJSON bool) error {
 	for _, d := range host.Devices {
 		fmt.Printf("gpu %-6d %s  %s  /dev/nvidia%d  bus %s\n", d.Index, d.Model, d.UUID, d.Minor, d.Bus)
 	}
+	if rooms, ok := gpuRooms(dmemTop, host.Devices); !ok {
+		fmt.Println("memory     cannot be limited for a capsule: this kernel has no dmem cgroup controller (Linux 6.14 or newer)")
+	} else {
+		for _, d := range host.Devices {
+			if r := rooms[d.Index]; r.Region == "" {
+				fmt.Printf("memory     gpu %d: cannot be limited for a capsule: the driver does not account it to the kernel\n", d.Index)
+			} else {
+				fmt.Printf("memory     gpu %d: %s, of which %s is promised; a capsule can be held to a part of it (gpus.memory)\n", d.Index, sizeText(r.Size), sizeText(min(r.Promised, r.Size)))
+			}
+		}
+	}
 	fmt.Printf("devices    %s\n", strings.Join(grant.Devices, " "))
 	fmt.Printf("libraries  %d of the driver, from %s\n", len(grant.Libs), strings.Join(libraryDirs(grant.Libs), " "))
 	if len(grant.Bins) > 0 {
@@ -627,4 +756,146 @@ func parseGPUUse(out string, pids map[int]bool) (percent float64, memory int64) 
 		}
 	}
 	return percent, memory
+}
+
+// gpuBusy is how busy each GPU of the host is: the percent of the last
+// moments in which it was computing, for whoever, by the host's order. It is
+// the driver's figure, asked of its own tool. Without the tool there is
+// none, and no GPU counts as busy.
+func gpuBusy(smi string) map[int]float64 {
+	if smi == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, smi, "--query-gpu=index,utilization.gpu", "--format=csv,noheader,nounits").Output()
+	if err != nil {
+		return nil
+	}
+	return parseGPUBusy(string(out))
+}
+
+// parseGPUBusy reads lines such as "0, 37".
+func parseGPUBusy(out string) map[int]float64 {
+	busy := map[int]float64{}
+	for _, line := range strings.Split(out, "\n") {
+		index, percent, ok := strings.Cut(line, ",")
+		i, err1 := strconv.Atoi(strings.TrimSpace(index))
+		v, err2 := strconv.ParseFloat(strings.TrimSpace(percent), 64)
+		if ok && err1 == nil && err2 == nil && v >= 0 && v <= 100 {
+			busy[i] = v
+		}
+	}
+	return busy
+}
+
+// placeReplica says where the next replica of a scaled capsule would go,
+// and whether there is a place for it at all. A GPU is no place for it if it
+// has too little memory left for the capsule's limit (rooms, when it has
+// one), if it is already busier than busyAbove percent (when that is not 0:
+// a replica more on a GPU that is busy computes nothing more), or if the
+// capsule wants its GPUs to itself and a replica has it.
+//
+// For a capsule that asks for a number of GPUs it returns which: those with
+// the fewest replicas of this capsule first (taken counts them), then those
+// with the most memory left, so replicas spread over the host's GPUs. One
+// that names its GPUs, or asks for all, has every replica on the same ones,
+// and the answer is only whether they have room for another.
+func (h *gpuHost) placeReplica(g *Gpus, rooms map[int]gpuRoom, busy map[int]float64, taken map[int]int, busyAbove float64) (at []int, ok bool) {
+	can := func(d gpuDevice) bool {
+		switch {
+		case g.fits(d, rooms) != nil:
+			return false
+		case busyAbove > 0 && busy[d.Index] >= busyAbove:
+			return false
+		case g.Own && taken[d.Index] > 0:
+			return false
+		}
+		return true
+	}
+	if g.Count == 0 {
+		named, err := h.choose(g)
+		if err != nil {
+			return nil, false
+		}
+		for _, d := range named {
+			if !can(d) {
+				return nil, false
+			}
+		}
+		return nil, true
+	}
+	var free []gpuDevice
+	for _, d := range h.Devices {
+		if can(d) {
+			free = append(free, d)
+		}
+	}
+	if len(free) < g.Count {
+		return nil, false
+	}
+	sort.SliceStable(free, func(i, j int) bool {
+		a, b := free[i], free[j]
+		if taken[a.Index] != taken[b.Index] {
+			return taken[a.Index] < taken[b.Index]
+		}
+		return rooms != nil && rooms[a.Index].free() > rooms[b.Index].free()
+	})
+	for _, d := range free[:g.Count] {
+		at = append(at, d.Index)
+	}
+	sort.Ints(at)
+	return at, true
+}
+
+// gpuTimeOf is, for each GPU, the percent of its time that the processes in
+// pids computed on it, added up: what one capsule's replicas take of a GPU
+// between them. It is read as gpuUse reads it.
+func gpuTimeOf(smi string, pids map[int]bool) map[int]float64 {
+	if smi == "" || len(pids) == 0 {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, smi, "pmon", "-c", "1", "-s", "um").Output()
+	if err != nil {
+		return nil
+	}
+	return parseGPUTime(string(out), pids)
+}
+
+func parseGPUTime(out string, pids map[int]bool) map[int]float64 {
+	took := map[int]float64{}
+	gpuAt, pidAt, smAt := -1, -1, -1
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if fields[0] == "#" {
+			if len(fields) > 1 && fields[1] == "gpu" {
+				for i, name := range fields[1:] {
+					switch name {
+					case "gpu":
+						gpuAt = i
+					case "pid":
+						pidAt = i
+					case "sm":
+						smAt = i
+					}
+				}
+			}
+			continue
+		}
+		if gpuAt < 0 || pidAt < 0 || smAt < 0 || max(gpuAt, pidAt, smAt) >= len(fields) {
+			continue
+		}
+		gpu, err1 := strconv.Atoi(fields[gpuAt])
+		pid, err2 := strconv.Atoi(fields[pidAt])
+		v, err3 := strconv.ParseFloat(fields[smAt], 64)
+		if err1 == nil && err2 == nil && err3 == nil && pids[pid] && v >= 0 && v <= 100 {
+			took[gpu] = min(took[gpu]+v, 100)
+		}
+	}
+	return took
 }
