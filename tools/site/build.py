@@ -262,7 +262,8 @@ def versions(changelog):
     """The page of versions, as Markdown, out of the changelog: for each release its day, its summary and the headlines of what changed."""
     releases = re.split(r"^## (.+)$", changelog, flags=re.M)[1:]
     names = releases[0::2]
-    latest = next((n for n in names if re.fullmatch(r"\d+\.\d+\.\d+", n)), "")
+    # A release still in candidate says so in the first line of its section, and is not the latest.
+    latest = next((n for n, text in zip(names, releases[1::2]) if re.fullmatch(r"\d+\.\d+\.\d+", n) and not text.lstrip().startswith("*In candidate")), "")
     out = ["# Versions", "",
            f"Every release of capsule, newest first, made from the [changelog](CHANGELOG.md). The latest is **{latest}**; the one-line installer and the package repositories always give the latest.", "",
            "[What a version number promises](docs/RELEASING.md#what-a-version-number-promises), [how to check a download](docs/RELEASING.md#checking-a-download) and "

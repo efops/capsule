@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.23.0
+
+*In candidate: 0.23.0 is not released yet. 0.23.0-rc.1 is the first candidate of it.*
+
+GPUs, and a site in nine languages. A capsule can compute on the host's NVIDIA GPUs when its manifest asks for them (#114): the request is sealed, a GPU can be a capsule's own (#116), the oldest driver can be named (#182), and GPU use shows per capsule in `capsule metrics` and on the dashboard (#115), with an example that serves a language model (#117). With `seal -outer`, a standard hash now sees an archive before capsule's own cipher does (#139). The project page and the documentation are in eight more languages (#143, #147), and the site has search, a choice of light or dark, a privacy page, a blog and pages of versions, contact and for companies.
+
+This release changes how capsules run, so it has a candidate, which stands for about a week.
+
+**Upgrade hosts before sealing for them with `-outer`:** a capsule sealed with `-outer` by 0.23.0 does not open on an earlier release (#139). Without `-outer` nothing changes.
 
 ### Added
 
@@ -42,8 +50,8 @@
 
 - **No real GPU on arm64 was tried.** On arm64, `test/gpu.sh` passes with root and without (Ubuntu 25.04 in a virtual machine), with a folder standing in for the driver: that is capsule's own part. `test/gpu-real.sh` passed in three rented virtual machines, all x86-64: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada (driver 580.95.05), Ubuntu 22.04 with an RTX 5090 (driver 575.51.03), and Red Hat Enterprise Linux 9.5 with SELinux enforcing and two RTX 5090 (driver 620.70.10). A sealed capsule ran inference in PyTorch on the GPU with root, without root, and without the helper, with the same answers on every machine; on the host with two GPUs it got the one it named, or both.
 - **The CUDA runtime sealed in a capsule must not be newer than the host's driver knows**: a program built for CUDA 13 finds no GPU on a host with driver 575 (CUDA 12.9), though capsule has given it the devices. `capsule inspect` cannot know this beforehand: what is in the root filesystem is the program's business. [docs/GPU.md](docs/GPU.md) says so, and `test/gpu-real.sh` takes the PyTorch built for the host's driver.
-- **A given GPU is shared, not reserved**, and its memory and time are not limited per capsule.
-- **GPU use is not in `capsule metrics` or on the dashboard**, `scale` does not follow it, and a fleet does not place a release by which hosts have a GPU.
+- **A share of a GPU cannot be held for a capsule** (#116): its memory and time are not limited per capsule. A whole GPU can be a capsule's own, and that holds among capsules: a program on the host outside capsule can still open it. Cards split with NVIDIA's MIG are not handed over part by part.
+- **`scale` does not follow GPU use, and a fleet does not place a release by which hosts have a GPU.** `capsule inspect` says what a host has, not what is in use: a release it would run may be refused while another capsule has the GPU to itself.
 - **NVIDIA only, and not for root filesystems built on musl** (Alpine): the driver's libraries need the GNU C library.
 - **A capsule sealed with `-outer` by 0.23.0 does not open on an earlier release** (#139): its seal names its archive and is signed under another heading, which an earlier release reports as `seal signature is invalid`. Upgrade the hosts before sealing for them with `-outer`; without `-outer` nothing changed. In the other direction nothing breaks: what 0.15.0 to 0.22.0 sealed with `-outer` goes on opening, but with capsule's own cipher the first to handle the archive, as then (the README said "AES-GCM first" where it meant which check refuses first; it now says exactly what happens, #140). Sealing such a capsule again gives it a seal that names its archive. A host cannot yet be told to refuse the ones that have none.
 - **The pictures and the embedded dashboard follow a chosen light or dark only where the browser passes the choice on to them** (#152): current Chrome and Firefox do; elsewhere they stay as the system has them.
@@ -51,6 +59,8 @@
 - **The privacy page is the author's own account, not a lawyer's** (#149). Whether the site needs a legal notice depends on where its publisher is established and is not settled.
 - **The translations have not been reviewed by native speakers** (#143, #147), and each page says so and says that the English text is the one that counts. The words inside the pictures, the terminal recordings and the dashboard are in English in all of them, as are the commands and what capsule prints.
 - **Arabic was taken out again** (#147). The project page was published in Arabic at `runcapsule.io/ar/` for a few days between releases; that address now answers "not found". No release contained it.
+- **A candidate does not install over a package**, and **has not been through the test matrix**: the unit tests and a trial on a host are what it has had. The matrix runs on the release, which is a build of its own.
+- The known issues of 0.18.0 to 0.22.0 stand.
 
 ## 0.22.0
 
