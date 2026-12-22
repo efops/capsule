@@ -184,5 +184,12 @@ load and back, a dead replica started again, and two hosts scaling as one.
 `test/gpu.sh` has the GPU's part, with a stand-in for the driver on a host
 without a GPU: a second replica when the first one's GPU is busy, on the GPU
 that is not; no third when both are; back to one when they are idle.
-**Scaling by GPU has not been run under a real load on real GPUs**: what was
-tried on a real GPU is the limit on GPU memory that it places replicas by.
+`test/gpu-real-scale.sh` runs it under a real load, on a host with two real
+GPUs: an inference service behind a published port, clients that ask it as
+fast as it answers, and another tenant that keeps the second GPU busy. On a
+rented machine with two NVIDIA L4 (Ubuntu 24.04 with Linux 7.0, driver
+620.70.10) the service stayed at one replica while that tenant was busy,
+grew onto the second GPU when it was free and answered twice as many
+requests, added no third replica with both GPUs busy, and went back to one
+when the load stopped, with root and without and with no request failed.
+**Scaling by GPU was run on that one machine only**, and on NVIDIA only.
