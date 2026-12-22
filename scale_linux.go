@@ -32,6 +32,7 @@ type replica struct {
 
 	cgroup  string   // known once the replica has registered itself
 	ns      *os.File // its network namespace, for balancing a published port
+	gpus    []int    // the GPUs it was given, by the host's order
 	usage   uint64   // CPU microseconds at the last sample
 	sampled time.Time
 	active  atomic.Int64 // connections it is carrying from published ports
@@ -47,8 +48,8 @@ const (
 
 // autoscale runs a capsule whose manifest has a "scale" section. It keeps
 // between min and max replicas running, restarts those that exit as the
-// manifest says, adds one when average CPU use stays above the target and
-// removes one when it stays well below, raises a replica's memory limit as
+// manifest says, adds one when average CPU use, or how busy its GPUs are,
+// stays above the target and removes one when it stays well below, raises a replica's memory limit as
 // it nears it, and balances any published port across the replicas. The
 // policy is sealed in the manifest; this process only carries it out.
 func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpec, trusted trustSet) error {
@@ -71,10 +72,86 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 
 	var mu sync.Mutex // guards replicas, which the port balancers read
 	replicas := map[int]*replica{}
+
+	// A capsule that computes on GPUs has its replicas spread over the
+	// host's, and gets no replica more than they have room for.
+	var gpuHostNow *gpuHost
+	gpuTool := ""
+	if m.Gpus != nil {
+		if h, err := findGPUs(gpuRoot()); err == nil {
+			gpuHostNow = h
+			if all, err := h.grantOf(h.Devices); err == nil {
+				gpuTool = all.smi()
+			}
+		}
+	}
+	// How busy each GPU was at the last look, for whoever, and how much of
+	// each this capsule's replicas took between them. Asking the driver's
+	// tool takes about a second, so it is asked beside the loop.
+	var busy, ours map[int]float64
+	var looked sync.Mutex
+	var lookAt []string // the replicas' cgroups
+	if sc.GPU > 0 && gpuTool == "" {
+		say("this host has no nvidia-smi to say how busy its GPUs are, so scale.gpu adds no replica here")
+	} else if sc.GPU > 0 {
+		go func() {
+			for {
+				looked.Lock()
+				cgroups := lookAt
+				looked.Unlock()
+				pids := map[int]bool{}
+				for _, cg := range cgroups {
+					for pid := range cgroupPids(cg) {
+						pids[pid] = true
+					}
+				}
+				b, o := gpuBusy(gpuTool), gpuTimeOf(gpuTool, pids)
+				looked.Lock()
+				busy, ours = b, o
+				looked.Unlock()
+				time.Sleep(scaleEvery)
+			}
+		}()
+	}
+	// place says where the next replica would go. With underLoad, a GPU
+	// that is itself busier than the target is no place for it.
+	place := func(underLoad bool) ([]int, bool) {
+		if gpuHostNow == nil {
+			return nil, true // no GPUs asked for, or none here: the replica's own start says so
+		}
+		var rooms map[int]gpuRoom
+		if m.Gpus.memory() > 0 {
+			rooms, _ = gpuRooms(dmemTop, gpuHostNow.Devices)
+		}
+		taken := map[int]int{}
+		for _, r := range replicas {
+			for _, i := range r.gpus {
+				taken[i]++
+			}
+		}
+		above := 0.0
+		if underLoad && sc.GPU > 0 {
+			above = float64(sc.GPU)
+		}
+		looked.Lock()
+		defer looked.Unlock()
+		return gpuHostNow.placeReplica(m.Gpus, rooms, busy, taken, above)
+	}
+
 	var lookForNew func() // set once the loop's timers exist
-	start := func(n int) error {
+	// start starts replica n. underLoad says it is one more because the
+	// others are busy, which a GPU that is itself busy is no place for.
+	start := func(n int, underLoad bool) error {
 		label := "r" + strconv.Itoa(n)
-		args := append(append([]string{"run"}, childFlags...), "-replica", "-instance", label, dir)
+		flags := childFlags
+		if at, ok := place(underLoad); ok && len(at) > 0 {
+			var ids []string
+			for _, i := range at {
+				ids = append(ids, strconv.Itoa(i))
+			}
+			flags = append(slices.Clone(flags), "-gpus-at", strings.Join(ids, ","))
+		}
+		args := append(append([]string{"run"}, flags...), "-replica", "-instance", label, dir)
 		cmd := exec.Command("/proc/self/exe", args...)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, os.Stdout, os.Stderr
 		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL, Setpgid: true}
@@ -230,7 +307,7 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 	}
 
 	for len(replicas) < sc.Min {
-		if err := start(lowestFree()); err != nil {
+		if err := start(lowestFree(), false); err != nil {
 			stopAll()
 			return err
 		}
@@ -263,7 +340,7 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 	discover := func() {
 		waiting := false
 		for _, r := range replicas {
-			waiting = waiting || r.cgroup == "" || (r.ns == nil && len(publish) > 0)
+			waiting = waiting || r.cgroup == "" || (r.ns == nil && len(publish) > 0) || (m.Gpus != nil && r.gpus == nil)
 		}
 		if !waiting {
 			return
@@ -280,6 +357,13 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				continue // still starting
 			}
 			r.cgroup = inst.cgroup
+			if m.Gpus != nil && r.gpus == nil {
+				for _, f := range strings.Fields(firstLine(inst.stage + ".gpus")) {
+					if i, err := strconv.Atoi(f); err == nil {
+						r.gpus = append(r.gpus, i)
+					}
+				}
+			}
 			if r.ns == nil && len(publish) > 0 {
 				if pid := strings.Fields(firstLine(filepath.Join(r.cgroup, "cgroup.procs")) + " 0")[0]; pid != "0" {
 					if ns, err := os.Open("/proc/" + pid + "/ns/net"); err == nil {
@@ -329,6 +413,7 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 		}
 	}
 	hot, cold := 0, 0
+	saidFull := false
 	changed := time.Now()
 	lastStatus, finished := 0, false
 	for {
@@ -372,6 +457,14 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				return errors.New("the capsule did not start; see the error above") // refused or broken: do not loop on it
 			}
 			forget(n)
+			if r.cgroup == "" && status != 0 && len(replicas) >= sc.Min && time.Since(r.started) < 10*time.Second {
+				// One more than the floor that was refused, by a GPU that
+				// another capsule took meanwhile for one: not a replica
+				// that failed. Leave it, and look again after the cooldown.
+				say("replica %s could not start; staying at %d here for now", r.label, len(replicas))
+				hot, changed = 0, time.Now()
+				continue
+			}
 			lastStatus = status
 			if sc.Restart == "never" || (sc.Restart == "on-failure" && status == 0) {
 				say("replica %s finished with status %d", r.label, status)
@@ -379,7 +472,7 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				continue
 			}
 			say("replica %s exited with status %d; starting it again", r.label, status)
-			if err := start(n); err != nil {
+			if err := start(n, false); err != nil {
 				say("could not restart replica: %v", err)
 			}
 		}
@@ -409,8 +502,58 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 		} else if len(replicas) > 0 {
 			continue // replicas are still starting; nothing to judge by yet
 		}
-		if sc.CPU == 0 {
+		if sc.CPU == 0 && sc.GPU == 0 {
 			continue
+		}
+		// What is compared with the target. For a capsule scaled by CPU it
+		// is the CPU average, as it always was. One with a GPU target goes
+		// by the share of a GPU's time that its replicas on that GPU took
+		// between them: two replicas that fill one GPU are each at 100,
+		// and a GPU another capsule keeps busy does not count. The load is
+		// then a percent of the target, of whichever of the two measures
+		// is nearer its own, and the target is 100.
+		target, measure := float64(sc.CPU), "CPU at %.0f%% of limit"
+		if sc.GPU > 0 {
+			var cgroups []string
+			for _, r := range replicas {
+				if r.cgroup != "" {
+					cgroups = append(cgroups, r.cgroup)
+				}
+			}
+			looked.Lock()
+			lookAt = cgroups
+			took := ours
+			looked.Unlock()
+			sum, n := 0.0, 0
+			for _, r := range replicas {
+				if r.cgroup == "" || len(r.gpus) == 0 {
+					continue
+				}
+				most := 0.0
+				for _, i := range r.gpus {
+					most = max(most, took[i])
+				}
+				sum, n = sum+most, n+1
+			}
+			load := 0.0
+			if n > 0 {
+				load = sum / float64(n) / float64(sc.GPU) * 100
+			}
+			if sc.CPU > 0 {
+				load = max(load, own.CPU/float64(sc.CPU)*100)
+			}
+			own.CPU, target, measure = load, 100, "load at %.0f%% of the target"
+		}
+		// A host whose GPUs have no place for another replica says it is
+		// full, so that in a fleet the next one goes to a host that has.
+		var roomFor bool
+		if m.Gpus != nil && len(replicas) < sc.Max {
+			if _, roomFor = place(true); !roomFor {
+				own.Max = len(replicas)
+			}
+		}
+		if roomFor || m.Gpus == nil {
+			saidFull = false
 		}
 		everyone := view(own)
 		average, fleetReplicas := fleetAverage(everyone)
@@ -423,9 +566,9 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 			// the same moment has seen the others' figures, and they agree
 			// on which one of them it is.
 			hot, cold = hot+1, 0
-		case average > float64(sc.CPU):
+		case average > target:
 			hot, cold = hot+1, 0
-		case average < float64(sc.CPU)/2:
+		case average < target/2:
 			hot, cold = 0, cold+1
 		default:
 			hot, cold = 0, 0
@@ -434,16 +577,21 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 			continue
 		}
 		switch {
+		case hot >= hotSamples && len(replicas) < sc.Max && m.Gpus != nil && !roomFor:
+			if !saidFull {
+				say(measure+" across %d replica(s), above the target, and no GPU here has room for another replica that is not itself that busy: staying at %d here", average, fleetReplicas, len(replicas))
+				saidFull = true
+			}
 		case hot >= hotSamples && len(replicas) < sc.Max && growTurn(everyone) == me:
-			if err := start(lowestFree()); err != nil {
+			if err := start(lowestFree(), true); err != nil {
 				say("could not add a replica: %v", err)
 				continue
 			}
-			say("CPU at %.0f%% of limit across %d replica(s), above the %d%% target: now %d here", average, fleetReplicas, sc.CPU, len(replicas))
+			say(measure+" across %d replica(s), above the %.0f%% target: now %d here", average, fleetReplicas, target, len(replicas))
 			hot, changed = 0, time.Now()
 		case cold >= coldSample && len(replicas) > sc.Min && shrinkTurn(everyone) == me:
 			stop(highest())
-			say("CPU at %.0f%% of limit across %d replica(s), well below the %d%% target: now %d here", average, fleetReplicas, sc.CPU, len(replicas))
+			say(measure+" across %d replica(s), well below the %.0f%% target: now %d here", average, fleetReplicas, target, len(replicas))
 			cold, changed = 0, time.Now()
 		}
 	}

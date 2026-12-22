@@ -455,7 +455,7 @@ fields are rejected.
 | `unlock` | Environment variables that apply once their time has come. |
 | `volumes` | Directories that persist between runs. Everything else is read-only or discarded. |
 | `scale` | Run as replicas that grow and shrink with load, and grow memory when needed. |
-| `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`, optionally with `"driver"`, the oldest driver it works with, and `"own"`, for GPUs no other capsule is given. See [docs/GPU.md](docs/GPU.md). |
+| `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`, optionally with `"driver"`, the oldest driver it works with, `"own"`, for GPUs no other capsule is given, and `"memory"`, the most GPU memory it may hold on each. See [docs/GPU.md](docs/GPU.md). |
 | `syscalls` | An allow list that narrows the default profile. |
 
 ## What the sandbox does
@@ -755,6 +755,7 @@ replicas instead of one capsule:
 |---|---|
 | `min`, `max` | How many replicas on this host. |
 | `cpu` | Add a replica when average CPU use stays above this percentage of `limits.cpus`; remove one when it stays below half of it. |
+| `gpu` | The same by GPU, for a capsule that asks for `gpus`: add a replica when its replicas keep a GPU busier than this percentage of the time, on a GPU that has room and is not itself that busy. See [docs/SCALING.md](docs/SCALING.md). |
 | `cooldown` | Minimum time between changes. Default 30s. |
 | `memory_max` | When a replica reaches 85% of its memory limit, raise the limit by half, up to this. |
 | `restart` | When a replica exits: `always` start it again (default), only `on-failure`, or `never`. With the last two, the run ends once every replica has finished. |
@@ -950,6 +951,7 @@ program. The helper accepts these requests, those of the latency profile, and no
 | volume | Volumes with a `size`, and `encrypt` | Names are plain names; the image is one it made, kept where the user cannot write; one capsule at a time |
 | store | An encrypted capsule decrypted once to an encrypted store on disk, instead of into memory at every start; and, where the user's filesystem has no fs-verity, a filesystem that has for a capsule's files | The same |
 | listen | Publishing on ports below 1024 | The port is below 1024; it hands back the listening socket and nothing else |
+| gpumemory | A limit on the GPU memory of the user's own capsules (`gpus.memory`) | Nothing of the caller's is taken in: it turns the kernel's controller for device memory on in the cgroups above the caller's that are root's. A limit can only take away |
 | prune | `capsule prune` also removes the stores the helper keeps for the user | Only that user's, and only those no run holds; each is made again when next needed |
 
 Group members can therefore take low ports and disk space under

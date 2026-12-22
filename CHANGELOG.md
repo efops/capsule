@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`scale` can follow the GPU** (#120): `"scale": {"min": 1, "max": 4, "gpu": 70}`, for a capsule that asks for `gpus`. A replica is added while the capsule's replicas keep a GPU busier than that percent of the time, and removed when they are well below it; with `cpu` set too, the one nearer its target decides. The new replica goes to the GPU with the fewest replicas of the capsule, only where its GPU memory limit still fits, and never to a GPU that is itself busier than the target, where it would compute nothing more: on a host whose GPUs are all busy the count stays and the autoscaler says why. In a fleet such a host counts as full and the next replica goes to another. The measure is the driver's, read from the host's `nvidia-smi`, for the capsule's own processes. Scaling by the number of waiting connections, which #120 also named, is not in this. Checked with a stand-in for the driver; not yet under a real load on real GPUs. [docs/SCALING.md](docs/SCALING.md).
+- **A limit on the GPU memory a capsule may take** (#191): `"gpus": {"count": 1, "memory": "8G"}`. The capsule can hold at most that much on each GPU it is given, so capsules can share a GPU and none can take the memory another counts on. The limit is kept by the kernel, as `limits.memory` is, through the cgroup controller for device memory that Linux has from 6.14 (`dmem`): a program that asks for more is told the GPU is out of memory, and goes on running. A host that cannot keep the limit, because its kernel is older, its driver does not take part (for NVIDIA it takes driver 620) or the controller was not handed down to the user, refuses the capsule with the reason; it is never run without. Without root, the capsule helper hands the controller down. capsule counts what each GPU has promised: with `count` a capsule goes to the GPUs with the most memory left, and one that does not fit is refused. `capsule host -gpus` says whether a host can limit GPU memory and how much is promised, and `capsule inspect` whether it would run the release now. GPU time cannot be limited, and unified memory (`cudaMallocManaged`) is not counted by NVIDIA's driver: [docs/GPU.md](docs/GPU.md#a-limit-on-gpu-memory) says what that leaves open. Tried on an NVIDIA L4 with Linux 7.0 and driver 620.70.10, with root and without.
+
 ## 0.23.0
 
 *In candidate: 0.23.0 is not released yet. 0.23.0-rc.1 is the first candidate of it.*

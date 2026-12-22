@@ -83,6 +83,7 @@ const cueSchema = `
 		max:         int & >=min & >=1
 		fleet?:      bool
 		cpu?:        int & >=1 & <=100
+		gpu?:        int & >=1 & <=100
 		cooldown?:   string
 		memory_max?: string
 		restart?:    "always" | "on-failure" | "never"
@@ -101,6 +102,7 @@ const cueSchema = `
 		kind?: "nvidia"
 		driver?: string
 		own?:    bool
+		memory?: string
 	}
 	latency?: {
 		cores?:       int & >0

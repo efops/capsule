@@ -9,7 +9,9 @@
 # about 5.5 GB, fetched from Ubuntu and PyPI; ROOTFS=<folder> uses one made
 # before. The keys are made for the run and thrown away with it.
 # On a host with several GPUs it also checks the one named by index and by id,
-# and all of them.
+# and all of them. On a host whose kernel limits GPU memory (Linux 6.14 or
+# newer, with a driver that takes part) it checks that a capsule is held to
+# the GPU memory it was sealed with; on any other, that such a capsule is refused.
 #
 # As root, on a host where nvidia-smi works:
 #   sudo sh test/gpu-real.sh /usr/bin/capsule
@@ -55,7 +57,7 @@ else
   umount fs/proc fs/dev
   rm -f fs/etc/resolv.conf
 fi
-mkdir -p fs/app; cp "$HERE/gpu-real.py" fs/app/infer.py
+mkdir -p fs/app; cp "$HERE/gpu-real.py" fs/app/infer.py; cp "$HERE/gpu-real-fill.py" fs/app/fill.py
 
 capsule() { # $1 = name, $2 = what follows the limits in the manifest
   mkdir -p "$1"; [ -d "$1/rootfs" ] || cp -a fs "$1/rootfs"
@@ -122,6 +124,49 @@ else
   echo "skip several GPUs: this host has one"
 fi
 
+# ---- a limit on GPU memory: kept by the kernel where it can be, refused where it cannot ----
+fill() { # $1 = name, $2 = the gpus it asks for, $3 = seconds to hold what it took
+  mkdir -p "$1"; [ -d "$1/rootfs" ] || cp -al infer/rootfs "$1/rootfs"
+  printf '{"name":"%s","command":["/usr/bin/python3","/app/fill.py","%s"],"env":{"PYTHONDONTWRITEBYTECODE":"1","HOME":"/tmp"},"limits":{"memory":"16G","pids":512},"gpus":%s}\n' "$1" "$3" "$2" > "$1/capsule.json"
+  "$CAPSULE" seal -key dev.key "$1" >/dev/null
+}
+fill limited '{"count":1,"memory":"2G"}' 0
+if "$CAPSULE" host -gpus | grep -q '^memory .*gpu 0: .*a capsule can be held'; then
+  LIMITS=yes
+  "$CAPSULE" inspect limited | grep -q 'gpus *1, up to 2G of the memory of each' && pass "memory: inspect says the release limits its GPU memory" || fail "inspect limited: $("$CAPSULE" inspect limited | grep gpus)"
+  out=$("$CAPSULE" run limited 2>&1 | quiet) || fail "limited: $out"
+  got=$(echo "$out" | sed -n 's/^stopped after \([0-9]*\) MiB.*/\1/p')
+  [ -n "$got" ] && [ "$got" -ge 1024 ] && [ "$got" -le 2048 ] && pass "memory: a capsule limited to 2G of GPU memory is stopped after $got MiB, with the error of a full GPU, and goes on running" || fail "limited: $out"
+  fill unlimited '{"count":1}' 0
+  "$CAPSULE" run unlimited 2>&1 | grep -q 'held 10240 MiB and was not stopped' && pass "memory: a capsule sealed without a limit takes what it likes, as before" || fail "unlimited: $("$CAPSULE" run unlimited 2>&1 | tail -2)"
+  # What one capsule was promised is not promised again: two that each ask
+  # for six tenths of the first GPU do not both go on it.
+  PART=$(( $(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0) * 6 / 10 ))M
+  fill holder "{\"ids\":[\"0\"],\"memory\":\"$PART\"}" 600
+  "$CAPSULE" run holder > holder.out 2>&1 & HOLDER=$!
+  for i in $(seq 1 150); do grep -q 'not stopped\|stopped after' holder.out && break; sleep 0.2; done
+  "$CAPSULE" host -gpus | grep '^memory .*gpu 0' | grep -qv 'of which 0K is promised' && pass "memory: capsule host -gpus shows what of the GPU is promised" || fail "host -gpus: $("$CAPSULE" host -gpus | grep '^memory')"
+  fill next "{\"ids\":[\"0\"],\"memory\":\"$PART\"}" 0
+  "$CAPSULE" run next 2>&1 | grep -q "asks for $PART of GPU memory, and of GPU 0's .* only .* is not promised to others" && pass "memory: while a capsule holds $PART of GPU 0, a second that asks for as much of it is refused" || fail "next: $("$CAPSULE" run next 2>&1 | tail -1)"
+  "$CAPSULE" inspect next | grep -q 'would refuse: gpus: .*is not promised to others' && pass "memory: inspect says so beforehand" || fail "inspect next: $("$CAPSULE" inspect next | tail -1)"
+  fill small '{"ids":["0"],"memory":"2G"}' 0
+  "$CAPSULE" run small 2>&1 | grep -q '^stopped after' && pass "memory: one that asks for what is left of it runs beside it" || fail "small: $("$CAPSULE" run small 2>&1 | tail -1)"
+  if [ "$HAVE" -ge 2 ]; then
+    fill either "{\"count\":1,\"memory\":\"$PART\"}" 0
+    "$CAPSULE" run either 2>&1 | grep -q '^devices in the capsule: /dev/nvidia1$' && pass "memory: with count, the capsule goes to the GPU with room" || fail "either: $("$CAPSULE" run either 2>&1 | head -2)"
+  fi
+  kill $HOLDER 2>/dev/null; wait $HOLDER 2>/dev/null || true
+  "$CAPSULE" run next 2>&1 | grep -q '^held\|^stopped after' && pass "memory: when the first has ended, the second runs" || fail "next, afterwards: $("$CAPSULE" run next 2>&1 | tail -1)"
+  fill huge '{"count":1,"memory":"4096G"}' 0
+  "$CAPSULE" run huge 2>&1 | grep -q 'asks for 4096G of GPU memory and GPU . has' && pass "memory: more than a GPU has is refused" || fail "huge: $("$CAPSULE" run huge 2>&1 | tail -1)"
+  rm -rf holder next small either huge unlimited
+else
+  LIMITS=
+  "$CAPSULE" run limited 2>&1 | grep -q 'limits its GPU memory to 2G, and this host' && pass "memory: this host cannot hold a capsule to its GPU memory ($("$CAPSULE" host -gpus | sed -n 's/^memory *//p' | head -n 1)), and refuses one that asks" || fail "limited, no controller: $("$CAPSULE" run limited 2>&1 | tail -1)"
+  "$CAPSULE" inspect limited | grep -q 'would refuse: gpus: the capsule limits its GPU memory' && pass "memory: inspect says so beforehand" || fail "inspect limited: $("$CAPSULE" inspect limited | tail -1)"
+fi
+rm -rf limited
+
 # ---- sealed without: no device, no GPU ----
 capsule plain ''
 out=$("$CAPSULE" run plain 2>&1 | quiet)
@@ -161,6 +206,18 @@ if [ -n "${USER_TOO:-}" ]; then
     out=$(as "CAPSULE_HELPER=$helper $CAPSULE run infer 2>&1" | quiet) || fail "without root (helper '$helper'): $out"
     [ "$(echo "$out" | grep '^answer')" = "$ANSWER" ] && pass "without root${helper:+, CAPSULE_HELPER=off}: the same answers as with root ($(echo "$out" | grep -o '[0-9]* images/s'))" || fail "without root (helper '$helper'): $out"
   done
+  if [ -n "$LIMITS" ]; then
+    # Without root the kernel's controller has to be handed down to the
+    # user once: the helper does it. Without the helper a capsule with a
+    # limit runs only where that was done, and is refused otherwise.
+    printf '{"name":"infer","command":["/usr/bin/python3","/app/fill.py","0"],"env":{"PYTHONDONTWRITEBYTECODE":"1","HOME":"/tmp"},"limits":{"memory":"16G","pids":512},"gpus":{"count":1,"memory":"2G"}}\n' > "$D/infer/capsule.json"
+    as "$CAPSULE seal -key dev.key infer >/dev/null"
+    out=$(as "CAPSULE_HELPER=off $CAPSULE run infer 2>&1" | quiet || true)
+    echo "$out" | grep -q 'has not been handed down to this user\|^stopped after' && pass "without root, CAPSULE_HELPER=off: a limit on GPU memory is kept or the capsule is refused, never run without ($(echo "$out" | grep -o 'stopped after [0-9]* MiB\|has not been handed down'))" || fail "limit without root, no helper: $out"
+    out=$(as "$CAPSULE run infer 2>&1" | quiet) || fail "limit without root: $out"
+    got=$(echo "$out" | sed -n 's/^stopped after \([0-9]*\) MiB.*/\1/p')
+    [ -n "$got" ] && [ "$got" -le 2048 ] && pass "without root: a capsule limited to 2G of GPU memory is stopped after $got MiB" || fail "limit without root: $out"
+  fi
 else
   echo "skip without root: give USER_TOO=<a user in the capsule group, with a session>"
 fi

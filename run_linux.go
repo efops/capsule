@@ -57,6 +57,7 @@ func cmdRun(args []string) error {
 	advertise := fl.String("advertise", "", "mesh: this host's IP, so a self-issued card tells peers where to connect")
 	receiptPath := fl.String("receipt", "", "write a signed receipt of this run, including a hash of its output, to this file")
 	isReplica := fl.Bool("replica", false, "internal: this run is one replica started by the autoscaler")
+	gpusAt := fl.String("gpus-at", "", "internal: the GPUs the autoscaler chose for this replica, of a capsule that asks for a number of them")
 	tissueState := fl.String("tissue", "", "internal: a directory through which a tissue tells this run its role, and how long its lease is good")
 	var publish publishFlag
 	fl.Var(&publish, "publish", "[addr:]hostport:capsuleport, for a port the manifest lists under publish")
@@ -340,8 +341,19 @@ func cmdRun(args []string) error {
 		}
 		// The GPUs are marked as this capsule's for as long as this process
 		// lives: one it asked to have to itself is given to no other.
+		// A replica is told which GPUs by the autoscaler, which spreads the
+		// replicas over the host's. It is the number that was sealed, of
+		// GPUs this host has, and claimed like any other.
+		ask := m.Gpus
+		if at := strings.Split(*gpusAt, ","); *gpusAt != "" && *isReplica && ask.Count > 0 && len(at) == ask.Count {
+			named := *ask
+			named.Count, named.IDs = 0, at
+			if named.validate() == nil {
+				ask = &named
+			}
+		}
 		var letGo func()
-		if spec.GPU, letGo, err = host.grantFor(m.Gpus); err != nil {
+		if spec.GPU, letGo, err = host.grantFor(ask, cg); err != nil {
 			return refuse(err)
 		}
 		defer letGo()
@@ -378,6 +390,15 @@ func cmdRun(args []string) error {
 		return err
 	}
 	defer os.Remove(spec.Stage + ".label")
+	if spec.GPU != nil {
+		// Which GPUs this run was given, for the autoscaler that looks after it.
+		var at []string
+		for _, d := range spec.GPU.Given {
+			at = append(at, strconv.Itoa(d.Index))
+		}
+		os.WriteFile(spec.Stage+".gpus", []byte(strings.Join(at, " ")+"\n"), 0o644)
+		defer os.Remove(spec.Stage + ".gpus")
+	}
 	// What an exec order needs to give a command the same confinement as the capsule's own program.
 	if raw, err := json.Marshal(m); err == nil {
 		os.WriteFile(spec.Stage+".manifest", raw, 0o600)

@@ -20,7 +20,7 @@ func TestGpuOfItsOwn(t *testing.T) {
 		os.WriteFile(filepath.Join(root, "dev", "nvidia"+string(rune('0'+i))), nil, 0o666)
 	}
 	take := func(g Gpus) (int, func(), string) {
-		given, release, err := h.claim(&g)
+		given, release, err := h.claim(&g, nil)
 		if err != nil {
 			return -1, func() {}, err.Error()
 		}

@@ -19,6 +19,8 @@ and what is not there yet.
 | See whether this host can run a release | `capsule inspect <dir>` |
 | Name the oldest driver the program works with | `"gpus": {"count": 1, "driver": "580"}` |
 | Ask for a GPU that no other capsule is given | `"gpus": {"count": 1, "own": true}` |
+| Hold a capsule to a part of a GPU's memory | `"gpus": {"count": 1, "memory": "8G"}` |
+| More replicas while its GPUs are busy | `"scale": {"min": 1, "max": 4, "gpu": 70}`, see [SCALING.md](SCALING.md) |
 | See it run | [The guide](GUIDE.md#a-model-on-a-gpu), and [a recording](https://runcapsule.io/demo/#gpu) |
 | Whose GPUs | NVIDIA, with the driver the host already runs |
 | With root, without root | Both, and nothing extra to set up for either |
@@ -79,6 +81,38 @@ The mark is a lock that the kernel keeps on the GPU's device file, held by the p
 
 **What is not held.** A program on the host outside capsule can still use the GPU: the driver makes its device files for every user of the host, and `own` is kept among capsules. And `capsule inspect` says what a host has, not what is in use at that moment: a release it would run may still be refused while another capsule has the GPU.
 
+## A limit on GPU memory
+
+`memory` may be added: the most GPU memory the capsule may hold on each GPU it is given.
+
+```json
+"gpus": {"count": 1, "memory": "8G"}
+```
+
+Two capsules can then share one GPU, and neither can take the memory the other counts on. A program that asks for more than its limit is told what it would be told on a full GPU, out of memory, and goes on running: it is not killed. Asked how large the GPU is, the driver may still name the whole of it: the limit shows when memory is taken, not before. What the driver itself needs for each process on a GPU, some hundreds of megabytes, counts toward the limit.
+
+The limit is kept by the kernel, the way `limits.memory` is. capsule writes it into the capsule's cgroup (`dmem.max`) before the first process starts, and nothing in the capsule can lift it or step out of it. Nothing in it is particular to one maker's GPUs: the kernel's controller is the same for every driver that takes part in it.
+
+| It takes | |
+|---|---|
+| The host's kernel | Linux 6.14 or newer, which has the cgroup controller for device memory (`dmem`) |
+| The host's driver | One that accounts its memory to that controller: for NVIDIA, driver 620 or newer |
+| Without root | The controller handed down to the user, once after each start of the host. The capsule helper does it when a capsule first asks. Without the helper, root writes `+dmem` to `cgroup.subtree_control` in the folders that the refusal names |
+| To see what a host can do | `capsule host -gpus` has a `memory` line for each GPU |
+
+**A host that cannot keep the limit refuses the capsule**, with the reason, and `capsule inspect` says so beforehand. A capsule sealed with a limit is never run without it.
+
+**Placing.** capsule counts what each GPU has already promised. A limit counts in full, used or not, because its capsule may take it at any moment; a program without a limit counts as what it holds at that moment. With `count`, the capsule goes to the GPUs with the most memory not promised, and is refused when too few have enough. With `ids` or `all` it is refused when one of the GPUs it names has too little left. Capsules that start at the same moment are placed one after the other, by every user of the host.
+
+On a GPU of 24 GB, three capsules sealed with `"memory": "8G"` do not all fit: the GPU keeps a part of its memory for itself, and `capsule host -gpus` shows how much there is to give.
+
+**What is not held.**
+
+- **GPU time.** The limit is on memory. Capsules on one GPU still take turns computing on it, and the kernel has nothing to give one of them a share.
+- **Unified memory.** Memory a program asks for with `cudaMallocManaged` can be on the GPU or in the host's ordinary memory, and NVIDIA's driver does not count it toward the limit. Such memory gives way: when another program asks for GPU memory, the driver moves it out to ordinary memory, and there it counts toward `limits.memory`. So a capsule sealed with both limits cannot keep GPU memory from another by this means; it can slow the other down while the memory is moved.
+- **A program outside capsule**, or a capsule sealed without a limit, counts as what it holds when another is placed, and may take more afterwards.
+- **A running capsule's limit** is not changed by `capsule resize`: the kernel does not lower a limit below what is held.
+
 ## What the capsule is given
 
 Only what it takes to use the GPUs it asked for:
@@ -136,6 +170,11 @@ tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mp
 | `GPU 0 is given to another capsule alone` | A running capsule has that GPU as its `own` |
 | `asks for GPU 0 to itself, and another capsule is using it` | The release wants the GPU as its `own`, and a capsule is running on it |
 | `only 0 are not in use by another capsule` | `count` with `own`, and too few GPUs are free |
+| `limits its GPU memory to 8G, and this host's kernel cannot hold it to that` | The release has `memory`, and the kernel is older than 6.14 or has no `dmem` controller |
+| `this host's driver does not account the memory of GPU 0 to the kernel` | The release has `memory`, and the driver does not take part in the kernel's controller |
+| `the kernel's dmem controller has not been handed down to this user` | The release has `memory`, the capsule runs without root, and neither the helper nor root has handed the controller down |
+| `asks for 8G of GPU memory, and of GPU 0's 22.5G only 2.5G is not promised to others` | The release has `memory`, and the GPU has less than that left |
+| `asks for 64G of GPU memory and GPU 0 has 22.5G` | The release has `memory`, and no GPU is that large |
 | `/dev/nvidia-uvm is not there` | The driver is loaded but not set up for computing; the message has the command |
 | `no library of that version was found` | The kernel module is there, its user-space part is not |
 | `capsule.json was changed after sealing` | Someone added `gpus` to a sealed release |
@@ -150,10 +189,11 @@ The figures are the driver's: capsule asks the host's `nvidia-smi` about the cap
 
 ## Limits
 
-- **No share of a GPU can be held.** The memory and the time of a GPU cannot be limited for one capsule: the kernel has no control for them as it has for memory and processors. Capsules given the same GPU compete for it, and one of them can fill its memory. What can be held is a whole GPU, with `own`. A card that its maker lets the host split into separate parts (NVIDIA's MIG) is not handed over part by part: capsule has not been run on one.
+- **No share of a GPU's time can be held.** The kernel has no control for it as it has for processors. Capsules given the same GPU take turns on it. What can be held is a part of its memory, with `memory`, on a host whose kernel and driver keep it, and a whole GPU, with `own`. A card that its maker lets the host split into separate parts (NVIDIA's MIG) is not handed over part by part: capsule has not been run on one.
+- **A limit on GPU memory needs a recent host**: Linux 6.14 and, for NVIDIA, driver 620. An older host refuses a capsule that has one. It does not count unified memory: see [what is not held](#a-limit-on-gpu-memory).
 - **A capsule can tell how many GPUs the host has**, though it can open only
   its own: the driver's control device answers that for every caller.
-- **`scale` does not follow GPU use.** GPU time and GPU memory are measured for each capsule and not acted on: scaling goes by processors and memory.
+- **`scale` follows GPU use only as far as there are GPUs.** With `"scale": {"gpu": 70}` a replica is added while the capsule's replicas keep their GPUs busy, on a GPU that is not busy itself: see [SCALING.md](SCALING.md). On a host with one GPU that adds nothing once the GPU is full.
 - **In a fleet, placement does not look for GPUs.** A host without one
   refuses the release; nothing steers the release to a host that has one.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
@@ -170,5 +210,5 @@ The figures are the driver's: capsule asks the host's `nvidia-smi` about the cap
   and of the wrong version). It checks what capsule itself does: finding,
   choosing, handing over read-only, leaving out what was not asked for, and
   every refusal above. On a host with 61 cores it also found that a
-  capsule with a small `pids` limit did not start, which is fixed. It also checks that a GPU one capsule has to itself is given to no other until that capsule ends, and, with the stand-in answering for what each process uses, the figures in `capsule metrics`. It passes on x86-64 and on arm64 (Ubuntu 25.04 in a virtual machine).
-- `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. While one capsule had the first GPU to itself, the next that asked for its own was given the second alone, and one that asked for every GPU was refused, with root and without. Two capsules on one GPU there, one answering questions and one idle, each showed its own share of GPU time and memory in `capsule metrics` and on the dashboard. **No real GPU on arm64 was tried**: on arm64 only `test/gpu.sh` ran.
+  capsule with a small `pids` limit did not start, which is fixed. It also checks that a GPU one capsule has to itself is given to no other until that capsule ends, and, with the stand-in answering for what each process uses, the figures in `capsule metrics`. It passes on x86-64 and on arm64 (Ubuntu 25.04 in a virtual machine). It also checks that a capsule with a limit on GPU memory is refused there, where no kernel would keep it, and that `scale` adds a replica when the first one's GPU is busy and puts it on the GPU that is not.
+- `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. While one capsule had the first GPU to itself, the next that asked for its own was given the second alone, and one that asked for every GPU was refused, with root and without. Two capsules on one GPU there, one answering questions and one idle, each showed its own share of GPU time and memory in `capsule metrics` and on the dashboard. On a fourth rented machine, Ubuntu 24.04 with Linux 7.0, an NVIDIA L4 and driver 620.70.10, a capsule sealed with `"memory": "2G"` was stopped after 1,792 MiB with the error of a full GPU, with root and without; while one capsule held six tenths of the GPU a second that asked for as much was refused and one that asked for what was left ran beside it; on the Red Hat machine above, whose kernel is 5.14, the limit cannot be kept and a capsule that has one is refused. **A limit on GPU memory was tried on NVIDIA only**, though nothing in it is NVIDIA's. **No real GPU on arm64 was tried**: on arm64 only `test/gpu.sh` ran.

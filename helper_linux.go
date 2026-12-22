@@ -52,7 +52,7 @@ func helperSocket() string {
 }
 
 type helperRequest struct {
-	Op      string `json:"op"` // ping, prune, cgroup, tunnel, listen, volume, store, cores, limit, hugepages, nic
+	Op      string `json:"op"` // ping, prune, cgroup, tunnel, listen, volume, store, cores, limit, hugepages, nic, gpumemory
 	Unit    string `json:"unit,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Size    string `json:"size,omitempty"`
@@ -368,6 +368,8 @@ func helperServe(req helperRequest, cred *unix.Ucred, passed *os.File) (path, na
 		path, release, err = helperMountHugepages(req, cred)
 	case "nic":
 		release, err = helperGiveNic(req, cred, passed)
+	case "gpumemory":
+		err = helperHandDownDmem(cred.Pid)
 	default:
 		err = fmt.Errorf("%q is not something the helper does", req.Op)
 	}
