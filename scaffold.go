@@ -118,6 +118,7 @@ func cmdInspect(args []string) error {
 		return err
 	}
 	row := func(label, format string, a ...any) { fmt.Printf("%-10s %s\n", label, fmt.Sprintf(format, a...)) }
+	var noGPUs error // why this host cannot give the GPUs the capsule asks for, if it cannot
 	row("name", "%s", m.Name)
 	row("command", "%s", strings.Join(m.Command, " "))
 	network := m.Network
@@ -159,8 +160,10 @@ func cmdInspect(args []string) error {
 		// here so that it is known before the release is sent anywhere.
 		if host, err := findGPUs(gpuRoot()); err != nil {
 			row("  here", "%v", err)
+			noGPUs = fmt.Errorf("gpus: %w", err)
 		} else if grant, err := host.grant(m.Gpus); err != nil {
 			row("  here", "%v", strings.TrimPrefix(err.Error(), "gpus: "))
+			noGPUs = err
 		} else {
 			row("  here", "%s; %d libraries of the driver", grant.describe(), len(grant.Libs))
 		}
@@ -249,7 +252,10 @@ func cmdInspect(args []string) error {
 		if err := checkPolicy(dir, sc, keys, time.Now()); err != nil {
 			return err
 		}
-		return changed // a run reads the rootfs against the seal as well
+		if changed != nil {
+			return changed // a run reads the rootfs against the seal as well
+		}
+		return noGPUs // and a start that cannot be given its GPUs is refused
 	}()
 	if verdict != nil {
 		row("this host", "would refuse: %v", verdict)
