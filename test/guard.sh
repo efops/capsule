@@ -168,7 +168,7 @@ printf '{"name":"guard","command":["/bin/sh","-c","cat /etc/words"],"limits":{"m
 [ -f enc/rootfs.enc ] || fail "test: the capsule was not encrypted"
 runenc() { "$CAPSULE" run -trust "$W/dev.pub" enc 2>&1; }
 if [ "$ME" = 0 ] || [ -w /run/capsule-helper.sock ]; then
-  out=$(runenc)
+  out=$(runenc || true)
   [ "$(echo "$out" | tail -1)" = sealed-words ] && pass "an encrypted capsule is guarded as well, in its encrypted store" || fail "an encrypted capsule under require verity: $out"
 fi
 if [ "$ME" != 0 ]; then

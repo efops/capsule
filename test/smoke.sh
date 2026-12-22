@@ -27,7 +27,14 @@ manifest() { # $1 = shell script to run inside the capsule, $2 = extra manifest 
 {"name":"smoke","command":["/bin/sh","-c","$1"],"limits":{"memory":"32M","cpus":0.5,"pids":16}${2:-}}
 EOF
 }
-run() { "$CAPSULE" run -trust "$W/dev.pub" app 2>&1; }
+# On a host whose kernel cannot encrypt ext4 and that has no cryptsetup, a
+# capsule sealed for hosts is opened in memory and capsule says so first.
+# That line is the host's, not the capsule's answer, and is left out here.
+run() {
+  _o=$("$CAPSULE" run -trust "$W/dev.pub" app 2>&1) && _c=0 || _c=$?
+  [ -z "$_o" ] || printf '%s\n' "$_o" | grep -v '^capsule: keeping the decrypted capsule in memory' || true
+  return $_c
+}
 seal() { "$CAPSULE" seal -key dev.key -host self.host -host other.host app >/dev/null; }
 
 "$CAPSULE" keygen dev
