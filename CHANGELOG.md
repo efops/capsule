@@ -2,11 +2,9 @@
 
 ## 0.23.0
 
-*In candidate: 0.23.0 is not released yet. 0.23.0-rc.2 is the second candidate of it. Since the first, 0.23.0-rc.1, it has gained the limit on GPU memory (#191) and scaling by GPU (#120).*
-
 GPUs, and a site in nine languages. A capsule can compute on the host's NVIDIA GPUs when its manifest asks for them (#114): the request is sealed, a GPU can be a capsule's own (#116), the oldest driver can be named (#182), GPU use shows per capsule in `capsule metrics` and on the dashboard (#115), a capsule can be held to a part of a GPU's memory where the host's kernel keeps that (#191), and `scale` can follow the GPU (#120), with an example that serves a language model (#117). With `seal -outer`, a standard hash now sees an archive before capsule's own cipher does (#139). The project page and the documentation are in eight more languages (#143, #147), and the site has search, a choice of light or dark, a privacy page, a blog and pages of versions, contact and for companies.
 
-This release changes how capsules run, so it has a candidate, which stands for about a week.
+This release changes how capsules run, so it had candidates: 0.23.0-rc.1, and 0.23.0-rc.2 when the limit on GPU memory (#191) and scaling by GPU (#120) were added. The second stood for one day, not the week a release that changes the runtime is meant to get.
 
 **Upgrade hosts before sealing for them with `-outer`:** a capsule sealed with `-outer` by 0.23.0 does not open on an earlier release (#139). Without `-outer` nothing changes.
 
