@@ -513,6 +513,7 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 		// then a percent of the target, of whichever of the two measures
 		// is nearer its own, and the target is 100.
 		target, measure := float64(sc.CPU), "CPU at %.0f%% of limit"
+		above, below := fmt.Sprintf("above the %d%% target", sc.CPU), fmt.Sprintf("well below the %d%% target", sc.CPU)
 		if sc.GPU > 0 {
 			var cgroups []string
 			for _, r := range replicas {
@@ -543,6 +544,9 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				load = max(load, own.CPU/float64(sc.CPU)*100)
 			}
 			own.CPU, target, measure = load, 100, "load at %.0f%% of the target"
+			// The load already is a percent of the target: naming
+			// "the 100% target" would read as one somebody had set.
+			above, below = "above it", "well below it"
 		}
 		// A host whose GPUs have no place for another replica says it is
 		// full, so that in a fleet the next one goes to a host that has.
@@ -587,11 +591,11 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				say("could not add a replica: %v", err)
 				continue
 			}
-			say(measure+" across %d replica(s), above the %.0f%% target: now %d here", average, fleetReplicas, target, len(replicas))
+			say(measure+" across %d replica(s), %s: now %d here", average, fleetReplicas, above, len(replicas))
 			hot, changed = 0, time.Now()
 		case cold >= coldSample && len(replicas) > sc.Min && shrinkTurn(everyone) == me:
 			stop(highest())
-			say(measure+" across %d replica(s), well below the %.0f%% target: now %d here", average, fleetReplicas, target, len(replicas))
+			say(measure+" across %d replica(s), %s: now %d here", average, fleetReplicas, below, len(replicas))
 			cold, changed = 0, time.Now()
 		}
 	}

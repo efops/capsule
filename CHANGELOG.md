@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The scaler no longer names a "100% target" for a capsule scaled by GPU** (#197). With `scale.gpu` the load is given as a percent of the target, and the message said "load at 141% of the target …, above the 100% target", as if a target of 100% had been set. It now says "above it" and "well below it". With `scale.cpu` alone the message names the target that was set, as before.
+
 ## 0.23.0
 
 GPUs, and a site in nine languages. A capsule can compute on the host's NVIDIA GPUs when its manifest asks for them (#114): the request is sealed, a GPU can be a capsule's own (#116), the oldest driver can be named (#182), GPU use shows per capsule in `capsule metrics` and on the dashboard (#115), a capsule can be held to a part of a GPU's memory where the host's kernel keeps that (#191), and `scale` can follow the GPU (#120), with an example that serves a language model (#117). With `seal -outer`, a standard hash now sees an archive before capsule's own cipher does (#139). The project page and the documentation are in eight more languages (#143, #147), and the site has search, a choice of light or dark, a privacy page, a blog and pages of versions, contact and for companies.
