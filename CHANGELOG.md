@@ -6,11 +6,9 @@
 
 ## 0.23.0
 
-*In candidate: 0.23.0 is not released yet. 0.23.0-rc.2 is the second candidate of it. Since the first, 0.23.0-rc.1, it has gained the limit on GPU memory (#191) and scaling by GPU (#120).*
-
 GPUs, and a site in nine languages. A capsule can compute on the host's NVIDIA GPUs when its manifest asks for them (#114): the request is sealed, a GPU can be a capsule's own (#116), the oldest driver can be named (#182), GPU use shows per capsule in `capsule metrics` and on the dashboard (#115), a capsule can be held to a part of a GPU's memory where the host's kernel keeps that (#191), and `scale` can follow the GPU (#120), with an example that serves a language model (#117). With `seal -outer`, a standard hash now sees an archive before capsule's own cipher does (#139). The project page and the documentation are in eight more languages (#143, #147), and the site has search, a choice of light or dark, a privacy page, a blog and pages of versions, contact and for companies.
 
-This release changes how capsules run, so it has a candidate, which stands for about a week.
+This release changes how capsules run, so it had candidates: 0.23.0-rc.1, and 0.23.0-rc.2 when the limit on GPU memory (#191) and scaling by GPU (#120) were added. The second stood for one day, not the week a release that changes the runtime is meant to get.
 
 **Upgrade hosts before sealing for them with `-outer`:** a capsule sealed with `-outer` by 0.23.0 does not open on an earlier release (#139). Without `-outer` nothing changes.
 
@@ -52,6 +50,21 @@ This release changes how capsules run, so it has a candidate, which stands for a
 - **A capsule with a small `pids` limit did not start on a host with many cores** (#183). capsule's first process in a capsule runs inside the capsule's limits, and it started a thread for every core of the host: on a host with 61 cores that alone went past `"pids": 16`, and the start failed with `failed to create new OS thread`. It now keeps to one core's worth, as does the process that joins a running capsule for an order.
 - **`capsule inspect` no longer says a host would run a capsule it cannot give its GPUs** (#114). For a release asking for more GPUs than the host has, or on a host with no driver, it printed the reason beside `gpus` and then `this host  would run it`, while `run` refused. It now ends with `would refuse:` and the same words a run gives. Found on the first host with a real GPU.
 - **On Alpine, a host moved from an archive install to the package keeps its helper after a restart** (#137). The one-line installer replaced the service script of `capsule` with the package's but left those of `capsule-helper` and `capsule-orders`, which went on naming the copy in `/usr/local/bin` that the installer had just removed: the helper ran until the host was next restarted and then did not start, so capsules without root lost their limits. The installer now replaces all three and starts the two services again. A host already in that state is put right by `mv /etc/init.d/capsule-helper.apk-new /etc/init.d/capsule-helper` (the same for `capsule-orders`) and `rc-service capsule-helper restart`, as root. The installer is served from the project page, so the fix is in use from the day it was merged; hosts that installed the package from the start were never affected.
+
+### Tested on
+
+The files tested are the files of this release: the archives the Release workflow built and attested, taken from the draft.
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 33 runs of a suite on each, `test/gpu.sh` now among them. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04, which makes 56 runs on each of those two. On Alpine 3.23 (OpenRC): 33. On Arch Linux (btrfs), installed in `/usr/bin`: 31. Of these 341 runs, two failed, and each passed when repeated:
+
+- On Debian 12, orders without root got no answer. The virtual machine was a fresh one made from Debian's cloud image, which has no `dbus-user-session`, so the user's own systemd could not be reached. With the package installed the suite passed. The install guide now names the package.
+- On Ubuntu 26.04, the mesh suite run through the helper once found 12 connections on one of two instances. The test waits two seconds for both instances before it connects, and no longer. Run again nine times there, it passed nine times.
+
+The virtual machines were new for this release, made from each distribution's cloud image, after the server that held the earlier ones was reinstalled.
+
+The three files of the release were checked with `gh attestation verify`. After it was published, the one-line installer put the package of 0.23.0 from capsule's repositories on each of the nine systems.
+
+The GPU suites on real GPUs (`test/gpu-real.sh`, `test/gpu-real-scale.sh`) were run with the files of 0.23.0-rc.2 on two NVIDIA L4, not with the files of the release: the machine was gone by then. The release differs from that candidate in documents and tests only.
 
 ### Known issues and limits
 

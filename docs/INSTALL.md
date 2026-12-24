@@ -24,7 +24,7 @@ upgrade.
 
 | To | Run |
 |---|---|
-| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.22.0 sh` |
+| Install a release other than the latest | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.23.0 sh` |
 | Try a release candidate ([what that is](RELEASING.md#release-candidates)) | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_VERSION=0.22.0-rc.1 sh` |
 | Use the archive even where there is a package | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive sh` |
 | With the archive, leave the distribution's packages alone | `curl -fsSL https://runcapsule.io/install.sh \| sudo CAPSULE_METHOD=archive CAPSULE_DEPS=no sh` |
@@ -86,8 +86,8 @@ its place on a host where capsule is installed: see Known issues in the
 [changelog](../CHANGELOG.md).
 
 Each release also has the `.deb`, `.rpm`, `.apk` and `.pkg.tar.zst` files attached, for a
-host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.22.0-1_amd64.deb`,
-`sudo dnf install ./capsule-0.22.0-1.x86_64.rpm`.
+host that cannot reach runcapsule.io: `sudo apt install ./capsule_0.23.0-1_amd64.deb`,
+`sudo dnf install ./capsule-0.23.0-1.x86_64.rpm`.
 
 ### Arch Linux
 
@@ -225,7 +225,7 @@ signed statement of which workflow built it, from which commit. With the
 [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify capsule-0.22.0-linux-amd64.tar.gz --repo efops/capsule
+gh attestation verify capsule-0.23.0-linux-amd64.tar.gz --repo efops/capsule
 ```
 
 It says the file is the one that workflow made from that commit. It does
@@ -335,6 +335,7 @@ capsule will not run there.
 | Encryption on a kernel whose ext4 cannot encrypt (the RHEL family) | `cryptsetup` | The `cryptsetup` package. Capsule finds out by trying, and chooses by itself |
 | `timelock`, `fetch` from a bucket, URL bases in a build | Outbound HTTPS | |
 | Running without root on Ubuntu 24.04 or newer | The AppArmor profile | Installed by `install.sh` |
+| Orders and the tissue without root | The user's own systemd, reachable over D-Bus | On Debian and Ubuntu the `dbus-user-session` package: `sudo apt-get install -y dbus-user-session`. A minimal system such as a cloud image may come without it, and an order then gets no answer |
 | The examples and the test scripts | `curl`, and a static `busybox` | `sudo apt-get install -y curl busybox-static`. The tests are written against Debian's build of busybox; other distributions' builds differ in which commands they include and in how they look up names, so copy Debian's `/usr/bin/busybox` to the host for them |
 
 **Open ports.** Capsule itself listens on nothing. If you use the mesh
