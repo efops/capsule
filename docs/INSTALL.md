@@ -335,6 +335,7 @@ capsule will not run there.
 | Encryption on a kernel whose ext4 cannot encrypt (the RHEL family) | `cryptsetup` | The `cryptsetup` package. Capsule finds out by trying, and chooses by itself |
 | `timelock`, `fetch` from a bucket, URL bases in a build | Outbound HTTPS | |
 | Running without root on Ubuntu 24.04 or newer | The AppArmor profile | Installed by `install.sh` |
+| Orders and the tissue without root | The user's own systemd, reachable over D-Bus | On Debian and Ubuntu the `dbus-user-session` package: `sudo apt-get install -y dbus-user-session`. A minimal system such as a cloud image may come without it, and an order then gets no answer |
 | The examples and the test scripts | `curl`, and a static `busybox` | `sudo apt-get install -y curl busybox-static`. The tests are written against Debian's build of busybox; other distributions' builds differ in which commands they include and in how they look up names, so copy Debian's `/usr/bin/busybox` to the host for them |
 
 **Open ports.** Capsule itself listens on nothing. If you use the mesh
