@@ -47,6 +47,21 @@ This release changes how capsules run, so it had candidates: 0.23.0-rc.1, and 0.
 - **`capsule inspect` no longer says a host would run a capsule it cannot give its GPUs** (#114). For a release asking for more GPUs than the host has, or on a host with no driver, it printed the reason beside `gpus` and then `this host  would run it`, while `run` refused. It now ends with `would refuse:` and the same words a run gives. Found on the first host with a real GPU.
 - **On Alpine, a host moved from an archive install to the package keeps its helper after a restart** (#137). The one-line installer replaced the service script of `capsule` with the package's but left those of `capsule-helper` and `capsule-orders`, which went on naming the copy in `/usr/local/bin` that the installer had just removed: the helper ran until the host was next restarted and then did not start, so capsules without root lost their limits. The installer now replaces all three and starts the two services again. A host already in that state is put right by `mv /etc/init.d/capsule-helper.apk-new /etc/init.d/capsule-helper` (the same for `capsule-orders`) and `rc-service capsule-helper restart`, as root. The installer is served from the project page, so the fix is in use from the day it was merged; hosts that installed the package from the start were never affected.
 
+### Tested on
+
+The files tested are the files of this release: the archives the Release workflow built and attested, taken from the draft.
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43 and openSUSE Leap 15.6 (x86-64): 33 runs of a suite on each, `test/gpu.sh` now among them. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04, which makes 56 runs on each of those two. On Alpine 3.23 (OpenRC): 33. On Arch Linux (btrfs), installed in `/usr/bin`: 31. Of these 341 runs, two failed, and each passed when repeated:
+
+- On Debian 12, orders without root got no answer. The virtual machine was a fresh one made from Debian's cloud image, which has no `dbus-user-session`, so the user's own systemd could not be reached. With the package installed the suite passed. The install guide now names the package.
+- On Ubuntu 26.04, the mesh suite run through the helper once found 12 connections on one of two instances. The test waits two seconds for both instances before it connects, and no longer. Run again nine times there, it passed nine times.
+
+The virtual machines were new for this release, made from each distribution's cloud image, after the server that held the earlier ones was reinstalled.
+
+The three files of the release were checked with `gh attestation verify`. After it was published, the one-line installer put the package of 0.23.0 from capsule's repositories on each of the nine systems.
+
+The GPU suites on real GPUs (`test/gpu-real.sh`, `test/gpu-real-scale.sh`) were run with the files of 0.23.0-rc.2 on two NVIDIA L4, not with the files of the release: the machine was gone by then. The release differs from that candidate in documents and tests only.
+
 ### Known issues and limits
 
 - **No real GPU on arm64 was tried.** On arm64, `test/gpu.sh` passes with root and without (Ubuntu 25.04 in a virtual machine), with a folder standing in for the driver: that is capsule's own part. `test/gpu-real.sh` passed in three rented virtual machines, all x86-64: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada (driver 580.95.05), Ubuntu 22.04 with an RTX 5090 (driver 575.51.03), and Red Hat Enterprise Linux 9.5 with SELinux enforcing and two RTX 5090 (driver 620.70.10). A sealed capsule ran inference in PyTorch on the GPU with root, without root, and without the helper, with the same answers on every machine; on the host with two GPUs it got the one it named, or both.
