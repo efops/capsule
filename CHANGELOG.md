@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.24.0
+
+*In candidate: 0.24.0 is not released yet. 0.24.0-rc.1 is the first candidate of it.*
+
+A fleet that knows what its hosts have. A host says in the fleet ledger, signed with its own key, what a decision about it rests on: its capsule version, the keys it trusts, the seals it has revoked, its own rules and its GPUs. A tissue places a cell that asks for GPUs only on a host that has them (#121), and `capsule inspect -fleet` says before a release goes out which hosts would run it and why another would not (#174). An earlier statement about Debian is corrected: orders without root never needed `dbus-user-session` (#201).
+
+This release changes what the hosts of a fleet write to the ledger and how a tissue places cells, so it has a candidate. More is planned for 0.24.0 than this candidate holds, and a further candidate follows when it is added.
 
 **Upgrade every host of a tissue before giving it a cell that asks for GPUs:** placement by GPUs (#121) is a rule each host applies, and a host older than 0.24.0 does not know it. Such a host may take the cell, cannot start it, and loses the slot again. Tissues without GPU cells are placed as before.
 
@@ -25,6 +31,18 @@
 - **The scaler no longer names a "100% target" for a capsule scaled by GPU** (#197). With `scale.gpu` the load is given as a percent of the target, and the message said "load at 141% of the target …, above the 100% target", as if a target of 100% had been set. It now says "above it" and "well below it". With `scale.cpu` alone the message names the target that was set, as before.
 - **Orders without root never needed `dbus-user-session`: the test did** (#201). 0.23.0 said that on Debian 12 an order without root got no answer without that package. That was wrong about capsule. `test/order.sh` stood in for the timer with `systemd-run --user --wait`, and waiting that way needs the user's D-Bus session; capsule starts its units without waiting and does not. On a Debian 12 cloud image without the package, orders and the tissue without root work from the installed timer, and the test now starts `capsule orders` as capsule does. One thing stays as it was, with the package or without: `capsule orders` run by hand from a login shell obeys every order but `exec`, which it refuses with the reason, because a process cannot be put into a capsule's cgroup from outside the user's systemd.
 - **`test/mesh.sh` waits for both instances, not for two seconds** (#200). It started two instances, slept two seconds and counted how many twelve connections reached; on a slow start all twelve reached the first, which failed one run in the tests of 0.23.0. It now waits, with a limit, until both are running and both have answered, and counts after that. Nothing in capsule was at fault.
+
+### Known issues and limits
+
+- **Placement by GPUs was not run on a fleet of machines with real GPUs** (#121). `test/placement.sh` plays three hosts on one machine, and the GPUs of one are stand-ins, as in `test/gpu.sh`. What a real host says of its real GPUs (`capsule host -facts`) rests on the same reading of the driver that `test/gpu-real.sh` checked for 0.23.0.
+- **Placement knows the fleet's own cells only** (#121). It counts what the ledger shows on a host. A GPU that another program on the host keeps busy, or GPU memory held by a capsule started by hand, it does not see: the host then refuses the cell at the start and the slot goes to another host.
+- **Every host of a tissue needs 0.24.0 for placement by GPUs** (#121): an older host does not know the rule, may take a GPU cell, cannot start it, and loses the slot again.
+- **`inspect -fleet` is a forecast** (#174). It goes by what each host last said of itself, up to a minute old or older if the host has stopped looking, and does not reckon with what is in use on a host at the moment or with whether the devices, interfaces and volumes a capsule names are there. For a host older than 0.24.0, or one that has turned its facts off, the answer is `cannot tell`.
+- **What a host says of itself can be read by whoever can read the ledger**: the ids of the keys it trusts, the seals it has revoked and the text of its own rules among it. None of it is secret by capsule's design, but a rule file may say more than its author meant to share; a file `facts` holding `off` in the settings folder keeps a host silent.
+- **Whoever can write to the ledger can hide what a host said or put back an older statement**, though not forge one. A hidden host gets no GPU cell; an older statement can make a forecast wrong, and the host's own check at the start still decides.
+- **`capsule orders` run by hand from a login shell refuses `exec` orders** without root (#201), with the reason; the installed timer does not have this limit.
+- **A candidate does not install over a package**: it is installed by name with the installer, on a host that does not have capsule as a package.
+- The known issues of 0.18.0 to 0.23.0 stand.
 
 ## 0.23.0
 
