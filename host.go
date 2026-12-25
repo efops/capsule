@@ -213,13 +213,17 @@ func cmdHost(args []string) error {
 	secret := fl.Bool("secret", false, "on a host of level 7 or 9: print the secret it shares with those who seal for it, for `capsule seal -shared`. Not to be sent by a way you do not trust")
 	whose := fl.String("for", "", "with -secret: a name; the secret is then that sealer's own, and can be withdrawn alone")
 	gpus := fl.Bool("gpus", false, "print the graphics processors of this host and what of its driver a capsule that asks for `gpus` is given")
-	asJSON := fl.Bool("json", false, "with -gpus: as JSON")
+	facts := fl.Bool("facts", false, "print what this host says of itself in the fleet ledger: the keys it trusts, what it requires, its GPUs")
+	asJSON := fl.Bool("json", false, "with -gpus or -facts: as JSON")
 	fl.Parse(args)
 	if *whose != "" && (!*secret || !nameRE.MatchString(*whose)) {
 		return errors.New("usage: capsule host -secret [-for <name>]")
 	}
 	if *gpus {
 		return printGPUs(*asJSON)
+	}
+	if *facts {
+		return printFacts(*asJSON)
 	}
 	box, err := hostBoxKey()
 	if err != nil {

@@ -225,10 +225,10 @@ archive_packages() {
   [ "${CAPSULE_DEPS:-yes}" = no ] && return 0
   case "$1" in
     apt)
-      say "installing packages: uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session"
+      say "installing packages: uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl"
       export DEBIAN_FRONTEND=noninteractive
       apt-get -o DPkg::Lock::Timeout=180 update -qq || true
-      apt-get -o DPkg::Lock::Timeout=180 install -y -qq uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session ;;
+      apt-get -o DPkg::Lock::Timeout=180 install -y -qq uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl ;;
     dnf|yum)
       say "installing packages: shadow-utils wireguard-tools cryptsetup e2fsprogs nftables tar"
       "$1" install -y -q epel-release 2>/dev/null || true

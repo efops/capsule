@@ -263,6 +263,7 @@ type world struct {
 	beacon  func(round uint64) (sig []byte, proven bool) // the draw's source of randomness
 	taking  map[string][]string                          // while planning: cells a host is about to claim, by host
 	shipped map[string]*beat                             // the latest snapshot of a slot's volumes, by "cell/slot"
+	facts   map[string]*hostFacts                        // what each host has said it has, read when a cell asks for GPUs
 }
 
 func (w *world) slot(cell string, i int) slotState {
@@ -403,13 +404,24 @@ func (w *world) holds(host, cell string) bool {
 }
 
 // eligible reports whether a host could take one more instance of a cell.
-func (w *world) eligible(h tissueHost, cell string) bool {
-	if !w.alive[h.ID] || h.Drain || w.holds(h.ID, cell) { // one instance of a cell per host
-		return false
+func (w *world) eligible(h tissueHost, cell string) bool { return w.why(h, cell) == "" }
+
+// why says what keeps a host from taking one more instance of a cell, or ""
+// if nothing does. It is a pure function of the ledger, like the rest of the
+// plan, so every host passes over the same hosts, and `capsule tissue status`
+// can say which and why.
+func (w *world) why(h tissueHost, cell string) string {
+	switch {
+	case !w.alive[h.ID]:
+		return "silent"
+	case h.Drain:
+		return "being drained"
+	case w.holds(h.ID, cell): // one instance of a cell per host
+		return "has an instance of it already"
 	}
 	for _, label := range w.t.cell(cell).On {
 		if !slices.Contains(h.Labels, label) {
-			return false
+			return "lacks the label " + label
 		}
 	}
 	m := w.infos[cell].Manifest
@@ -417,21 +429,70 @@ func (w *world) eligible(h tissueHost, cell string) bool {
 	usedMem, usedCPU, usedCores, _ := w.committed(h.ID)
 	if h.Memory != "" {
 		if limit, _ := parseSizeText(h.Memory); usedMem+mem > limit {
-			return false
+			return "the memory it offers the tissue is taken up"
 		}
 	}
 	if h.CPUs > 0 && usedCPU+cpus > h.CPUs {
-		return false
+		return "the CPUs it offers the tissue are taken up"
 	}
 	if l := m.Latency; l != nil {
 		if l.Cores > 0 && usedCores+l.Cores > h.Cores {
-			return false
+			return "has too few cores of its own left to give"
 		}
 		if l.Nic != nil && !slices.Contains(h.Nics, l.Nic.Name) {
-			return false
+			return "has no interface " + l.Nic.Name + " to hand over"
 		}
 	}
-	return true
+	if m.Gpus != nil {
+		// GPUs are not something an operator signs for a host: the host says
+		// what it has, and a cell goes only where that is enough.
+		f := w.facts[h.ID]
+		if f == nil {
+			return "has not said what GPUs it has (a host does from capsule 0.24.0 on)"
+		}
+		return gpusFit(f.Gpus, m.Gpus, w.gpusOn(h.ID))
+	}
+	return ""
+}
+
+// gpusOn lists what the cells a host holds, or is about to take, ask for of
+// its GPUs, in a fixed order.
+func (w *world) gpusOn(host string) []*Gpus {
+	var cells []string
+	for cell, slots := range w.slots {
+		for _, s := range slots {
+			if w.held(s) && s.lease.Host == host {
+				cells = append(cells, cell)
+			}
+		}
+	}
+	for _, cell := range w.taking[host] {
+		if !slices.Contains(cells, cell) {
+			cells = append(cells, cell)
+		}
+	}
+	sort.Strings(cells)
+	var out []*Gpus
+	for _, cell := range cells {
+		if g := w.infos[cell].Manifest.Gpus; g != nil {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// readFacts fills in what the tissue's hosts have said they have, if any
+// cell needs to know.
+func (w *world) readFacts(l ledger) {
+	w.facts = map[string]*hostFacts{}
+	if !slices.ContainsFunc(slices.Collect(maps.Values(w.infos)), func(i cellInfo) bool { return i.Manifest.Gpus != nil }) {
+		return
+	}
+	for _, h := range w.t.Hosts {
+		if f := readFacts(l, h.ID, h.SignKey); f != nil {
+			w.facts[h.ID] = f
+		}
+	}
 }
 
 // drawRound is the beacon round the draws of the epoch containing tick use.
@@ -852,6 +913,7 @@ func readWorld(l ledger, t tissue, now uint64, trusted trustSet) (*world, error)
 		w.infos[name] = info
 		todo = append(todo, needsOf(info.Manifest)...)
 	}
+	w.readFacts(l)
 	return w, nil
 }
 
@@ -1038,6 +1100,17 @@ func sendTissue(file string) error {
 	for _, s := range short {
 		fmt.Fprintln(os.Stderr, "capsule: warning:", s)
 	}
+	w.readFacts(l)
+	for _, name := range slices.Sorted(maps.Keys(counts)) {
+		g := w.infos[name].Manifest.Gpus
+		if g == nil || slices.ContainsFunc(t.Hosts, func(h tissueHost) bool {
+			f := w.facts[h.ID]
+			return f != nil && gpusFit(f.Gpus, g, nil) == ""
+		}) {
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "capsule: warning: %s asks for GPUs (%s), and no host of the tissue has said it has them: it will wait for one that does\n", name, g)
+	}
 	compact, _ := json.Marshal(t)
 	if err := l.put("tissue/current", compact); err != nil {
 		return err
@@ -1123,6 +1196,18 @@ func tissueStatus() error {
 	}
 	for _, s := range short {
 		fmt.Println("\nshort:", s)
+	}
+	// A slot nobody holds and nobody can take is waiting, and each host has its reason.
+	for _, cell := range slices.Sorted(maps.Keys(counts)) {
+		for i := 0; i < counts[cell]; i++ {
+			if w.held(w.slot(cell, i)) || slices.ContainsFunc(t.Hosts, func(h tissueHost) bool { return w.eligible(h, cell) }) {
+				continue
+			}
+			fmt.Printf("\nwaiting: %s slot %d has no host to go to now\n", cell, i)
+			for _, h := range t.Hosts {
+				fmt.Printf("  %-10s %s\n", short8(h.ID), w.why(h, cell))
+			}
+		}
 	}
 	fmt.Println("\nA draw is the beacon round that decided the host; \"?\" marks one made while the beacon could not be reached.")
 	return nil

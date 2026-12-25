@@ -17,6 +17,8 @@ and what is not there yet.
 | Ask for particular ones | `"gpus": {"ids": ["0", "GPU-951802d6-..."]}` |
 | See what a host has | `capsule host -gpus` |
 | See whether this host can run a release | `capsule inspect <dir>` |
+| See which hosts of a fleet can | `capsule inspect -fleet tissue <dir>` |
+| Run it in a fleet | A tissue puts it on a host that has the GPUs: see [In a fleet](#in-a-fleet) |
 | Name the oldest driver the program works with | `"gpus": {"count": 1, "driver": "580"}` |
 | Ask for a GPU that no other capsule is given | `"gpus": {"count": 1, "own": true}` |
 | Hold a capsule to a part of a GPU's memory | `"gpus": {"count": 1, "memory": "8G"}` |
@@ -181,6 +183,41 @@ tools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mp
 
 Each refusal is written to the host's signed log, like every other.
 
+## In a fleet
+
+A host with a ledger says what GPUs it has, signed with its own key, with
+the rest of what it says of itself: `capsule host -facts` shows it. It names
+the driver's version and each GPU, and for each whether a capsule can be held
+to a part of its memory and how much there is.
+
+A [tissue](CLI.md#tissue) places by it. A cell whose capsule asks for `gpus`
+goes only to a host that has said it has them: enough GPUs, a driver new
+enough for `driver`, memory that can be limited for `memory`. Where capsules
+want GPUs to themselves or a part of their memory, the cells the ledger
+already shows on a host are counted first, each laid out as the host would
+lay it out, and the cell gets what is left. A standby for the cell is chosen
+among the same hosts.
+
+If no such host is alive the cell waits. It is not handed to a host that
+would refuse it, and it starts when a host that can run it is there.
+`capsule tissue status` lists it as waiting, with what keeps each host from
+taking it:
+
+```
+waiting: llm slot 0 has no host to go to now
+  3d184a54   the host has no NVIDIA GPU
+  658fa306   silent
+  a8b7fd9e   the host has no NVIDIA GPU
+```
+
+Before a release goes out, `capsule inspect -fleet tissue <dir>` says which
+hosts would run it and why another would not, and exits with 0 only if all
+would.
+
+What a host says is taken at its word, and that is safe: a host that names
+GPUs it has not wins the slot, cannot start the cell, and loses the slot to
+the next host. The host's own check at the start is the one that counts.
+
 ## What a capsule used
 
 For a capsule that was given GPUs, each line of its telemetry also has the share of GPU time its processes took and the GPU memory they hold. `capsule metrics` shows them as `GPU AVG`, `GPU MAX`, `GMEM AVG` and `GMEM MAX`, the dashboard as a column and two charts, and a level far from the capsule's own usual is noted like any other, as `gpu-unusual` or `gpu-memory-unusual`.
@@ -194,8 +231,7 @@ The figures are the driver's: capsule asks the host's `nvidia-smi` about the cap
 - **A capsule can tell how many GPUs the host has**, though it can open only
   its own: the driver's control device answers that for every caller.
 - **`scale` follows GPU use only as far as there are GPUs.** With `"scale": {"gpu": 70}` a replica is added while the capsule's replicas keep their GPUs busy, on a GPU that is not busy itself: see [SCALING.md](SCALING.md). On a host with one GPU that adds nothing once the GPU is full.
-- **In a fleet, placement does not look for GPUs.** A host without one
-  refuses the release; nothing steers the release to a host that has one.
+- **In a fleet, placement knows the fleet's own cells only.** It counts what the ledger shows on a host. A GPU that another program on the host keeps busy, or memory that a capsule started by hand holds, it does not see; the host then refuses the cell at the start and the slot goes on. Every host of the tissue needs 0.24.0 or newer: an older one does not know the rule, may take a GPU cell, and loses it again when it cannot start it.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
   GNU C library: the driver's libraries need it, so a root filesystem built
   on musl (Alpine) cannot load them.
@@ -212,4 +248,5 @@ The figures are the driver's: capsule asks the host's `nvidia-smi` about the cap
   every refusal above. On a host with 61 cores it also found that a
   capsule with a small `pids` limit did not start, which is fixed. It also checks that a GPU one capsule has to itself is given to no other until that capsule ends, and, with the stand-in answering for what each process uses, the figures in `capsule metrics`. It passes on x86-64 and on arm64 (Ubuntu 25.04 in a virtual machine). It also checks that a capsule with a limit on GPU memory is refused there, where no kernel would keep it, and that `scale` adds a replica when the first one's GPU is busy and puts it on the GPU that is not.
 - `test/gpu-real.sh`, on a host with a real GPU (three rented virtual machines: Ubuntu 22.04 with an NVIDIA RTX 6000 Ada and driver 580.95.05, Ubuntu 22.04 with an RTX 5090 and driver 575.51.03, and Red Hat Enterprise Linux 9.5 with SELinux enforcing, two RTX 5090 and driver 620.70.10; the RTX 5090 run on NVIDIA's open kernel modules): a sealed capsule runs an inference program in PyTorch on the GPU, with root, without root, and without root and without the helper, and gives the same answers each time. A capsule sealed from the same files without `gpus` has no device file and finds no GPU; `gpus` added after sealing, and one GPU more than the host has, are refused, and `inspect` says so beforehand. On the host with two GPUs, a capsule that asks for one gets the first and no other, one that names the second by its index or by its id gets that one, and one that asks for all computes the same answers on each. While one capsule had the first GPU to itself, the next that asked for its own was given the second alone, and one that asked for every GPU was refused, with root and without. Two capsules on one GPU there, one answering questions and one idle, each showed its own share of GPU time and memory in `capsule metrics` and on the dashboard. On a fourth rented machine, Ubuntu 24.04 with Linux 7.0, an NVIDIA L4 and driver 620.70.10, a capsule sealed with `"memory": "2G"` was stopped after 1,792 MiB with the error of a full GPU, with root and without; while one capsule held six tenths of the GPU a second that asked for as much was refused and one that asked for what was left ran beside it; on the Red Hat machine above, whose kernel is 5.14, the limit cannot be kept and a capsule that has one is refused. On a fifth, the same system with two NVIDIA L4, all of the above passed again, and with `count` a capsule with a limit was put on the GPU that had room for it. **A limit on GPU memory was tried on NVIDIA only**, though nothing in it is NVIDIA's. **No real GPU on arm64 was tried**: on arm64 only `test/gpu.sh` ran.
+- `test/placement.sh`, as root and without root, on a host with no GPU: one machine plays three hosts that share a ledger, and for one of them a folder stands in for a driver with two GPUs, as in `test/gpu.sh`. The cell that asks for a GPU ran on that host and on no other; with that host gone it was started nowhere else, `status` said what kept each host from taking it, and it came back when the host did. `inspect -fleet` said of each host what that host said of itself. **Placement by GPUs was not run on a fleet of machines with real GPUs**: the GPUs there were stand-ins.
 - `test/gpu-real-scale.sh`, on a host with two real GPUs or more (the machine with two NVIDIA L4 above), with root and without: `scale` by GPU under a real load. An inference service in PyTorch answers behind a published port, clients ask it as fast as it answers, and another capsule keeps the second GPU busy. The service stayed at one replica while it was idle, whatever the other capsule did; under load it did not grow onto the GPU the other kept busy, and said so; when that GPU was free it added a replica there, and the two answered twice as many requests as one had; with both GPUs busy it added no third; when the load stopped it went back to one. Each replica was held to 4G of its GPU's memory, and no request failed.

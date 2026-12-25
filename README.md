@@ -611,6 +611,24 @@ capsule log -ledger     # check a log against what its host published
 A witness also remembers what it saw, so it reports published entries that
 have since been removed from the store or replaced.
 
+**What a host has.** A host with a ledger also says there, signed with its
+own key and about once a minute, what a decision about it rests on: the keys
+it trusts, the seals it has revoked, what it requires, its own rules, its
+capsule version, and its GPUs. `capsule host -facts` prints it. Nothing in
+it is secret, and nothing is about what the host runs. Two things use it.
+A tissue puts a cell that asks for GPUs only on a host that has said it has
+them. And before a release goes out, one command says which hosts would run
+it:
+
+```sh
+capsule inspect -fleet tissue app          # every host of the tissue: would run it, or would refuse and why
+capsule inspect -against app-1.4 app       # what this release changes in what a host decides by
+```
+
+`inspect -fleet` exits with 0 only if every host would run the release. It is
+a forecast from what the hosts said: each host's own check at the start is
+still the only one that counts.
+
 **When the ledger is unreachable**, a capsule with `fleet` is refused, because
 the alternative is guessing. Every other capsule runs and prints a warning.
 
@@ -833,6 +851,7 @@ What follows from those:
 - **Split brain is a choice per cell.** `takeover: fast` keeps running when the ledger cannot be reached, because nothing can take its slot meanwhile either, but a host cut off alone may overlap with its replacement until it is back. `takeover: strict` stops the cell just before its lease runs out, and it is the capsule's own supervisor that does so, from a deadline each renewal moves forward: it holds even if nothing else on the host is running.
 - **Generations.** A new release is rolled out `step` instances at a time in an order fixed by the beacon round of its publication. An instance must stay up to count; if it does not, the previous release is put back, the host records a signed halt, and every host skips that release.
 - **Load.** Hosts are never asked how busy they are for placement: what a host has committed is the sum of the sealed limits of the leases it holds, compared with what the tissue says it offers. Growth between `min` and `max` follows the instances' own CPU use, one step per epoch, inside the tissue's `budget`.
+- **GPUs.** A cell whose capsule asks for `gpus` goes only to a host that has said, signed, in the ledger that it has them: enough GPUs, a new enough driver, memory that can be limited where the capsule limits its own. If no such host is alive the cell waits, and `capsule tissue status` says what keeps each host from taking it. A host that claims GPUs it has not wins a slot it cannot start, and loses it.
 - **Trust.** The tissue needs operator signatures (`tissue 2` in `/etc/capsule/orders` for two). Every lease and pulse is signed by its host and checked against the host keys in the tissue, so a writer to the ledger can hide or delay facts but not invent them. A host never goes back to an older tissue.
 - **The beacon is not a dependency.** A round's signature proves itself, so one host that can reach drand shares it through the ledger. With no beacon at all hosts still agree, from a value derived from the round number, and such leases are marked unproven.
 
@@ -1111,6 +1130,11 @@ receptors, a sockets-only cell, tunnel secrets rotating every 15 seconds
 throughout, and ticks without the beacon. It and `test/mesh.sh` run both
 with root (the kernel's WireGuard) and without (the tunnel in the
 supervisor).
+
+`test/placement.sh` plays three hosts on one machine too, one of them with
+two stand-in GPUs: what a host says of itself, a GPU cell placed on the host
+with the GPUs and waiting when that host is gone, `capsule inspect -fleet`
+saying of each host what that host says of itself, and `inspect -against`.
 
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot

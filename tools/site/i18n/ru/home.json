@@ -264,7 +264,6 @@
   "Capsule, latency profile": "Капсула, профиль низкой задержки",
   "Host, shared core": "Хост, общее ядро",
   "Capsule, shared cores": "Капсула, общие ядра",
-  "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.": "Все наборы тестов проходят. dbus-user-session нужен, чтобы приказы выполнялись без root из вашей собственной оболочки.",
   "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.": "Все наборы тестов проходят с SELinux в режиме enforcing. Его ядро не умеет шифровать в ext4, поэтому capsule сама шифрует тома целиком с помощью dm-crypt.",
   "Every suite passes with SELinux enforcing.": "Все наборы тестов проходят с SELinux в режиме enforcing.",
   "Every suite passes, as root and without root.": "Все наборы тестов проходят, с root и без root.",

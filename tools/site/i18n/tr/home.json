@@ -264,7 +264,6 @@
   "Capsule, latency profile": "Kapsül, gecikme profili",
   "Host, shared core": "Sunucu, paylaşılan çekirdek",
   "Capsule, shared cores": "Kapsül, paylaşılan çekirdekler",
-  "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.": "Bütün test takımları geçer. dbus-user-session, kendi kabuğunuzdan root olmadan uygulanan emirler içindir.",
   "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.": "Bütün test takımları SELinux enforcing kipindeyken geçer. Çekirdeği ext4 içinde şifreleme yapamaz; bu yüzden capsule birimlerin tamamını kendiliğinden dm-crypt ile şifreler.",
   "Every suite passes with SELinux enforcing.": "Bütün test takımları SELinux enforcing kipindeyken geçer.",
   "Every suite passes, as root and without root.": "Bütün test takımları root ile ve root olmadan geçer.",

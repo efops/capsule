@@ -61,6 +61,9 @@ func cmdTend(args []string) error {
 		return nil
 	}
 	p.l = l
+	if err := publishFacts(l); err != nil {
+		p.note("could not say in the ledger what this host has: %v", err)
+	}
 
 	t, found, err := readTissue(l, &rules)
 	if err != nil {

@@ -328,6 +328,9 @@ func cmdWitness(args []string) error {
 	if err := publishHeads(l); err != nil {
 		return err
 	}
+	if err := publishFacts(l); err != nil {
+		fmt.Fprintln(os.Stderr, "capsule: could not say in the ledger what this host has:", err)
+	}
 	n, alerts, err := witness(l)
 	if err != nil {
 		return err

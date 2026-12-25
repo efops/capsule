@@ -264,7 +264,6 @@
   "Capsule, latency profile": "Capsula, profilo di latenza",
   "Host, shared core": "Host, core condiviso",
   "Capsule, shared cores": "Capsula, core condivisi",
-  "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.": "Tutte le suite passano. dbus-user-session serve per gli ordini eseguiti senza root dalla tua shell.",
   "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.": "Tutte le suite passano con SELinux in modalità enforcing. Il suo kernel non può cifrare in ext4, quindi capsule cifra da sé interi volumi con dm-crypt.",
   "Every suite passes with SELinux enforcing.": "Tutte le suite passano con SELinux in modalità enforcing.",
   "Every suite passes, as root and without root.": "Tutte le suite passano, come root e senza root.",

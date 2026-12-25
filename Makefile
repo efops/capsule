@@ -40,6 +40,8 @@ test: ## unit tests, then every suite against the installed binary; needs Linux,
 	sh test/tissue.sh $(PREFIX)/bin/capsule
 	sudo sh test/takeover.sh $(PREFIX)/bin/capsule
 	sh test/takeover.sh $(PREFIX)/bin/capsule
+	sudo sh test/placement.sh $(PREFIX)/bin/capsule
+	sh test/placement.sh $(PREFIX)/bin/capsule
 	sudo sh test/telemetry.sh $(PREFIX)/bin/capsule
 	sh test/telemetry.sh $(PREFIX)/bin/capsule
 	sudo sh test/dashboard.sh $(PREFIX)/bin/capsule

@@ -108,11 +108,18 @@ func cmdInspect(args []string) error {
 	fl := flag.NewFlagSet("inspect", flag.ExitOnError)
 	var trust trustFlag
 	fl.Var(&trust, "trust", "extra trusted public key file")
+	var fleet trustFlag
+	fl.Var(&fleet, "fleet", "say for each of these hosts whether it would run the capsule, from what it said of itself in the ledger: `tissue` for the hosts of the tissue, or a host file (repeat for more)")
+	against := fl.String("against", "", "an older release of the capsule: say what has changed in what a host decides by")
+	asJSON := fl.Bool("json", false, "with -fleet or -against: as JSON")
 	fl.Parse(args)
-	if fl.NArg() != 1 {
-		return errors.New("usage: capsule inspect [-trust <pub>] <dir>")
+	if fl.NArg() != 1 || (*asJSON && len(fleet) == 0 && *against == "") {
+		return errors.New("usage: capsule inspect [-trust <pub>] <dir>\n       capsule inspect [-fleet tissue|<host file>]... [-against <older dir>] [-json] <dir>")
 	}
 	dir := fl.Arg(0)
+	if len(fleet) > 0 || *against != "" {
+		return inspectFleet(dir, fleet, *against, *asJSON)
+	}
 	m, _, err := loadManifest(dir)
 	if err != nil {
 		return err
@@ -259,8 +266,15 @@ func cmdInspect(args []string) error {
 	}()
 	if verdict != nil {
 		row("this host", "would refuse: %v", verdict)
-	} else {
-		row("this host", "would run it")
+		return nil
+	}
+	row("this host", "would run it")
+	// And when that ends, if it is known to: the first moment a window
+	// closes, an approval it cannot do without lapses, or this host's last
+	// permit does.
+	host, _ := hostID()
+	if when, what := holdsUntil(capsuleFacts{dir: dir, sealID: seal.id(), manifest: m}, host, time.Now()); !when.IsZero() {
+		row("until", "%s, when %s", when.UTC().Format(time.RFC3339), what)
 	}
 	return nil
 }
