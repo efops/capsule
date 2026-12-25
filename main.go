@@ -30,6 +30,10 @@ const usage = `usage:
                                              let one host run a sealed capsule N times
     capsule verify [-trust <pub>] <dir>      check the seal against trusted keys
     capsule inspect [-trust <pub>] <dir>     describe a capsule and whether this host would run it
+    capsule inspect [-fleet tissue|<host file>]... [-against <older dir>] [-json] <dir>
+                                             whether each host of a fleet would run it, from what the
+                                             hosts said of themselves in the ledger; and what it
+                                             changes against an older release
     capsule revoke -key <file> [-publish] <dir>
                                              sign a revocation for all hosts: printed for their
                                              revoked.d, or with -publish put in the fleet ledger
@@ -75,6 +79,7 @@ const usage = `usage:
     capsule host [-export | -secret]         print this host's id and signing key id, or with
                                              -export the host file needed to seal a capsule for it,
                                              or with -secret, on a level 7 host, the secret it shares
+    capsule host -gpus | -facts [-json]      its GPUs, or what it says of itself in the fleet ledger
     capsule identity [-instance <label>] <name>
                                              print the mesh key and address an instance has here
     capsule revoke <dir>                     never run this exact seal on this host again

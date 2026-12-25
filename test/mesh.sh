@@ -61,7 +61,19 @@ cp all/web-1.card one/
 
 run web -peers all -instance 1 -listen 51901 &
 "$CAPSULE" run -trust dev.pub -peers all -instance 2 -listen 51902 web >/dev/null 2>&1 & WEB2=$!
-sleep 2
+# Both instances have to be up before anything is counted: started, and both
+# answering. How long that takes is the machine's affair, so it is waited
+# for, with a limit, and not given a fixed time.
+n=0
+until [ "$("$CAPSULE" ps | grep -Ec '^web-')" = 2 ]; do
+  sleep 0.5; n=$((n+1))
+  [ "$n" -gt 60 ] && fail "test: the two instances of web were not both running after 30s"
+done
+n=0
+until [ "$(run cli -peers all | head -12 | grep -v blocked | sort -u | wc -l)" -ge 2 ]; do
+  n=$((n+1)); [ "$n" -ge 10 ] && break # the check below says what was reached
+  sleep 1
+done
 
 out=$(run cli -peers all)
 ids=$(echo "$out" | head -12 | sort -u)

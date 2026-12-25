@@ -18,7 +18,17 @@ host() { env $HOST "$CAPSULE" "$@"; }
 oper() { env $OPER "$CAPSULE" "$@"; }
 obey() { # the host looks for orders, the way its timer would
   if [ -n "$USERFLAG" ] && [ -d /run/systemd/system ]; then
-    systemd-run --user --wait --pipe --quiet --collect -E "CAPSULE_CONFIG=$W/host/conf" -E "CAPSULE_DATA=$W/host/data" -E "CAPSULE_RUN=$W/host/run" "$CAPSULE" orders
+    # Started the way capsule starts a unit itself, and waited for by asking
+    # systemd: `systemd-run --wait` needs the user's D-Bus session, which a
+    # host need not have (Debian's cloud image has no dbus-user-session), and
+    # capsule does not.
+    u="capsule-test-orders-$$-$(date +%s%N)"
+    systemd-run --user --quiet --collect --unit "$u" -p "StandardOutput=append:$W/obey.out" -p "StandardError=append:$W/obey.out" \
+      -E "CAPSULE_CONFIG=$W/host/conf" -E "CAPSULE_DATA=$W/host/data" -E "CAPSULE_RUN=$W/host/run" "$CAPSULE" orders || return 1
+    n=0
+    while [ "$(systemctl --user show -p ActiveState --value "$u" 2>/dev/null)" = activating ] || systemctl --user is-active --quiet "$u" 2>/dev/null; do
+      sleep 0.2; n=$((n+1)); [ "$n" -gt 900 ] && return 1
+    done
   else
     host orders
   fi

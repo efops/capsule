@@ -205,23 +205,16 @@ func loadCUE(file, definition string, rules []string) (cue.Value, error) {
 // file, so `capsule: limits: memory: string` insists on a memory limit and
 // `capsule: network: "none" | "mesh"` forbids host networking.
 func admit(manifest []byte) error {
-	rules, _ := filepath.Glob(filepath.Join(configDir(), "policy.d", "*.cue"))
-	if len(rules) == 0 {
-		return nil
-	}
-	ctx := cuecontext.New()
-	v := ctx.CompileString("capsule: _").FillPath(cue.ParsePath("capsule"), ctx.CompileBytes(manifest))
-	for _, rule := range rules {
-		src, err := os.ReadFile(rule)
+	files, _ := filepath.Glob(filepath.Join(configDir(), "policy.d", "*.cue"))
+	var rules []factRule
+	for _, file := range files {
+		src, err := os.ReadFile(file)
 		if err != nil {
 			return err
 		}
-		checked := v.Unify(ctx.CompileBytes(src, cue.Filename(rule)))
-		if err := checked.Validate(cue.Concrete(true)); err != nil {
-			return fmt.Errorf("host rule %s does not allow it: %s", filepath.Base(rule), cueProblems(err))
-		}
+		rules = append(rules, factRule{Name: filepath.Base(file), Source: string(src)})
 	}
-	return nil
+	return admitRules(manifest, rules)
 }
 
 type ruleFlag []string

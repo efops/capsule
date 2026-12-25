@@ -251,7 +251,7 @@ Capsule runs programs on Linux. Every test suite is run on each of these:
 | Distribution | Kernel | Notes |
 |---|---|---|
 | Ubuntu 22.04, 24.04, 25.04, 26.04 | 5.15 to 7.0 | x86-64 and arm64 |
-| Debian 12 | 6.1 | For orders without root, also install `dbus-user-session` |
+| Debian 12 | 6.1 | |
 | Rocky Linux 9 (and so the RHEL 9 family) | 5.14 | SELinux enforcing. Encryption uses dm-crypt and needs the `cryptsetup` package |
 | Fedora 43 | 6.17 | SELinux enforcing |
 | openSUSE Leap 15.6 | 6.4 | |
@@ -335,7 +335,7 @@ capsule will not run there.
 | Encryption on a kernel whose ext4 cannot encrypt (the RHEL family) | `cryptsetup` | The `cryptsetup` package. Capsule finds out by trying, and chooses by itself |
 | `timelock`, `fetch` from a bucket, URL bases in a build | Outbound HTTPS | |
 | Running without root on Ubuntu 24.04 or newer | The AppArmor profile | Installed by `install.sh` |
-| Orders and the tissue without root | The user's own systemd, reachable over D-Bus | On Debian and Ubuntu the `dbus-user-session` package: `sudo apt-get install -y dbus-user-session`. A minimal system such as a cloud image may come without it, and an order then gets no answer |
+| Orders and the tissue without root | The user's own systemd | The installed timer runs `capsule orders` there. Run from a login shell instead, an `exec` order is refused: a login shell is outside the cgroups the user's systemd manages, and a process cannot be put into a capsule's cgroup from there |
 | The examples and the test scripts | `curl`, and a static `busybox` | `sudo apt-get install -y curl busybox-static`. The tests are written against Debian's build of busybox; other distributions' builds differ in which commands they include and in how they look up names, so copy Debian's `/usr/bin/busybox` to the host for them |
 
 **Open ports.** Capsule itself listens on nothing. If you use the mesh

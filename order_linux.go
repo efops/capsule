@@ -195,7 +195,8 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 			// Without root the supervisor needs a cgroup of its own to manage; the service's is handed to it.
 			args = append([]string{"--user"}, append(args, "-p", "Delegate=yes", "--setenv", "CAPSULE_SCOPED=1")...)
 		}
-		for _, v := range []string{"CAPSULE_CONFIG", "CAPSULE_DATA", "CAPSULE_RUN"} {
+		// CAPSULE_GPU_ROOT is the tests' stand-in for a host with GPUs (see gpuRoot).
+		for _, v := range []string{"CAPSULE_CONFIG", "CAPSULE_DATA", "CAPSULE_RUN", "CAPSULE_GPU_ROOT"} {
 			if os.Getenv(v) != "" {
 				args = append(args, "--setenv", v+"="+os.Getenv(v))
 			}
@@ -208,7 +209,7 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 			}
 			// systemd may take a moment to forget a unit that has just stopped.
 			if attempt == 20 || !strings.Contains(string(out), "already loaded") {
-				return note, fmt.Errorf("starting %s: %s", unit, strings.TrimSpace(string(out)))
+				return note, fmt.Errorf("starting %s: %s%s", unit, strings.TrimSpace(string(out)), noUserSystemd(string(out)))
 			}
 			time.Sleep(250 * time.Millisecond)
 		}
@@ -234,6 +235,16 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 		return note, fmt.Errorf("%s starts and stops again at once; its program is failing (unit %s)", name, unit)
 	}
 	return note, fmt.Errorf("%s was started as %s but is not running yet; look at the host's record with a log order", name, unit)
+}
+
+// noUserSystemd adds, to systemd's own words that it could not be reached,
+// what that means for a host that runs capsules without root: the answer to
+// an order then says what to do, to the one who sent it and in the host's record.
+func noUserSystemd(out string) string {
+	if realRoot() || !strings.Contains(out, "Failed to connect") {
+		return ""
+	}
+	return ". This user's own systemd cannot be reached from where `capsule orders` was run. It runs while the user is logged in, and always after `loginctl enable-linger <user>`; orders are to be looked for from inside it, as the installed timer does (`systemctl --user enable --now capsule-orders.timer`)"
 }
 
 // refusedSince finds why the host most recently refused to run a capsule, if it has since t.

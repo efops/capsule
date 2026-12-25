@@ -631,12 +631,27 @@ func printResults(l ledger, b orderBundle, wait time.Duration) error {
 		}
 	}
 	for _, h := range pending {
-		fmt.Printf("host %s: no answer yet\n", h.ID)
+		fmt.Printf("host %s: no answer yet%s\n", h.ID, heardFrom(l, h, time.Now()))
 	}
 	if failed+len(pending) > 0 {
 		return exitError(1)
 	}
 	return nil
+}
+
+// heardFrom adds to "no answer yet" what the ledger shows of the host: a host
+// says what it has whenever it looks for orders, so one that has said nothing,
+// or nothing lately, is likely not looking.
+func heardFrom(l ledger, h hostCard, now time.Time) string {
+	const look = "its timer may not be running: `systemctl status capsule-orders.timer` there, with --user for a host that runs capsules without root"
+	f := readFacts(l, h.ID, h.SignKey)
+	if f == nil {
+		return " (the host has said nothing in this ledger; if it runs capsule 0.24.0 or newer, " + look + ")"
+	}
+	if age := now.Sub(time.Unix(f.Time, 0)); age > factsQuiet {
+		return fmt.Sprintf(" (the host last looked at this ledger %s ago; %s)", spanOf(age), look)
+	}
+	return ""
 }
 
 // ---- obeying ----
@@ -666,6 +681,10 @@ func cmdOrders(args []string) error {
 	dir := filepath.Join(dataDir(), "orders")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
+	}
+	// Whoever sent an order can then see that this host is looking, and when it last did.
+	if err := publishFacts(l); err != nil {
+		fmt.Fprintln(os.Stderr, "capsule: could not say in the ledger what this host has:", err)
 	}
 	lock, err := os.OpenFile(filepath.Join(dir, ".lock"), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {

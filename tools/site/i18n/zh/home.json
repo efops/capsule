@@ -264,7 +264,6 @@
   "Capsule, latency profile": "胶囊，低延迟配置",
   "Host, shared core": "主机，共享核心",
   "Capsule, shared cores": "胶囊，共享核心",
-  "Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.": "所有套件均通过。dbus-user-session 用于在您自己的 shell 中以非 root 方式执行指令。",
   "Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.": "在 SELinux 强制模式下所有套件均通过。它的内核无法在 ext4 中加密，因此 capsule 会自行改用 dm-crypt 加密整个卷。",
   "Every suite passes with SELinux enforcing.": "在 SELinux 强制模式下所有套件均通过。",
   "Every suite passes, as root and without root.": "所有套件以 root 和非 root 方式均通过。",

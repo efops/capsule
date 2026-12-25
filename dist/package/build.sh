@@ -174,7 +174,7 @@ scripts:
   postremove: $HERE/postremove.sh
 overrides:
   deb:
-    recommends: [uidmap, wireguard-tools, cryptsetup-bin, e2fsprogs, nftables, dbus-user-session]
+    recommends: [uidmap, wireguard-tools, cryptsetup-bin, e2fsprogs, nftables]
   rpm:
     recommends: [shadow-utils, wireguard-tools, cryptsetup, e2fsprogs, nftables]
   apk:

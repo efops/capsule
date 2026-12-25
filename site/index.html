@@ -1083,7 +1083,7 @@ nix profile install github:efops/capsule</pre></div>
   // ---- what each distribution needs ----
   var D = {
     ubuntu: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl", T("Every suite passes, as root and without root, on x86-64; 25.04 also on arm64.")],
-    debian: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl dbus-user-session", T("Every suite passes. dbus-user-session is for orders obeyed without root from your own shell.")],
+    debian: ["sudo apt-get install -y uidmap wireguard-tools cryptsetup-bin e2fsprogs nftables curl", T("Every suite passes, as root and without root.")],
     rocky: ["sudo dnf install -y epel-release && sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes with SELinux enforcing. Its kernel cannot encrypt in ext4, so capsule encrypts whole volumes with dm-crypt instead, by itself.")],
     fedora: ["sudo dnf install -y shadow-utils wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes with SELinux enforcing.")],
     suse: ["sudo zypper install -y shadow wireguard-tools cryptsetup e2fsprogs nftables curl", T("Every suite passes, as root and without root.")],

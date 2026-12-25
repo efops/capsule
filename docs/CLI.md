@@ -142,15 +142,44 @@ Prints `ok` or the reason it failed.
 
 ```
 capsule inspect [-trust <pub>]... <dir>
+capsule inspect [-fleet tissue | -fleet <host file>]... [-against <older dir>] [-json] <dir>
 ```
 
 Describes a capsule (command, network, limits, policy, seal, approvals) and
-ends with `this host  would run it` or `would refuse:` and why. It starts
-nothing.
+ends with `this host  would run it` or `would refuse:` and why. When it would
+run it and that is known to end, a line `until` gives the first moment it no
+longer would, and what ends then: the policy's window closing, an approval
+lapsing that it cannot do without, or the last of this host's permits. It
+starts nothing.
+
+With `-fleet` it says the same for other hosts, before the release goes
+anywhere: one line a host, `would run it`, `would refuse:` and why, or
+`cannot tell:` and why. It goes by what each host has said of itself in the
+fleet ledger (see [`host -facts`](#host)), so the machine it is run on needs
+the ledger and nothing else: it does not have to trust the capsule's signer
+itself. The exit status is 0 only if every host named would run it, so it can
+stand in a pipeline before `publish`.
+
+It is a forecast. The checks are a host's own, made with what that host
+said, and the host's own check when it starts the capsule stays the only one
+that counts. It does not reckon with what is in use on a host at the moment
+(GPUs given to other programs, cores, runs already counted there), nor with
+whether the devices, interfaces and volumes a capsule names are there. A
+host that runs a capsule older than 0.24.0 has said nothing, and the answer
+for it is `cannot tell`.
+
+With `-against` it says what a release changes in what a host decides by:
+every field of the manifest that differs from the older release's, the limits
+and the policy part by part, and a list (approvers, hosts, peers) as what was
+added to it and what was removed.
 
 | Option | Meaning |
 |---|---|
 | `-trust <pub>` | As for `verify`. Repeatable |
+| `-fleet tissue` | Every host of the tissue in the ledger |
+| `-fleet <host file>` | The host this file is of (from `capsule host -export`). Repeatable, and may be mixed with `tissue` |
+| `-against <older dir>` | An older release of the capsule, as a folder |
+| `-json` | With `-fleet` or `-against`: the same as JSON: `hosts[]` with `host`, `label`, `verdict` (`run`, `refuse`, `unknown`), `reason`, `said`, `until`, `ends`; `changes[]` with `field`, `old`, `new`, `added`, `removed` |
 
 ### approve
 
@@ -471,7 +500,7 @@ capsule version
 ### host
 
 ```
-capsule host [-export | -secret | -gpus [-json]]
+capsule host [-export | -secret | -gpus [-json] | -facts [-json]]
 ```
 
 Prints this host's two ids: `id` (used in `policy.hosts` and for permits) and
@@ -491,7 +520,23 @@ not follow.
 | `-secret` | On a host of level 7 or 9: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
 | `-for <name>` | With `-secret`: a secret that is that sealer's own. It can be withdrawn alone |
 | `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, whether a capsule can be held to a part of its memory and how much of it is promised, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPU.md](GPU.md) |
-| `-json` | With `-gpus`: the same as JSON, with every device file and library named |
+| `-facts` | Print what this host says of itself in the fleet ledger instead: its capsule version and level, the machine's kernel, CPUs and memory, its GPUs, the ids of the keys it trusts, the seals it has revoked, what it requires (`outer`, `verity`) and its own rules (`policy.d`) |
+| `-json` | With `-gpus`: the same as JSON, with every device file and library named. With `-facts`: what is published, without the signature |
+
+A host with a ledger says these facts in it, signed with its own key, about
+once a minute whenever it looks there anyway (`orders`, `tend`, `witness`),
+under `hosts/<its id>`. Nothing in them is secret and nothing is about what
+the host runs. They are what [`inspect -fleet`](#inspect) goes by, how a
+[tissue](#tissue) knows which hosts have GPUs, and how whoever waits for an
+order's answer can see whether the host is looking. Rules longer than 64 KB
+together are not published: the host then says only that it has them. A
+host's word is its own: whoever can write to the ledger can hide it or put
+back an older one, but cannot make a host say anything.
+
+A host whose settings folder has a file `facts` holding the word `off` says
+nothing of itself. The fleet then cannot tell what it has: `inspect -fleet`
+answers `cannot tell` for it, and a tissue gives it no cell that asks for
+GPUs.
 
 A host is level 7 if `CAPSULE_LEVEL=7` is set when its secret is first made
 (for instance `CAPSULE_LEVEL=7 capsule host` on a new machine). It signs with
@@ -694,6 +739,12 @@ Works on any machine that has the `ledger` setting, macOS included.
 | `-wait <duration>` | Wait this long for the answers and print them |
 | `-o <file>` | Write the order to a file instead of sending it, for others to `sign` |
 
+A host that has not answered is listed as `no answer yet`. If the ledger
+shows that the host has said nothing there, or has not looked for more than
+three minutes, that is added, with where to look on the host: its timer is
+then likely not running. A host says it is there whenever it looks for orders
+(see [`host -facts`](#host)), from 0.24.0 on.
+
 `result` exits with 1 if any host refused, failed or has not answered. The
 answers can be read only on the machine that wrote the order.
 
@@ -724,7 +775,18 @@ Signs a tissue (which cells must be alive, how many, on which hosts) and
 publishes it to the ledger. `-o` writes the signed file instead, for another
 operator to `sign` before it is sent. `status` shows every host and every
 slot: who holds it, at which term, on which release, and the beacon round of
-the draw that decided it (`?` marks a draw made without the beacon).
+the draw that decided it (`?` marks a draw made without the beacon). A slot
+that nobody holds and no host can take is listed as `waiting`, with what
+keeps each host from taking it.
+
+A cell whose capsule asks for `gpus` goes only to a host that has said it has
+them (see [`host -facts`](#host)): the right driver, enough GPUs, and, where
+the capsule limits its GPU memory or wants GPUs to itself, enough left beside
+the other cells the ledger shows on that host. No operator signs this for a
+host, as `memory` and `cores` are signed. If no such host is alive the cell
+waits, and is started when one is. Every host of the tissue needs 0.24.0 or
+newer for this: an older one does not know the rule and may take such a cell,
+fail to start it, and lose the slot again.
 
 The file:
 
