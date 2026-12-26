@@ -12,6 +12,12 @@ Links between them become links between pages; links to anything else in the
 repository go to GitHub. It also writes sitemap.xml. What it writes is not
 committed (.gitignore): the Pages workflow runs it before publishing.
 
+The chapters in VERSIONED describe the latest release, as its tag has them.
+Where the main branch says something else, what it says is a second page under
+/preview/, which says that it is not released yet; search engines and the
+site's own search leave that one out. Without the tag at hand (a shallow
+clone), every chapter is as the main branch has it.
+
 Every page is also made in the languages of i18n.py, beside this file, under
 site/<language>/, from the pairs in tools/site/i18n/<language>/. The changelog
 and the release process are in English only. A text of this file that readers
@@ -26,6 +32,10 @@ from i18n import BASE, REPO, ROOT, DOCS, TOPICS, ENGLISH_ONLY, LANGUAGES
 
 SITE = os.path.join(ROOT, "site")
 MENU = i18n.MENU_DOCS
+# The chapters that describe one version of capsule: on the site they are as the latest release has them.
+# Installing is not among them: it is about getting the latest release, whichever it is.
+VERSIONED = ["docs/guide", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher"]
+PREVIEW = "preview/"
 STATIC = [("", "site/index.html"), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
 
 
@@ -81,9 +91,32 @@ def render(text, source, say=lambda t: t):
 HEADING = re.compile(r'<(h[2-4]) id="[^"]*"')
 
 
-def in_language(text, source, code, what, problems):
+def at(tag, path):
+    """A file as a tag has it; None where the tag or the file is not at hand."""
+    try:
+        got = subprocess.run(["git", "show", f"refs/tags/{tag}:{path}"], cwd=ROOT, capture_output=True, text=True)
+    except OSError:
+        return None
+    return got.stdout if got.returncode == 0 else None
+
+
+def speaker_at(tag, code, what):
+    """Says a document's texts in a language as the tag's translation has them."""
+    pairs = {**i18n.load(code, "home")["texts"], **i18n.load(code, "site")["texts"]}
+    raw = at(tag, f"tools/site/i18n/{code}/{what}.json")
+    if raw:
+        pairs.update(json.loads(raw)["texts"])
+    return lambda t: pairs.get(t, t)
+
+
+def to_preview(body, previews):
+    """Links to chapters that have a preview page lead to it."""
+    return re.sub(r'href="/(' + "|".join(map(re.escape, previews)) + r')/', lambda m: f'href="/{PREVIEW}{m.group(1)}/', body) if previews else body
+
+
+def in_language(text, source, code, what, problems, say=None, previews=()):
     """A document rendered in a language. Its headings keep the anchors of the English, so links to them still land."""
-    say = i18n.speaker(code, what, "site", "home")
+    say = say or i18n.speaker(code, what, "site", "home")
     there = iter(HEADING.findall(render(text, source)) and re.findall(r'<h[2-4] id="([^"]*)"', render(text, source)))
     body = render(i18n.Markdown(say).whole(text), source, say)
     body = HEADING.sub(lambda m: f'<{m.group(1)} id="{next(there)}"', body)
@@ -92,7 +125,7 @@ def in_language(text, source, code, what, problems):
     for kind, raw, *rest in i18n.pieces(text):
         if kind == "text" and say(rest[1]) != rest[1] and shape(rest[1]) != shape(say(rest[1])):
             problems.append(f"{code}/{what}: renders as {shape(say(rest[1]))}, the English as {shape(rest[1])}: {say(rest[1])}")
-    return i18n.localise(body, code)
+    return i18n.localise(to_preview(body, previews), code)
 
 
 def headings(body):
@@ -107,7 +140,7 @@ PAGE = """<!doctype html>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{base}/{address}">
-{alternates}<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+{alternates}<meta name="robots" content="{robots}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:type" content="article">
@@ -147,7 +180,7 @@ PAGE = """<!doctype html>
     </nav>
     <main id="main" tabindex="-1">
       <p class="crumbs"><a href="/">capsule</a> <span aria-hidden="true">/</span> {crumb}</p>
-      <article class="doc">
+{version}      <article class="doc">
 {body}
       </article>
 {pager}      <p class="edit">{edit}</p>
@@ -367,8 +400,13 @@ def menu(current, items, titles, say, code):
     return "".join(out)
 
 
-def page(url, title, description, body, crumb, source, kind="TechArticle", code="", topics=None, what=None, published=None):
-    """Writes one page, in English or in the language `code`, and returns its address and the day it changed."""
+def page(url, title, description, body, crumb, source, kind="TechArticle", code="", topics=None, what=None, published=None, version=""):
+    """Writes one page, in English or in the language `code`, and returns its address and the day it changed.
+
+    `version` is what the page says about the version it describes.
+    A page under /preview/ is the chapter of the same address without it, as the main branch has it."""
+    preview = url.startswith(PREVIEW)
+    chapter = url[len(PREVIEW):] if preview else url
     lang = next((tag for c, tag, *_ in LANGUAGES if c == code), "en")
     say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
     address = (code + "/" if code else "") + url + "/"
@@ -376,7 +414,7 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
     onpage = ""
     if len(tops) > 2:
         onpage = f"<p>{html.escape(say("On this page"))}</p><ul>" + "".join(f'<li><a href="#{i}">{html.escape(html.unescape(t))}</a></li>' for i, t in tops) + "</ul>"
-    parts = url.split("/")
+    parts = chapter.split("/")
     inside = parts[0] in ("docs", "blog") and len(parts) > 1
     above = say("Documentation") if parts[0] == "docs" else "Blog"
     crumbs = [{"@type": "ListItem", "position": 1, "name": "capsule", "item": f"{BASE}/{code + '/' if code else ''}"}]
@@ -402,21 +440,24 @@ def page(url, title, description, body, crumb, source, kind="TechArticle", code=
         edit = linked(say("<1>This page on GitHub</1>, where it can be corrected."), f"{REPO}/blob/main/{source}")
     pager = ""
     if url in MENU:
-        at = MENU.index(url)
+        here = MENU.index(url)
         def turn(to, rel, word):
             english = ' <small lang="en">EN</small>' if code and to in ENGLISH_ONLY else ""
             return f'<a rel="{rel}" href="/{to}/"><small>{html.escape(word)}</small><b>{html.escape(say(names[to]))}{english}</b></a>'
-        before = turn(MENU[at - 1], "prev", say("Previous")) if at else "<span></span>"
-        after = turn(MENU[at + 1], "next", say("Next")) if at + 1 < len(MENU) else ""
+        before = turn(MENU[here - 1], "prev", say("Previous")) if here else "<span></span>"
+        after = turn(MENU[here + 1], "next", say("Next")) if here + 1 < len(MENU) else ""
         pager = f'      <nav class="pager" aria-label="{html.escape(say("Previous and next page"), quote=True)}">{before}{after}</nav>\n'
-    remember(code, address, crumb, body, english=url in ENGLISH_ONLY)
+    if not preview:  # the search finds what is released
+        remember(code, address, crumb, body, english=url in ENGLISH_ONLY)
     licence = linked(say("capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years."), f"{REPO}/blob/main/LICENSE")
     frame = re.sub(r"\[\[(.+?)\]\]", lambda m: html.escape(say(m.group(1)), quote=True), PAGE)
     text = frame.format(title=html.escape(title, quote=True), description=html.escape(description, quote=True), base=BASE, address=address, repo=REPO,
-                        lang=lang, alternates=i18n.alternates(url + "/"),
+                        lang=lang, alternates="" if preview else i18n.alternates(url + "/"),
+                        robots="noindex, follow" if preview else "index, follow, max-snippet:-1, max-image-preview:large",
+                        version=f'      <p class="version">{version}</p>\n' if version else "",
                         notice=f'  <p class="translated">{i18n.notice(say, code, what, "/" + url + "/")}</p>\n' if code else "",
-                        ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(url, MENU, names, say, code),
-                        learn=menu(url, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, pager=pager, licence=licence, toggle=i18n.TOGGLE,
+                        ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"), menu=menu(chapter, MENU, names, say, code),
+                        learn=menu(chapter, TOPICS, topics, lambda t: t, code), onpage=onpage, crumb=trail, body=body, edit=edit, pager=pager, licence=licence, toggle=i18n.TOGGLE,
                         head=i18n.SHARED, tools=i18n.tools(say),
                         feed=FEED if POSTS else "", blog=f'\n      <a href="/blog/">{html.escape(say("Blog"))}</a>' if POSTS else "")
     if code:
@@ -457,6 +498,18 @@ def main():
     sources = dict(i18n.documents())
     sources.update({i18n.name_of(url): src for src, url, *_ in DOCS})
 
+    # The versioned chapters as the latest release has them, where its tag is at hand; and which of them the main branch has changed.
+    sections = re.split(r"^## (.+)$", texts["changelog"][1], flags=re.M)[1:]
+    latest = next((n for n, text in zip(sections[0::2], sections[1::2]) if re.fullmatch(r"\d+\.\d+\.\d+", n) and not text.lstrip().startswith("*In candidate")), "")
+    coming = sections[0] if sections and re.fullmatch(r"\d+\.\d+\.\d+", sections[0]) and sections[0] != latest else ""
+    tag, stable, raw = "v" + latest, {}, {}
+    for src, url, *_ in DOCS:
+        then = at(tag, src) if latest and url in VERSIONED else None
+        if then is not None:
+            raw[url], stable[url] = then, i18n.document(src, then)
+    previews = [url for url in stable if stable[url] != texts[i18n.name_of(url)]]
+    i18n.TRANSLATED.update(f"/{PREVIEW}{url}/" for url in previews)
+
     for code in [""] + [c for c, *_ in LANGUAGES]:
         say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
         # The topic pages carry their title and description in their front matter.
@@ -470,6 +523,25 @@ def main():
             if code and url in ENGLISH_ONLY:
                 continue
             what = i18n.name_of(url)
+            if url in previews:
+                # Two pages: the chapter as the latest release has it, and under /preview/ as the main branch has it.
+                there, back = f"/{PREVIEW}{url}/", f"/{url}/"
+                said = linked(say("This page describes capsule {a}, the latest release. <1>The same page for the next version</1>, which is not released yet.").replace("{a}", latest), there)
+                ahead = (say("This page describes capsule {b}, which is not released yet and may still change. <1>The same page for {a}, the latest release</1>.").replace("{b}", coming) if coming else
+                         say("This page describes the next version of capsule, which is not released yet and may still change. <1>The same page for {a}, the latest release</1>.")).replace("{a}", latest)
+                ahead = linked(ahead, back)
+                if code:
+                    said, ahead = i18n.localise(said, code), i18n.localise(ahead, code)
+                # What the tag's translation renders is as that release left it: nothing found there can be put right here.
+                body = in_language(stable[url][1], src, code, what, [], say=speaker_at(tag, code, what)) if code else render(stable[url][1], src)
+                made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what, version=said))
+                body = in_language(texts[what][1], src, code, what, problems, previews=previews) if code else to_preview(render(texts[what][1], src), previews)
+                page(PREVIEW + url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what, version=ahead)
+                continue
+            if url in stable:
+                body = in_language(stable[url][1], src, code, what, [], say=speaker_at(tag, code, what)) if code else render(stable[url][1], src)
+                made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what))
+                continue
             body = in_language(texts[what][1], src, code, what, problems) if code else render(texts[what][1], src)
             made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what))
         for name in TOPICS:
@@ -488,7 +560,7 @@ def main():
         for address in ("", "demo/"):
             remember_page(code, (code + "/" if code else "") + address, "index.html")
     write_search()
-    everything()
+    everything(raw)
     made.sort()
     with open(os.path.join(SITE, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
@@ -517,14 +589,16 @@ LOADED = re.compile(r"""<(?:img|script|iframe|source|video|audio|embed|track|inp
 WHOLE = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "security", "companies"]
 
 
-def everything():
-    """Writes llms-full.txt: llms.txt, then every documentation source as it is written, in one plain-text file."""
+def everything(stable):
+    """Writes llms-full.txt: llms.txt, then every documentation source as it is written, in one plain-text file.
+
+    `stable` holds the versioned chapters as the latest release has them: a language model is told what is released."""
     parts = [open(os.path.join(SITE, "llms.txt")).read().rstrip(),
              "The rest of this file is capsule's documentation in full, one document after another, each under the address of its page."]
     by_url = {url: (src, title) for src, url, _, title, _ in DOCS}
     for url in WHOLE:
         src, title = by_url[url]
-        parts.append(f"<!-- {title}: {BASE}/{url}/ -->\n\n" + re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", open(os.path.join(ROOT, src)).read()).strip())
+        parts.append(f"<!-- {title}: {BASE}/{url}/ -->\n\n" + re.sub(r"\n<a href=\"https://www\.buymeacoffee\.com[^\n]*\n", "\n", stable.get(url) or open(os.path.join(ROOT, src)).read()).strip())
     for name in TOPICS:
         said = open(os.path.join(ROOT, "tools/site/pages", name + ".md")).read()
         said = re.sub(r"\A---\n.*?\n---\n", "", said, flags=re.S).strip()
