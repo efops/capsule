@@ -714,7 +714,7 @@
           </ul>
         </div>
       </div>
-      <p class="note">Autoscaling goes by CPU and memory, not by request rate. Each replica has its own volumes, and a host is the ceiling for growing up. A fleet with a hot standby took over from a failed host in 99 to 118 ms on the arm64 test machine.</p>
+      <p class="note">Autoscaling goes by CPU, memory and GPU use, not by request rate. Each replica has its own volumes, and a host is the ceiling for growing up. A fleet with a hot standby took over from a failed host in 99 to 118 ms on the arm64 test machine.</p>
       <div class="links demos" style="margin-top:22px">
         <a href="demo/#scale"><b>Watch it scale</b><span>A recording: limits changed live, memory raised in time, one replica becoming three under load and one again after it.</span></a>
         <a href="/docs/scaling/"><b>Scaling, in full</b><span>What each way needs, what it costs, and its limits.</span></a>
