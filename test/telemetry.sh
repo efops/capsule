@@ -39,7 +39,10 @@ n=$(lines calm | grep -vc '"ev"')
 pass "its supervisor wrote a measurement every second while it ran"
 lines calm | grep -v '"ev"' | head -1 | grep -q '"mem":[1-9][0-9]*,"lim":33554432,"pids":[1-9]' || fail "a measurement lacks memory, limit or processes: $(lines calm | head -2)"
 pass "a measurement carries memory in use, the limit and the number of processes"
-[ "$(stat -c %a "$CAPSULE_DATA/telemetry/calm/"*.jsonl)" = 600 ] && pass "the file is the owner's alone" || fail "telemetry is readable by others"
+for f in "$CAPSULE_DATA/telemetry/calm/"*.jsonl; do # one file a day: a run over midnight UTC leaves two
+  [ "$(stat -c %a "$f")" = 600 ] || fail "telemetry is readable by others: $f"
+done
+pass "the file is the owner's alone"
 
 # ---- what is wrong whatever came before ----
 capsule hog 'while true; do true; done' '{"memory":"32M","pids":16,"cpus":0.2}'
