@@ -130,6 +130,12 @@ What goes wrong with a candidate belongs in
 candidate follows (`rc.2`). The release is made when a candidate has stood
 for its week with nothing open against it.
 
+The documentation on [runcapsule.io](https://runcapsule.io/docs/) describes
+the latest release, not the candidate. A chapter that the next version
+changes has a second page, linked at its top, that describes it as it will
+be; that page says that it is not released yet. The commands of a candidate
+are on that second page.
+
 ## Checking a download
 
 Every file of a release and of a candidate has a build provenance

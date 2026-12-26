@@ -15,6 +15,7 @@ __pycache__/
 /site/companies/
 /site/blog/
 /site/versions/
+/site/preview/
 /site/daemonless-runtime/
 /site/post-quantum-signing/
 /site/orchestration-without-a-control-plane/

@@ -303,9 +303,9 @@ class Markdown:
         return "\n".join(out)
 
 
-def document(src):
-    """A Markdown file of the repository as the site shows it: its front matter, and its text."""
-    text, meta = open(os.path.join(ROOT, src)).read(), {}
+def document(src, text=None):
+    """A Markdown file of the repository as the site shows it: its front matter, and its text. `text` is given when it is not the file as it stands."""
+    text, meta = open(os.path.join(ROOT, src)).read() if text is None else text, {}
     m = re.match(r"---\n(.*?)\n---\n", text, flags=re.S)
     if m:
         meta, text = dict(line.split(": ", 1) for line in m.group(1).splitlines()), text[m.end():]
