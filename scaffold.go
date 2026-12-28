@@ -111,14 +111,18 @@ func cmdInspect(args []string) error {
 	var fleet trustFlag
 	fl.Var(&fleet, "fleet", "say for each of these hosts whether it would run the capsule, from what it said of itself in the ledger: `tissue` for the hosts of the tissue, or a host file (repeat for more)")
 	against := fl.String("against", "", "an older release of the capsule: say what has changed in what a host decides by")
+	maxAge := fl.Duration("max-age", 0, "with -fleet: how old what a host said of itself may be, as in 2m or 6h; for a host whose word is older the answer is `cannot tell`")
 	asJSON := fl.Bool("json", false, "with -fleet or -against: as JSON")
 	fl.Parse(args)
 	if fl.NArg() != 1 || (*asJSON && len(fleet) == 0 && *against == "") {
-		return errors.New("usage: capsule inspect [-trust <pub>] <dir>\n       capsule inspect [-fleet tissue|<host file>]... [-against <older dir>] [-json] <dir>")
+		return errors.New("usage: capsule inspect [-trust <pub>] <dir>\n       capsule inspect [-fleet tissue|<host file>]... [-max-age <duration>] [-against <older dir>] [-json] <dir>")
+	}
+	if *maxAge != 0 && (len(fleet) == 0 || *maxAge < 0) {
+		return errors.New("-max-age goes with -fleet, and is a length of time such as 2m or 6h")
 	}
 	dir := fl.Arg(0)
 	if len(fleet) > 0 || *against != "" {
-		return inspectFleet(dir, fleet, *against, *asJSON)
+		return inspectFleet(dir, fleet, *against, *maxAge, *asJSON)
 	}
 	m, _, err := loadManifest(dir)
 	if err != nil {

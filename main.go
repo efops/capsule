@@ -30,7 +30,7 @@ const usage = `usage:
                                              let one host run a sealed capsule N times
     capsule verify [-trust <pub>] <dir>      check the seal against trusted keys
     capsule inspect [-trust <pub>] <dir>     describe a capsule and whether this host would run it
-    capsule inspect [-fleet tissue|<host file>]... [-against <older dir>] [-json] <dir>
+    capsule inspect [-fleet tissue|<host file>]... [-max-age <duration>] [-against <older dir>] [-json] <dir>
                                              whether each host of a fleet would run it, from what the
                                              hosts said of themselves in the ledger; and what it
                                              changes against an older release
