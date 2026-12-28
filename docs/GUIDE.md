@@ -835,6 +835,30 @@ capsule: gpus: count: 1
 
 [GPU.md](GPU.md) has the rest: asking for particular GPUs, what the host needs, and the limits. [The demo page](https://runcapsule.io/demo/#gpu) has a recording of these steps.
 
+### A model as data
+
+In that example the model is sealed with the program, so a change to the
+program seals the model again. A model can be a capsule of its own instead,
+one that holds only files:
+
+```sh
+mkdir -p weights/rootfs && cp -r /path/to/model/* weights/rootfs/
+echo '{"name": "llm-weights", "kind": "data"}' > weights/capsule.json
+capsule seal -key dev.key weights
+sudo capsule data add weights            # the host checks it and keeps its files, once
+```
+
+The program's manifest names it, and finds it read-only at the path it gave:
+
+```json
+"data": [{"name": "llm-weights", "path": "/models/llm", "signer": "<the id in dev.id>"}]
+```
+
+The host checks the model at every start as it checks the program, and the
+log of each run names the model it ran with. Seal a newer model, add it to
+the host, and the program gets it at its next start, without being sealed
+again; name the model by `seal` instead of `signer` to pin one exactly.
+
 ## 11. Running without root
 
 Most of capsule works as an ordinary user: drop the `sudo`.
@@ -955,6 +979,8 @@ it all come from that file.
 | `hostname` | Hostname inside; defaults to the name |
 | `limits` | `memory` (`"256M"`), `cpus` (`1.5`), `pids` |
 | `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |
+| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |
+| `kind` | `"data"`: a capsule that holds only files and has no command |
 | `publish` | Ports that may be opened with `run -publish` |
 | `egress` | Outside hosts it may reach: `host` and `port` |
 | `network` | `none` (default), `host` (the host's own network), `mesh`, or `cell` |
@@ -1082,6 +1108,7 @@ are often one group.
 | `capsule resize [-memory] [-cpus] [-pids] <id>` | Change limits live |
 | `capsule volumes` | List, `-rm`, `-snapshot`, `-restore`, `-grant` |
 | `capsule log [-all] [-ledger]` | Show and verify this host's record |
+| `capsule data add <dir>`, `ls`, `rm` | Give this host a data capsule, list what it holds, forget one |
 | `capsule prune` | Delete stored copies nothing uses |
 
 `run` flags: `-trust <pub>`, `-publish [addr:]hostport:capsuleport`,

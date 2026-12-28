@@ -165,6 +165,9 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 	if err := verifyCapsule(dir, trusted); err != nil {
 		return note, fmt.Errorf("refusing to run: %w", err)
 	}
+	if err := fetchData(dir, trusted); err != nil {
+		return note, fmt.Errorf("refusing to run: %w", err)
+	}
 	began := time.Now().Add(-time.Second)
 	if unit == "" {
 		unit = capsuleUnits(name)[0]

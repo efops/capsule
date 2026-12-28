@@ -180,6 +180,31 @@ func cmdFetch(args []string) error {
 	return err
 }
 
+// pickRelease is the release of a name that a ledger offers and a trusted
+// key published: the current one, or with a seal named, that exact one.
+func pickRelease(l ledger, name string, trusted trustSet, want string) (release, error) {
+	var r release
+	if want != "" {
+		for _, past := range releaseHistory(l, name) {
+			if past.Seal == want && signedBy(trusted, past.Signer, past.Signature, past.message()) {
+				return past, nil
+			}
+		}
+		return r, fmt.Errorf("no trusted release of %s with seal %s is in this ledger", name, want)
+	}
+	raw, found, err := l.get("capsules/" + name + "/current")
+	if err != nil {
+		return r, err
+	}
+	if !found || json.Unmarshal(raw, &r) != nil || r.Name != name {
+		return r, fmt.Errorf("%s has not been published to this ledger", name)
+	}
+	if !signedBy(trusted, r.Signer, r.Signature, r.message()) {
+		return r, fmt.Errorf("the release of %s is not signed by a key this host trusts", name)
+	}
+	return r, nil
+}
+
 // fetchRelease does the work of fetch and says what it did.
 //
 // With a seal named, it installs that exact release instead of the current
@@ -191,33 +216,13 @@ func fetchRelease(name, dir string, trusted trustSet, exactly ...string) (string
 	if err != nil {
 		return "", err
 	}
-	var r release
 	want := ""
 	if len(exactly) == 1 {
 		want = exactly[0]
 	}
-	if want != "" {
-		found := false
-		for _, past := range releaseHistory(l, name) {
-			if past.Seal == want && signedBy(trusted, past.Signer, past.Signature, past.message()) {
-				r, found = past, true
-				break
-			}
-		}
-		if !found {
-			return "", fmt.Errorf("no trusted release of %s with seal %s is in this ledger", name, want)
-		}
-	} else {
-		raw, found, err := l.get("capsules/" + name + "/current")
-		if err != nil {
-			return "", err
-		}
-		if !found || json.Unmarshal(raw, &r) != nil || r.Name != name {
-			return "", fmt.Errorf("%s has not been published to this ledger", name)
-		}
-		if !signedBy(trusted, r.Signer, r.Signature, r.message()) {
-			return "", fmt.Errorf("the release of %s is not signed by a key this host trusts", name)
-		}
+	r, err := pickRelease(l, name, trusted, want)
+	if err != nil {
+		return "", err
 	}
 	// Do not let the store hand back an older release than one already seen.
 	seenFile := filepath.Join(dataDir(), "fetched", name)

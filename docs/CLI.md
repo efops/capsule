@@ -33,7 +33,7 @@ for the manifest's fields, see section 13 there.
 | [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics), [`dashboard`](#dashboard) | [`ledger check`](#ledger-check) |
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
-| [`render`](#render) | [`guard`](#guard), [`version`](#version) | [`witness`](#witness) |
+| [`render`](#render) | [`data`](#data), [`guard`](#guard), [`version`](#version) | [`witness`](#witness) |
 | | | [`grant`](#grant), [`tick`](#tick) |
 | | | [`order`](#order), [`orders`](#orders) |
 | | | [`tissue`](#tissue), [`tend`](#tend) |
@@ -167,6 +167,8 @@ that counts. It does not reckon with what is in use on a host at the moment
 whether the devices, interfaces and volumes a capsule names are there. A
 host that runs a capsule older than 0.24.0 has said nothing, and the answer
 for it is `cannot tell`.
+
+Nor does it know whether a host holds the data a capsule names.
 
 With `-against` it says what a release changes in what a host decides by:
 every field of the manifest that differs from the older release's, the limits
@@ -445,6 +447,42 @@ the hash of its output.
 |---|---|
 | `-host <id>` | The signing key id of the host the receipt must come from (the `sign` line of `capsule host` there). Required |
 
+### data
+
+```
+capsule data add [-trust <pub>] <dir>
+capsule data ls [-json]
+capsule data rm <seal or name>
+```
+
+A data capsule holds only files, a model for instance: its manifest is a
+name and `"kind": "data"`. A host is given it once with `data add`, and
+every capsule whose manifest names it under `data` gets the same files,
+read-only.
+
+`data add` checks the seal against the keys this host trusts, puts the files
+in the host's store and reads them there against the seal, and keeps the
+manifest, the seal and the approvals. The folder it was added from is not
+needed afterwards. What is refused is in the host's log. Adding the same
+capsule again brings approvals added since, and puts back files that were
+damaged.
+
+At every start of a capsule that names it, the data capsule is checked as
+the program is: its signer still trusted, its seal not revoked, its own
+policy, and its files in the store against the seal (by fs-verity where the
+store has it, otherwise as a program's files are). The entry of the run in
+the log names it, as `name seal`.
+
+`data ls` lists what this host holds, newest first. `data rm` forgets one,
+by its seal, or by its name when the host holds only one of that name; a
+capsule that runs with it keeps it until it stops, and
+[`capsule prune`](#prune) removes its files after that.
+
+| Option | Meaning |
+|---|---|
+| `-trust <pub>` | For `add`: as for `verify`. Repeatable |
+| `-json` | For `ls`: `name`, `seal`, `signer`, `rootfs`, `bytes`, `files`, `added` |
+
 ### prune
 
 ```
@@ -457,6 +495,9 @@ capsules that are not running: the encrypted stores of encrypted capsules,
 and the ones made for fs-verity. All are recreated when next needed.
 Without root it also has the helper remove the ones it keeps for you; with
 root, the ones it keeps for every user.
+
+The files of a data capsule this host holds are kept: they have no folder to
+be recreated from. They go once `capsule data rm` has forgotten it.
 
 ### guard
 

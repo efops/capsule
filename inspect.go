@@ -43,7 +43,7 @@ type change struct {
 	Removed []string `json:"removed,omitempty"`
 }
 
-const forecastNote = "A forecast, from what each host said of itself in the ledger: the host's own check when it starts the capsule is the one that counts. Not reckoned with: what is in use on a host at the moment (GPUs, cores, runs already counted there), and whether devices, interfaces and volumes the capsule names are there."
+const forecastNote = "A forecast, from what each host said of itself in the ledger: the host's own check when it starts the capsule is the one that counts. Not reckoned with: what is in use on a host at the moment (GPUs, cores, runs already counted there), and whether devices, interfaces and volumes the capsule names are there, or the data it names is held there."
 
 // fleetHosts turns what -fleet was given into hosts: the word "tissue" for
 // the hosts of the tissue in the ledger, anything else a host file.
