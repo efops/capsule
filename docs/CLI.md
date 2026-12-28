@@ -142,7 +142,7 @@ Prints `ok` or the reason it failed.
 
 ```
 capsule inspect [-trust <pub>]... <dir>
-capsule inspect [-fleet tissue | -fleet <host file>]... [-against <older dir>] [-json] <dir>
+capsule inspect [-fleet tissue | -fleet <host file>]... [-max-age <duration>] [-against <older dir>] [-json] <dir>
 ```
 
 Describes a capsule (command, network, limits, policy, seal, approvals) and
@@ -178,8 +178,9 @@ added to it and what was removed.
 | `-trust <pub>` | As for `verify`. Repeatable |
 | `-fleet tissue` | Every host of the tissue in the ledger |
 | `-fleet <host file>` | The host this file is of (from `capsule host -export`). Repeatable, and may be mixed with `tissue` |
+| `-max-age <duration>` | With `-fleet`: how old what a host said of itself may be, as in `2m` or `6h`. For a host whose word is older the answer is `cannot tell`, and the exit status is not 0. Without it any age is gone by, and an old one is printed beside the answer |
 | `-against <older dir>` | An older release of the capsule, as a folder |
-| `-json` | With `-fleet` or `-against`: the same as JSON: `hosts[]` with `host`, `label`, `verdict` (`run`, `refuse`, `unknown`), `reason`, `said`, `until`, `ends`; `changes[]` with `field`, `old`, `new`, `added`, `removed` |
+| `-json` | With `-fleet` or `-against`: the same as JSON: `hosts[]` with `host`, `label`, `verdict` (`run`, `refuse`, `unknown`), `reason`, `said`, `age` (seconds since `said`), `until`, `ends`; `changes[]` with `field`, `old`, `new`, `added`, `removed` |
 
 ### approve
 

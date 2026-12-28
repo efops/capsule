@@ -120,6 +120,11 @@ echo "$out" | grep -q 'asks for GPUs' && fail "the warning is still given though
 A=$(short a); B=$(short b); C=$(short c)
 out=$(oper inspect -fleet tissue src/web) && pass "every host of the tissue would run a plain release: exit status 0" || fail "inspect -fleet web: $out"
 [ "$(echo "$out" | grep -c '^host .*would run it')" = 3 ] || fail "inspect -fleet web: $out"
+oper inspect -fleet tissue -max-age 1h src/web >/dev/null && pass "with -max-age, hosts that spoke within it are gone by" || fail "inspect -fleet -max-age 1h: $(oper inspect -fleet tissue -max-age 1h src/web)"
+sleep 2
+set +e; out=$(oper inspect -fleet tissue -max-age 1s src/web); code=$?; set -e
+[ "$code" = 1 ] && [ "$(echo "$out" | grep -c 'cannot tell: what it said of itself is .* old, and -max-age allows 1s')" = 3 ] && pass "a host whose word is older than -max-age is not gone by, and the exit status is 1" || fail "inspect -fleet -max-age 1s exit $code: $out"
+oper inspect -max-age 1m src/web >/dev/null 2>&1 && fail "-max-age without -fleet was taken" || pass "-max-age without -fleet is refused"
 set +e; out=$(oper inspect -fleet tissue src/llm); code=$?; set -e
 [ "$code" = 1 ] && pass "one host that would refuse makes the exit status 1" || fail "inspect -fleet llm exit $code: $out"
 echo "$out" | grep "^host *$B" | grep -q 'would run it' && pass "the host with the GPUs would run the GPU release" || fail "inspect -fleet llm: $out"
@@ -133,6 +138,7 @@ v = {h["label"]: h for h in f["hosts"]}
 assert f["name"] == "llm" and f["seal"].startswith("sha256:") and len(f["hosts"]) == 2, f
 assert v["a.host"]["verdict"] == "refuse" and "no NVIDIA GPU" in v["a.host"]["reason"], v
 assert v["b.host"]["verdict"] == "run" and v["b.host"]["said"], v
+assert 0 <= v["b.host"]["age"] < 600, v
 PY
 set +e; out=$(oper inspect -fleet d.host src/web); code=$?; set -e
 [ "$code" = 1 ] && echo "$out" | grep -q 'cannot tell: it has said nothing of itself in this ledger' && pass "a host that has said nothing is not guessed at" || fail "inspect -fleet d: $out"

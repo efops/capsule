@@ -28,8 +28,10 @@ type hostVerdict struct {
 	Verdict string `json:"verdict"` // "run", "refuse" or "unknown"
 	Reason  string `json:"reason,omitempty"`
 	Said    string `json:"said,omitempty"`  // when the host said what the forecast goes by
+	Age     *int64 `json:"age,omitempty"`   // how many seconds ago that was
 	Until   string `json:"until,omitempty"` // the first moment it would no longer run it
 	Ends    string `json:"ends,omitempty"`  // what ends then
+	stale   bool   // its word is older than -max-age allows, and the reason says so
 }
 
 // change is one difference between two releases in what a host decides by.
@@ -78,7 +80,9 @@ func fleetHosts(l ledger, given []string) ([]fleetHost, error) {
 }
 
 // inspectFleet is `capsule inspect` with -fleet, -against or both.
-func inspectFleet(dir string, fleet []string, against string, asJSON bool) error {
+// maxAge, when not zero, is how old a host's word may be: an older one is
+// not gone by, and the answer for that host is "unknown".
+func inspectFleet(dir string, fleet []string, against string, maxAge time.Duration, asJSON bool) error {
 	now := time.Now()
 	var l ledger
 	var hosts []fleetHost
@@ -115,9 +119,16 @@ func inspectFleet(dir string, fleet []string, against string, asJSON bool) error
 		case reason != "":
 			v.Verdict, v.Reason = "refuse", reason
 		}
+		stale := false
 		if f != nil {
-			v.Said = time.Unix(f.Time, 0).UTC().Format(time.RFC3339)
+			said := time.Unix(f.Time, 0)
+			age := max(int64(now.Sub(said)/time.Second), 0)
+			v.Said, v.Age = said.UTC().Format(time.RFC3339), &age
+			if stale = maxAge > 0 && now.Sub(said) > maxAge; stale {
+				v.Verdict, v.Reason = "unknown", fmt.Sprintf("what it said of itself is %s old, and -max-age allows %s", spanOf(now.Sub(said)), spanOf(maxAge))
+			}
 		}
+		v.stale = stale
 		if v.Verdict == "run" {
 			if when, what := holdsUntil(c, h.ID, now); !when.IsZero() {
 				v.Until, v.Ends = when.UTC().Format(time.RFC3339), what
@@ -180,7 +191,7 @@ func inspectFleet(dir string, fleet []string, against string, asJSON bool) error
 			if v.Until != "" {
 				line += fmt.Sprintf(", until %s, when %s", v.Until, v.Ends)
 			}
-			if v.Said != "" {
+			if v.Said != "" && !v.stale {
 				if said, _ := time.Parse(time.RFC3339, v.Said); now.Sub(said) > factsQuiet {
 					line += fmt.Sprintf(" (going by what it said %s ago)", spanOf(now.Sub(said)))
 				}
