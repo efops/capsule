@@ -454,6 +454,8 @@ fields are rejected.
 | `policy` | Conditions that must hold before it runs; see below. |
 | `unlock` | Environment variables that apply once their time has come. |
 | `volumes` | Directories that persist between runs. Everything else is read-only or discarded. |
+| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both. See [Data](#data-a-model-sealed-apart-from-the-program). |
+| `kind` | `"data"` for a capsule that holds only files and has no command. |
 | `scale` | Run as replicas that grow and shrink with load, and grow memory when needed. |
 | `gpus` | Graphics processors of the host it may compute on: `{"count": 1}`, `{"all": true}` or `{"ids": [...]}`, optionally with `"driver"`, the oldest driver it works with, `"own"`, for GPUs no other capsule is given, and `"memory"`, the most GPU memory it may hold on each. See [docs/GPU.md](docs/GPU.md). |
 | `syscalls` | An allow list that narrows the default profile. |
@@ -751,6 +753,39 @@ not lose the data, as long as another holds the key.
 Volume contents are your application's data and are not part of the seal.
 Snapshots are kept in `/var/lib/capsule/snapshots/`; copy them off the host
 for a real backup, and back up the host secret with them if they are encrypted.
+
+## Data: a model sealed apart from the program
+
+A model is tens of gigabytes that change rarely, used by a program that
+changes often. Sealed together, every change to the program seals and copies
+the model again. A **data capsule** holds only files: its manifest is a name
+and `"kind": "data"`, with a policy if it needs one, and its files go in
+`rootfs/` as a program's do. It is sealed, verified, approved, revoked,
+published and fetched like any capsule, and it is never run.
+
+```json
+{"name": "llm-weights", "kind": "data"}
+```
+
+A host is given it once, and a program names it:
+
+```sh
+capsule data add llm-weights        # checks the seal, keeps the files; the folder is then not needed
+```
+
+```json
+"data": [{"name": "llm-weights", "path": "/models/llm", "signer": "<key id>"}]
+```
+
+- **The host checks data as it checks a program**, at every start: sealed by a key it trusts, not revoked, within its own policy (`not_before`, `expires`, `approvals`), and its files still what was sealed. If any of that fails the program is refused, and the refusal is in the host's log. The host's own rules in `policy.d` are about programs and are not applied to data.
+- **One copy.** The files are in the host's store once, however many programs name them, and each program sees them read-only at its `path`.
+- **`seal` names one exact data capsule.** `signer` alone means the one of that name, sealed by that key, that the host was given last: a newer model then reaches the program without sealing the program again. With both, both must match.
+- **The log says which model answered.** The entry of every run names the data it ran with, by seal.
+- **In a fleet it comes with the program.** A host that starts a capsule for an order or a tissue fetches the data it names from the ledger, where it does not hold it yet; named by `signer`, it takes the release that is current there.
+- `capsule data ls` lists what a host holds, `capsule data rm` forgets one, and `capsule prune` then removes its files, once no running capsule has them.
+
+A data capsule is not encrypted, and on a host with `require: verity` it is
+taken only where the store's own filesystem has fs-verity.
 
 ## Scaling
 
@@ -1135,6 +1170,12 @@ supervisor).
 two stand-in GPUs: what a host says of itself, a GPU cell placed on the host
 with the GPUs and waiting when that host is gone, `capsule inspect -fleet`
 saying of each host what that host says of itself, and `inspect -against`.
+
+`test/data.sh`, as root and without: a data capsule is sealed and not run, a
+host takes it only from a signer it trusts, two programs read one copy of it
+and cannot write to it, the log names it, a newer one reaches a program that
+names it by signer, its own policy holds, one changed byte in the store
+refuses every program that names it, and `prune` leaves it while one runs.
 
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot

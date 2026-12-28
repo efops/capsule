@@ -22,19 +22,20 @@ import (
 // the line before it and the host's signature, so an entry cannot be changed,
 // removed or reordered without breaking every entry after it.
 type logEntry struct {
-	Seq       int    `json:"seq"`
-	Time      string `json:"time"`
-	Event     string `json:"event"` // run, exit, refused
-	Capsule   string `json:"capsule,omitempty"`
-	Seal      string `json:"seal,omitempty"`
-	Rootfs    string `json:"rootfs,omitempty"`
-	Detail    string `json:"detail,omitempty"`
-	Exit      *int   `json:"exit,omitempty"`
-	Output    string `json:"output,omitempty"` // sha256 of what the capsule wrote to stdout
-	Prev      string `json:"prev"`
-	Host      string `json:"host"`          // id of the host's signing key, as `capsule host` prints it
-	Key       string `json:"key,omitempty"` // the full key: only on the first entry of a file, and when it changes
-	Signature string `json:"signature,omitempty"`
+	Seq       int      `json:"seq"`
+	Time      string   `json:"time"`
+	Event     string   `json:"event"` // run, exit, refused
+	Capsule   string   `json:"capsule,omitempty"`
+	Seal      string   `json:"seal,omitempty"`
+	Rootfs    string   `json:"rootfs,omitempty"`
+	Data      []string `json:"data,omitempty"` // the data capsules it ran with, each as "name seal"
+	Detail    string   `json:"detail,omitempty"`
+	Exit      *int     `json:"exit,omitempty"`
+	Output    string   `json:"output,omitempty"` // sha256 of what the capsule wrote to stdout
+	Prev      string   `json:"prev"`
+	Host      string   `json:"host"`          // id of the host's signing key, as `capsule host` prints it
+	Key       string   `json:"key,omitempty"` // the full key: only on the first entry of a file, and when it changes
+	Signature string   `json:"signature,omitempty"`
 }
 
 func (e logEntry) signedBytes() []byte {

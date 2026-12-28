@@ -36,7 +36,8 @@ obey() { # the host looks for orders, the way its timer would
 cleanup() {
   set +e
   if [ -d /run/systemd/system ]; then systemctl $USERFLAG stop capsule-run-web.service 2>/dev/null; else host __units stop >/dev/null 2>&1; fi
-  for id in $(host ps | grep -E '^web-' | cut -d' ' -f1); do host kill "$id"; done
+  if [ -d /run/systemd/system ]; then systemctl $USERFLAG stop capsule-run-reader.service 2>/dev/null; fi
+  for id in $(host ps | grep -E '^(web|reader)-' | cut -d' ' -f1); do host kill "$id"; done
   sleep 1
   rm -rf "$W"
 }
@@ -168,6 +169,26 @@ echo "$out" | grep -q 'FAILED' && echo "$out" | grep -qi 'revoked' && ! host ps 
 out=$(oper order -key op1.key -host host.json -wait 20s log 5 2>&1 || true)
 wait
 echo "$out" | grep -q '"event":"order"' && pass "log order returned the host's record, waited for with -wait" || fail "log -wait: $out"
+
+# Data a capsule names comes from the ledger with it: nobody is on the host to give it.
+mkdir -p facts/rootfs reader/rootfs/bin
+echo 'what the fleet knows' > facts/rootfs/says
+printf '{"name":"facts","kind":"data"}\n' > facts/capsule.json
+"$CAPSULE" seal -key dev.key facts >/dev/null
+FACTS=$(oper publish -key dev.key -trust dev.pub facts | sed -n 's/^published facts //p')
+[ -n "$FACTS" ] || fail "could not publish the data capsule"
+cp "$BUSYBOX" reader/rootfs/bin/busybox
+for a in sh sleep cat; do ln -sf busybox reader/rootfs/bin/$a; done
+printf '{"name":"reader","command":["/bin/sh","-c","cat /facts/says; sleep 600"],"data":[{"name":"facts","path":"/facts","signer":"%s"}],"limits":{"memory":"64M","pids":64}}\n' "$(cat dev.id)" > reader/capsule.json
+"$CAPSULE" seal -key dev.key reader >/dev/null
+oper publish -key dev.key -trust dev.pub reader >/dev/null || fail "could not publish the capsule that names data"
+out=$(ask run reader)
+echo "$out" | grep -q 'started reader-' && host ps | grep -q '^reader-' && pass "a run order starts a capsule that names data the host did not hold" || fail "run reader: $out"
+host data ls | grep -q "^facts .*$FACTS" && pass "the host fetched the data from the ledger and holds it now" || fail "data ls on the host: $(host data ls)"
+grep '"event":"data"' host/data/log.jsonl | grep -q "\"seal\":\"$FACTS\".*fetched for reader" && pass "and its record says so" || fail "the fetch is not in the record"
+grep '"event":"run"' host/data/log.jsonl | grep '"capsule":"reader"' | grep -q "facts $FACTS" && pass "the run's entry names the data" || fail "the run entry does not name the data"
+out=$(ask stop reader)
+echo "$out" | grep -q 'stopped reader' || fail "stop reader: $out"
 
 host log >/dev/null 2>&1 && pass "the host's record, orders included, is intact" || fail "the host's log does not verify"
 echo "all order checks passed"

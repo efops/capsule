@@ -96,6 +96,11 @@ const usage = `usage:
                                              list the data capsules keep here; delete, snapshot
                                              or restore one capsule's, or let another host open
                                              its encrypted volumes
+    capsule data add [-trust <pub>] <dir>    give this host a sealed capsule that holds only data (a
+                                             model): check it and keep its files, once, for every
+                                             capsule that names it under data in its manifest
+    capsule data ls [-json] | rm <seal or name>
+                                             the data capsules this host holds; forget one
     capsule prune                            delete stored rootfs copies nothing is using
     capsule guard [on | off]                 whether the kernel guards stored files (fs-verity); turn it on
 
@@ -205,6 +210,8 @@ func main() {
 		err = cmdPublish(args)
 	case "fetch":
 		err = cmdFetch(args)
+	case "data":
+		err = cmdData(args)
 	case "inspect":
 		err = cmdInspect(args)
 	case "keygen":

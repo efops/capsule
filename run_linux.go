@@ -44,6 +44,7 @@ type initSpec struct {
 type volumeMount struct {
 	Source, Path string
 	Exec         bool
+	ReadOnly     bool `json:",omitempty"` // the files of a data capsule
 }
 
 func cmdRun(args []string) error {
@@ -92,6 +93,12 @@ func cmdRun(args []string) error {
 		return fmt.Errorf("refusing to run: %w", err)
 	}
 	m := sc.Manifest
+	if m.Kind == "data" {
+		err := errors.New("it holds only data and has no command: give it to this host with `capsule data add`, and name it under `data` in the manifest of the program that uses it")
+		appendLog(logEntry{Event: "refused", Capsule: m.Name, Seal: sc.ID, Detail: err.Error()})
+		return fmt.Errorf("refusing to run: %w", err)
+	}
+	hostStore := store // where data capsules are kept, whatever store this capsule's own files go to
 	if m.Scale != nil && !*isReplica {
 		// A capsule with a scale section runs as a set of replicas, each a run of its own.
 		for _, p := range publish {
@@ -229,10 +236,19 @@ func cmdRun(args []string) error {
 		}
 		return refuse(errors.New("this host runs a capsule only from files the kernel guards (require: verity), and these are not: " + how))
 	}
+	// The data it names: each checked as this capsule was, before a run is counted.
+	dataMounts, dataLines, dataMarks, err := mountData(m, hostStore, keys, now, needVerity)
+	if err != nil {
+		return refuse(err)
+	}
+	for _, mark := range dataMarks {
+		defer mark.Close() // held until the capsule is gone: `capsule prune` leaves the files while it is
+	}
+	entry.Data = dataLines
 	if err := countRun(dir, sc, now); err != nil {
 		return refuse(err)
 	}
-	spec := initSpec{Rootfs: rootfs, Manifest: m}
+	spec := initSpec{Rootfs: rootfs, Manifest: m, Volumes: dataMounts}
 
 	// Volumes belong to the capsule's name (and instance), not to one seal, so
 	// data carries over when a new version is sealed. One running instance
