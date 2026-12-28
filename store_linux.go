@@ -102,6 +102,37 @@ func sourceRecord(src string) string {
 	return filepath.Join(dataDir(), "checked", hex.EncodeToString(sum[:]))
 }
 
+// storedSound says whether the store's copy of a rootfs is still what was
+// sealed. Where the kernel holds the files under fs-verity, it is asked what
+// it holds, and that is all there is to do: no file can have changed without
+// its digest changing. Elsewhere the copy is known by its fingerprint, and
+// read again in full when that has changed or the last full reading is a day
+// old. A copy that could be under fs-verity and is not is put under it now.
+func storedSound(store, dst, want string) bool {
+	if guarded(dst, want) {
+		return true
+	}
+	can := verityWorks(store)
+	print, err := fingerprint(dst, false)
+	if err != nil {
+		return false
+	}
+	if !can && remembered(dst+".ok", want, print) {
+		return true
+	}
+	held, same, err := guardAndCheck(dst, want)
+	if err != nil || !same {
+		return false
+	}
+	remember(dst+".ok", want, print)
+	if held {
+		if print, err := guardPrint(dst); err == nil {
+			rememberGuard(dst, want, print)
+		}
+	}
+	return true
+}
+
 // importRootfs puts a capsule's rootfs into the host's private store and
 // verifies the stored copy, so the bytes that were hashed are the bytes that
 // run: nothing that can write to the capsule directory can change them
@@ -120,35 +151,8 @@ func importRootfs(dir string, sc sealedCapsule, store string) (string, error) {
 		}
 	}
 	if _, err := os.Stat(dst); err == nil {
-		// The stored copy is what actually executes, so it is checked on
-		// every run: by fingerprint, and by contents when that has changed
-		// or the last full check is a day old.
-		//
-		// Where the kernel holds the files under fs-verity, it is asked what
-		// it holds, and that is all there is to do: no file can have changed
-		// without its digest changing. Elsewhere the copy is known by its
-		// fingerprint, and read again in full when that has changed or the
-		// last full reading is a day old. A copy that could be under
-		// fs-verity and is not is put under it now.
-		sound := guarded(dst, want)
-		if !sound {
-			can := verityWorks(store)
-			print, err := fingerprint(dst, false)
-			if err == nil && !can && remembered(dst+".ok", want, print) {
-				sound = true
-			} else if err == nil {
-				if held, same, err := guardAndCheck(dst, want); err == nil && same {
-					sound = true
-					remember(dst+".ok", want, print)
-					if held {
-						if print, err := guardPrint(dst); err == nil {
-							rememberGuard(dst, want, print)
-						}
-					}
-				}
-			}
-		}
-		if sound {
+		// The stored copy is what actually executes, so it is checked on every run.
+		if storedSound(store, dst, want) {
 			if sc.Seal.Encrypted {
 				// The same for an archive: one that is not the archive this
 				// copy came out of must open to what was sealed, or nothing runs.
@@ -511,6 +515,9 @@ func cmdPrune(args []string) error {
 	for _, r := range running() {
 		inUse[r.rootfs] = true
 	}
+	for path := range dataKept(store) {
+		inUse[path] = true // data this host holds, or that a run still has mounted
+	}
 	entries, _ := os.ReadDir(store)
 	removed := 0
 	for _, e := range entries {
@@ -525,6 +532,7 @@ func cmdPrune(args []string) error {
 		removeTree(path) // unused rootfs, or what an interrupted import left behind
 		os.Remove(path + ".ok")
 		os.Remove(path + ".enc")
+		os.Remove(path + ".use")
 		os.Remove(guardRecord(path))
 		removed++
 	}

@@ -131,12 +131,18 @@ func cmdInspect(args []string) error {
 	row := func(label, format string, a ...any) { fmt.Printf("%-10s %s\n", label, fmt.Sprintf(format, a...)) }
 	var noGPUs error // why this host cannot give the GPUs the capsule asks for, if it cannot
 	row("name", "%s", m.Name)
-	row("command", "%s", strings.Join(m.Command, " "))
-	network := m.Network
-	if network == "" {
-		network = "none"
+	isData := m.Kind == "data"
+	var noData error // why this host cannot give the data the capsule names, if it cannot
+	if isData {
+		row("kind", "data: it holds only files and is not run. A host is given it with `capsule data add`")
+	} else {
+		row("command", "%s", strings.Join(m.Command, " "))
+		network := m.Network
+		if network == "" {
+			network = "none"
+		}
+		row("network", "%s", network)
 	}
-	row("network", "%s", network)
 	if m.Mesh != nil {
 		for _, p := range m.Mesh.Peers {
 			row("  peer", "%s  out tcp %v udp %v  in tcp %v udp %v", p.Name, p.Out, p.OutUDP, p.In, p.InUDP)
@@ -161,7 +167,9 @@ func cmdInspect(args []string) error {
 	for _, e := range m.Egress {
 		row("egress", "%s:%d", e.Host, e.Port)
 	}
-	row("limits", "memory %s  cpus %v  pids %d", orDash(m.Limits.Memory), m.Limits.CPUs, m.Limits.Pids)
+	if !isData {
+		row("limits", "memory %s  cpus %v  pids %d", orDash(m.Limits.Memory), m.Limits.CPUs, m.Limits.Pids)
+	}
 	if m.Syscalls != nil {
 		row("syscalls", "%d allowed", len(m.Syscalls))
 	}
@@ -255,6 +263,24 @@ func cmdInspect(args []string) error {
 	if err != nil {
 		return err
 	}
+	for _, d := range m.Data {
+		which := d.Seal
+		if which == "" {
+			which = "the latest sealed by " + d.Signer
+		} else if d.Signer != "" {
+			which += ", sealed by " + d.Signer
+		}
+		row("data", "%s at %s, read-only  (%s)", d.Name, d.Path, which)
+		// Whether this host holds it, and would let it be used, is known here and now.
+		if h, _, err := findData(d, keys, time.Now()); err != nil {
+			row("  here", "%v", strings.TrimPrefix(err.Error(), "data "+d.Name+": "))
+			if noData == nil {
+				noData = err
+			}
+		} else {
+			row("  here", "%s  %s", h.Seal, sizeText(h.Info.Bytes))
+		}
+	}
 	verdict := func() error {
 		sc, err := openCapsule(dir, keys)
 		if err != nil {
@@ -266,10 +292,27 @@ func cmdInspect(args []string) error {
 		if changed != nil {
 			return changed // a run reads the rootfs against the seal as well
 		}
+		if noData != nil {
+			return noData // and so is a start whose data is not here, or not allowed
+		}
 		return noGPUs // and a start that cannot be given its GPUs is refused
 	}()
 	if verdict != nil {
-		row("this host", "would refuse: %v", verdict)
+		what := "would refuse"
+		if isData {
+			what = "would not take it"
+		}
+		row("this host", "%s: %v", what, verdict)
+		return nil
+	}
+	if isData {
+		held := "would take it (`capsule data add`)"
+		for _, h := range listData() {
+			if h.Seal == seal.id() {
+				held = "holds it"
+			}
+		}
+		row("this host", "%s, and gives it to a capsule that names it", held)
 		return nil
 	}
 	row("this host", "would run it")

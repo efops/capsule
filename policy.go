@@ -235,8 +235,12 @@ func checkPolicy(dir string, sc sealedCapsule, trusted trustSet, now time.Time) 
 			return errors.New("this seal has been revoked for the whole fleet")
 		}
 	}
-	if err := admit(sc.ManifestRaw); err != nil {
-		return err
+	// The host's own rules are written about programs (their network, their
+	// limits): a capsule that holds only data is not measured by them.
+	if sc.Manifest.Kind != "data" {
+		if err := admit(sc.ManifestRaw); err != nil {
+			return err
+		}
 	}
 	p := sc.Manifest.Policy
 	if p == nil {

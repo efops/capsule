@@ -199,6 +199,9 @@ func buildRoot(spec initSpec) error {
 		if !v.Exec {
 			flags |= unix.MS_NOEXEC
 		}
+		if v.ReadOnly {
+			flags |= unix.MS_RDONLY
+		}
 		// Without root, a remount must keep the access-time setting the host mounted the directory with.
 		var st unix.Statfs_t
 		if err := unix.Statfs(target, &st); err == nil {

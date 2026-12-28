@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -19,7 +20,9 @@ import (
 // Manifest is capsule.json: everything the capsule is allowed to be and do.
 type Manifest struct {
 	Name     string            `json:"name"`
-	Command  []string          `json:"command"`
+	Kind     string            `json:"kind,omitempty"` // "data": it holds only files, has no command and is not run
+	Command  []string          `json:"command,omitempty"`
+	Data     []DataRef         `json:"data,omitempty"` // data capsules it is given, mounted read-only
 	Env      map[string]string `json:"env,omitempty"`
 	Hostname string            `json:"hostname,omitempty"`
 	Network  string            `json:"network,omitempty"`  // "none" (default), "host", "mesh" or "cell"
@@ -240,6 +243,10 @@ func (m Manifest) validate() error {
 	switch {
 	case !nameRE.MatchString(m.Name):
 		return errors.New("name must match [a-z0-9][a-z0-9-]*")
+	case m.Kind == "data":
+		return m.validateData()
+	case m.Kind != "":
+		return errors.New(`kind, when set, is "data"`)
 	case len(m.Command) == 0:
 		return errors.New("command is empty")
 	}
@@ -299,6 +306,35 @@ func (m Manifest) validate() error {
 			}
 		}
 		seenName[v.Name], seenPath[clean] = true, true
+	}
+	seenData := map[string]bool{}
+	for _, d := range m.Data {
+		clean := filepath.Clean(d.Path)
+		reserved := clean == "/" || clean == "/proc" || clean == "/dev" || clean == "/tmp" ||
+			strings.HasPrefix(clean, "/proc/") || strings.HasPrefix(clean, "/dev/") || strings.HasPrefix(clean, "/tmp/")
+		switch {
+		case !nameRE.MatchString(d.Name):
+			return errors.New("data: name must match [a-z0-9][a-z0-9-]*")
+		case !strings.HasPrefix(d.Path, "/") || clean != d.Path || reserved:
+			return fmt.Errorf("data %s: path %q must be a clean absolute path outside /proc, /dev and /tmp", d.Name, d.Path)
+		case seenData[d.Name] || seenPath[clean]:
+			return fmt.Errorf("data %s: its name is used twice, or its path is taken", d.Name)
+		case d.Seal == "" && d.Signer == "":
+			return fmt.Errorf("data %s: say which one: its seal, the key that signed it (signer), or both", d.Name)
+		case d.Seal != "" && !digestRE.MatchString(d.Seal):
+			return fmt.Errorf("data %s: seal is the line `seal` of `capsule inspect`, sha256: and 64 hex digits", d.Name)
+		case d.Signer != "" && !isID(d.Signer):
+			return fmt.Errorf("data %s: signer %q is not a key id", d.Name, d.Signer)
+		}
+		seenData[d.Name], seenPath[clean] = true, true
+	}
+	// Data is mounted read-only: nothing else can be mounted inside it.
+	for _, d := range m.Data {
+		for path := range seenPath {
+			if strings.HasPrefix(path, d.Path+"/") {
+				return fmt.Errorf("data %s: %s is inside it, and data is read-only: nothing is mounted inside data", d.Name, path)
+			}
+		}
 	}
 	if m.Gpus != nil {
 		if err := m.Gpus.validate(); err != nil {
@@ -439,4 +475,34 @@ func loadManifest(dir string) (Manifest, []byte, error) {
 	}
 	m, err := parseManifest(raw)
 	return m, raw, err
+}
+
+// DataRef names a data capsule a program is given: a capsule that holds only
+// files. The host mounts those files read-only at Path, after checking the
+// data capsule as it checks a program. Seal names one exact data capsule;
+// Signer alone means the one of that name the host was last given that this
+// key sealed, so that data can be renewed without sealing the program again.
+type DataRef struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Seal   string `json:"seal,omitempty"`
+	Signer string `json:"signer,omitempty"`
+}
+
+// validateData is validate for a capsule of kind "data". It has a name, its
+// files, and conditions; everything else in a manifest is about a program
+// that runs. Of the conditions, those that count runs or bind to hosts do
+// not apply: data is not run, and is not encrypted to a host.
+func (m Manifest) validateData() error {
+	p := m.Policy
+	if !reflect.DeepEqual(m, Manifest{Name: m.Name, Kind: "data", Policy: p}) {
+		return errors.New(`a capsule of kind "data" holds only files: besides name and kind it may have a policy, and nothing else`)
+	}
+	if p == nil {
+		return nil
+	}
+	if p.MaxRuns != 0 || len(p.Permits) > 0 || len(p.Hosts) > 0 || p.Timelock {
+		return errors.New(`policy: a capsule of kind "data" may have not_before, expires, approvals and fleet; max_runs, permits, hosts and timelock are for programs`)
+	}
+	return p.validate()
 }

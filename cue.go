@@ -34,7 +34,9 @@ const cueSchema = `
 
 #Capsule: {
 	name: #Name
-	command: [string, ...string]
+	kind?:    "data"
+	command?: [string, ...string]
+	data?: [...{name: #Name, path: =~"^/", seal?: =~"^sha256:[0-9a-f]{64}$", signer?: #Key}]
 	env?: [string]: string
 	hostname?: string
 	network?:  "none" | "host" | "mesh" | "cell"
