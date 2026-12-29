@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -80,9 +81,18 @@ func cmdPublish(args []string) error {
 		return err
 	}
 
-	archive, err := os.CreateTemp("", "capsule-publish-")
+	// The archive is as large as the capsule. It is made beside the capsule,
+	// on the disk that already holds it, and not in /tmp, which on many
+	// systems is memory.
+	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return err
+	}
+	archive, err := os.CreateTemp(filepath.Dir(abs), ".capsule-publish-")
+	if err != nil {
+		if archive, err = os.CreateTemp("", "capsule-publish-"); err != nil { // a folder that cannot be written beside
+			return err
+		}
 	}
 	defer os.Remove(archive.Name())
 	tw := tar.NewWriter(archive)
@@ -91,14 +101,16 @@ func cmdPublish(args []string) error {
 		if err != nil || (name == "rootfs.enc" && !sc.Seal.Encrypted) {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, name))
+		data, err := os.Open(filepath.Join(dir, name))
 		if err != nil {
 			return err
 		}
-		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: info.Size(), Typeflag: tar.TypeReg, Format: tar.FormatPAX}); err != nil {
-			return err
+		err = tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: info.Size(), Typeflag: tar.TypeReg, Format: tar.FormatPAX})
+		if err == nil {
+			_, err = io.Copy(tw, data) // an encrypted archive is as large as the capsule: it is not read into memory
 		}
-		if _, err := tw.Write(data); err != nil {
+		data.Close()
+		if err != nil {
 			return err
 		}
 	}
@@ -242,9 +254,19 @@ func fetchRelease(name, dir string, trusted trustSet, exactly ...string) (string
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return "", err
 	}
-	archive := dir + ".download"
+	// The archive is named for the release, so that what a download was cut
+	// off with is only ever taken up again for that same release. What is
+	// left of an earlier release's is in the way and goes.
+	archive := dir + ".download-" + idHex(r.Seal)[:16]
+	if olds, _ := filepath.Glob(dir + ".download*"); len(olds) > 0 {
+		for _, old := range olds {
+			if old != archive && old != archive+".part" {
+				os.Remove(old)
+			}
+		}
+	}
 	defer os.Remove(archive)
-	if err := store.getFile("capsules/"+name+"/"+idHex(r.Seal)+".tar", archive); err != nil {
+	if err := getWhole(store, "capsules/"+name+"/"+idHex(r.Seal)+".tar", archive); err != nil {
 		return "", err
 	}
 	f, err := os.Open(archive)
@@ -258,6 +280,8 @@ func fetchRelease(name, dir string, trusted trustSet, exactly ...string) (string
 	if _, err := unpackTar(tar.NewReader(f), fresh, true); err != nil {
 		return "", fmt.Errorf("unpacking %s: %w", name, err)
 	}
+	f.Close()
+	os.Remove(archive) // its files are out: a large capsule is not on the disk twice while it is checked
 	if err := verifyCapsule(fresh, trusted); err != nil {
 		return "", fmt.Errorf("not installing %s: %w", name, err)
 	}
@@ -276,4 +300,24 @@ func fetchRelease(name, dir string, trusted trustSet, exactly ...string) (string
 		os.WriteFile(seenFile, []byte(strconv.FormatInt(r.Time, 10)+" "+r.Seal+"\n"), 0o600)
 	}
 	return fmt.Sprintf("installed %s %s in %s", name, r.Seal, dir), nil
+}
+
+// getWhole fetches a file from the store and does not give up at the first
+// break: as long as each attempt brought more than the one before, it asks
+// again for the rest. What it has when it does give up stays, for the next
+// time something asks for the same file.
+func getWhole(store blobLedger, key, path string) error {
+	var err error
+	for attempt, had := 1, int64(-1); ; attempt++ {
+		if err = store.getFile(key, path); err == nil {
+			return nil
+		}
+		_, have := partOf(path)
+		if have <= had || attempt == 20 || strings.Contains(err.Error(), "is not there") {
+			return err
+		}
+		had = have
+		fmt.Fprintf(os.Stderr, "capsule: %v; asking for the rest\n", err)
+		time.Sleep(time.Duration(min(attempt, 10)) * time.Second)
+	}
 }

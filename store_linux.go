@@ -418,11 +418,20 @@ func poolFile(src string, mode fs.FileMode, pool, target string) error {
 	}
 	if err := os.Link(blob, target); err != nil {
 		// A file system limits how many names one file may have. Past that, this tree gets its own copy.
-		data, rerr := os.ReadFile(blob)
+		from, rerr := os.Open(blob)
 		if rerr != nil {
 			return err
 		}
-		if werr := os.WriteFile(target, data, 0o600); werr != nil {
+		defer from.Close()
+		to, werr := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if werr != nil {
+			return werr
+		}
+		_, werr = io.Copy(to, from) // not through memory: the file may be a model
+		if cerr := to.Close(); werr == nil {
+			werr = cerr
+		}
+		if werr != nil {
 			return werr
 		}
 		return os.Chmod(target, mode)

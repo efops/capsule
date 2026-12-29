@@ -267,6 +267,7 @@ func TestLedgerRealStore(t *testing.T) {
 		if err := store.getFile("capsules/test/missing.tar", back); err == nil {
 			t.Fatal("fetching a file that is not there succeeded")
 		}
+		largeFiles(t, store)
 	}
 
 	keys := t.TempDir()
@@ -673,4 +674,50 @@ func TestArtifactoryPutNeedsOverwrite(t *testing.T) {
 	if err := refused.put("load/app/host", []byte("two")); err == nil {
 		t.Fatal("replacing a value succeeded although overwrite is refused")
 	}
+}
+
+// largeFiles checks what a model of tens of gigabytes needs of a store, at a
+// size a test can afford: a file sent in parts arrives whole, and a download
+// that was cut off goes on from what it has.
+func largeFiles(t *testing.T, store blobLedger) {
+	t.Helper()
+	whole, part := s3Whole, s3Part
+	s3Whole, s3Part = 5<<20, 5<<20 // the smallest part S3 takes
+	defer func() { s3Whole, s3Part = whole, part }()
+	data := make([]byte, 12<<20+123)
+	rand.Read(data)
+	big := filepath.Join(t.TempDir(), "big")
+	must(t, os.WriteFile(big, data, 0o644))
+	must(t, store.putFile("capsules/test/parts.tar", big))
+	back := filepath.Join(t.TempDir(), "back")
+	must(t, store.getFile("capsules/test/parts.tar", back))
+	if got := mustRead(t, back); !bytes.Equal(got, data) {
+		t.Fatalf("a %d byte file sent in parts came back as %d bytes, or changed", len(data), len(got))
+	}
+	// Cut off at a third: the rest is fetched, and the file is whole.
+	again := filepath.Join(t.TempDir(), "again")
+	must(t, os.WriteFile(again+".part", data[:4<<20], 0o600))
+	must(t, store.getFile("capsules/test/parts.tar", again))
+	if got := mustRead(t, again); !bytes.Equal(got, data) {
+		t.Fatalf("a download taken up at 4 MiB came back as %d bytes of %d, or changed", len(got), len(data))
+	}
+	if _, err := os.Stat(again + ".part"); err == nil {
+		t.Fatal("the part was left beside the finished file")
+	}
+	// A part that cannot be of this file (it is longer) is thrown away, not built on.
+	stale := filepath.Join(t.TempDir(), "stale")
+	must(t, os.WriteFile(stale+".part", make([]byte, len(data)+100), 0o600))
+	must(t, store.getFile("capsules/test/parts.tar", stale))
+	if got := mustRead(t, stale); !bytes.Equal(got, data) {
+		t.Fatalf("with a part too long to be of the file, the download came back as %d bytes of %d, or changed", len(got), len(data))
+	}
+	// A file that is not there leaves nothing behind.
+	missing := filepath.Join(t.TempDir(), "missing")
+	if err := store.getFile("capsules/test/none.tar", missing); err == nil {
+		t.Fatal("fetching a file that is not there succeeded")
+	}
+}
+
+func TestLargeFilesInADirectoryLedger(t *testing.T) {
+	largeFiles(t, dirLedger{t.TempDir()})
 }

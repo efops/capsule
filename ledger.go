@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -298,6 +299,14 @@ func (s *s3Ledger) send(method, key string, query url.Values, body io.Reader, si
 		req.Header.Set(k, v)
 	}
 	s.sign(req, hash, time.Now().UTC())
+	if client == transfer {
+		req, body := watch(req)
+		resp, err := client.Do(req)
+		if err == nil {
+			body(resp)
+		}
+		return resp, err
+	}
 	return client.Do(req)
 }
 
@@ -818,12 +827,44 @@ func raceLedger(l ledger, writers, rounds int) (told, confirmed []int, err error
 // blobLedger is a ledger that can also hold large files, which is what
 // distributing capsules through it needs. Vault cannot: it is built for
 // secrets, not artifacts.
+//
+// getFile leaves what it has received in path+".part" when it is cut off,
+// and goes on from there the next time: a model of tens of gigabytes is not
+// started again from its first byte because a connection broke. What comes
+// out is checked by whoever asked for it (a capsule against its seal), so a
+// part that does not belong to the file can cost a download and no more.
 type blobLedger interface {
 	putFile(key, path string) error
 	getFile(key, path string) error
 }
 
-var slow = &http.Client{Timeout: 30 * time.Minute} // for whole capsules, not ledger entries
+var slow = &http.Client{Timeout: 30 * time.Minute} // for one request that carries up to a few hundred megabytes
+
+// transfer carries whole files of any size: no limit on how long it takes,
+// only on how long it may stand still (see stalled).
+var transfer = &http.Client{Transport: &http.Transport{
+	Proxy:                 http.ProxyFromEnvironment,
+	ResponseHeaderTimeout: 2 * time.Minute,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   30 * time.Second,
+}}
+
+// stallAfter is how long a download may bring nothing before it is given up for this attempt.
+var stallAfter = 2 * time.Minute
+
+// stalled reads a download and gives up when nothing has come for stallAfter.
+type stalled struct {
+	body  io.ReadCloser
+	timer *time.Timer
+}
+
+func (s *stalled) Read(p []byte) (int, error) {
+	n, err := s.body.Read(p)
+	if n > 0 {
+		s.timer.Reset(stallAfter)
+	}
+	return n, err
+}
 
 func fileHash(path string) (string, int64, error) {
 	f, err := os.Open(path)
@@ -836,27 +877,97 @@ func fileHash(path string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), n, err
 }
 
-// saveBody writes a download to path through a temporary name, so path only ever holds a complete file.
-func saveBody(resp *http.Response, what, path string) error {
+// partOf is where a download keeps what has come so far, and how much that is.
+func partOf(path string) (string, int64) {
+	part := path + ".part"
+	if info, err := os.Stat(part); err == nil && info.Mode().IsRegular() {
+		return part, info.Size()
+	}
+	return part, 0
+}
+
+// rangeFrom is the header that asks for a file from a byte on.
+func rangeFrom(have int64) map[string]string {
+	if have == 0 {
+		return nil
+	}
+	return map[string]string{"Range": fmt.Sprintf("bytes=%d-", have)}
+}
+
+// saveBody writes a download to path. It goes through path+".part", so
+// path only ever holds a complete file; have is how much of the part the
+// server was asked to leave out. A server that sends the whole file anyway
+// (200 where 206 was asked for) is taken at its word and the part is begun
+// again; one that says there is nothing from there on (416) had its part
+// thrown away, and the caller asks again from the start.
+func saveBody(resp *http.Response, what, path string, have int64) error {
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
+	part := path + ".part"
+	switch {
+	case resp.StatusCode == http.StatusNotFound:
 		return fmt.Errorf("ledger: %s is not there", what)
-	} else if resp.StatusCode != http.StatusOK {
+	case resp.StatusCode == http.StatusRequestedRangeNotSatisfiable && have > 0:
+		os.Remove(part)
+		return errPartStale
+	case resp.StatusCode == http.StatusOK:
+		have = 0
+	case resp.StatusCode == http.StatusPartialContent && have > 0:
+	default:
 		return httpProblem("get "+what, resp)
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".download-")
+	flags := os.O_WRONLY | os.O_CREATE
+	if have == 0 {
+		flags |= os.O_TRUNC
+	}
+	out, err := os.OpenFile(part, flags, 0o600)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
-	_, err = io.Copy(tmp, resp.Body)
-	if cerr := tmp.Close(); err == nil {
+	if _, err = out.Seek(have, io.SeekStart); err == nil {
+		err = out.Truncate(have)
+	}
+	if err == nil {
+		_, err = io.Copy(out, resp.Body)
+	}
+	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		return err
+		return fmt.Errorf("ledger: get %s: cut off after %d bytes, which are kept: %w", what, sizeOf(part), err)
 	}
-	return os.Rename(tmp.Name(), path)
+	return os.Rename(part, path)
+}
+
+var errPartStale = errors.New("ledger: the part kept from an earlier download does not fit the file; starting again")
+
+func sizeOf(path string) int64 {
+	if info, err := os.Stat(path); err == nil {
+		return info.Size()
+	}
+	return 0
+}
+
+// watch gives a request a limit on standing still in place of one on its
+// whole length: the returned function wraps the response's body.
+func watch(req *http.Request) (*http.Request, func(*http.Response)) {
+	ctx, cancel := context.WithCancel(req.Context())
+	timer := time.AfterFunc(stallAfter+2*time.Minute, cancel) // until the headers are in; the transport has its own limit for that
+	return req.WithContext(ctx), func(resp *http.Response) {
+		timer.Reset(stallAfter)
+		resp.Body = &stalledBody{stalled{resp.Body, timer}, cancel}
+	}
+}
+
+type stalledBody struct {
+	stalled
+	cancel context.CancelFunc
+}
+
+func (s *stalledBody) Close() error {
+	s.timer.Stop()
+	err := s.body.Close()
+	s.cancel()
+	return err
 }
 
 func (d dirLedger) putFile(key, path string) error {
@@ -898,31 +1009,58 @@ func (d dirLedger) getFile(key, path string) error {
 		return err
 	}
 	defer in.Close()
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".download-")
+	info, err := in.Stat()
 	if err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
-	_, err = io.Copy(tmp, in)
-	if cerr := tmp.Close(); err == nil {
+	part, have := partOf(path)
+	if have > info.Size() {
+		have = 0
+	}
+	out, err := os.OpenFile(part, os.O_WRONLY|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	if err = out.Truncate(have); err == nil {
+		_, err = out.Seek(have, io.SeekStart)
+	}
+	if err == nil {
+		_, err = in.Seek(have, io.SeekStart)
+	}
+	if err == nil {
+		_, err = io.Copy(out, in)
+	}
+	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		return err
+		return fmt.Errorf("ledger: get %s: cut off after %d bytes, which are kept: %w", key, sizeOf(part), err)
 	}
-	return os.Rename(tmp.Name(), path)
+	return os.Rename(part, path)
 }
 
+// S3 takes at most 5 GiB in one request, and a file in parts of at least
+// 5 MiB, at most 10000 of them. A file larger than s3Whole goes up in parts
+// of s3Part, or larger ones where it would otherwise have too many.
+var s3Whole, s3Part int64 = 256 << 20, 64 << 20
+
 func (s *s3Ledger) putFile(key, path string) error {
-	hash, size, err := fileHash(path)
-	if err != nil {
-		return err
-	}
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if info.Size() > s3Whole {
+		return s.putParts(key, f, info.Size())
+	}
+	hash, size, err := fileHash(path)
+	if err != nil {
+		return err
+	}
 	resp, err := s.send("PUT", join(s.prefix, key), nil, f, size, hash, nil, slow)
 	if err != nil {
 		return fmt.Errorf("ledger: %w", err)
@@ -934,27 +1072,127 @@ func (s *s3Ledger) putFile(key, path string) error {
 	return nil
 }
 
-func (s *s3Ledger) getFile(key, path string) error {
+// putParts uploads a large file as a multipart upload: each part is read
+// twice, once for its hash and once to send it, so memory stays flat
+// whatever the size of the file. An upload that fails is called off, so the
+// store is not left holding its parts.
+func (s *s3Ledger) putParts(key string, f *os.File, size int64) error {
+	object := join(s.prefix, key)
 	empty := sha256.Sum256(nil)
-	resp, err := s.send("GET", join(s.prefix, key), nil, http.NoBody, 0, hex.EncodeToString(empty[:]), nil, slow)
+	none := hex.EncodeToString(empty[:])
+	resp, err := s.send("POST", object, url.Values{"uploads": {""}}, http.NoBody, 0, none, nil, slow)
 	if err != nil {
 		return fmt.Errorf("ledger: %w", err)
 	}
-	return saveBody(resp, key, path)
+	var begun struct {
+		UploadID string `xml:"UploadId"`
+	}
+	if resp.StatusCode != http.StatusOK {
+		defer resp.Body.Close()
+		return httpProblem("begin upload of "+key, resp)
+	}
+	err = xml.NewDecoder(resp.Body).Decode(&begun)
+	resp.Body.Close()
+	if err != nil || begun.UploadID == "" {
+		return fmt.Errorf("ledger: begin upload of %s: the store gave no upload id", key)
+	}
+	id := url.Values{"uploadId": {begun.UploadID}}
+	callOff := func(err error) error {
+		if resp, aerr := s.send("DELETE", object, id, http.NoBody, 0, none, nil, slow); aerr == nil {
+			resp.Body.Close()
+		}
+		return err
+	}
+	part := s3Part
+	if size/part >= 9000 {
+		part = size/9000 + 1
+	}
+	type done struct {
+		PartNumber int    `xml:"PartNumber"`
+		ETag       string `xml:"ETag"`
+	}
+	var parts []done
+	for n, at := 1, int64(0); at < size; n, at = n+1, at+part {
+		length := min(part, size-at)
+		h := sha256.New()
+		if _, err := io.Copy(h, io.NewSectionReader(f, at, length)); err != nil {
+			return callOff(err)
+		}
+		var etag string
+		for attempt := 1; ; attempt++ {
+			query := url.Values{"partNumber": {fmt.Sprint(n)}, "uploadId": {begun.UploadID}}
+			resp, err := s.send("PUT", object, query, io.NewSectionReader(f, at, length), length, hex.EncodeToString(h.Sum(nil)), nil, slow)
+			if err == nil && resp.StatusCode == http.StatusOK {
+				etag = resp.Header.Get("ETag")
+				resp.Body.Close()
+				break
+			}
+			if err == nil {
+				err = httpProblem(fmt.Sprintf("upload part %d of %s", n, key), resp)
+				resp.Body.Close()
+			}
+			if attempt == 4 {
+				return callOff(fmt.Errorf("ledger: %w", err))
+			}
+			time.Sleep(time.Duration(attempt) * 2 * time.Second) // a part that failed is sent again; the rest is not
+		}
+		parts = append(parts, done{n, etag})
+	}
+	body, _ := xml.Marshal(struct {
+		XMLName xml.Name `xml:"CompleteMultipartUpload"`
+		Parts   []done   `xml:"Part"`
+	}{Parts: parts})
+	sum := sha256.Sum256(body)
+	resp, err = s.send("POST", object, id, bytes.NewReader(body), int64(len(body)), hex.EncodeToString(sum[:]), nil, slow)
+	if err != nil {
+		return callOff(fmt.Errorf("ledger: %w", err))
+	}
+	defer resp.Body.Close()
+	// A store may answer 200 and say in the body that it failed.
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK || bytes.Contains(answer, []byte("<Error>")) {
+		return callOff(fmt.Errorf("ledger: finish upload of %s: %s %s", key, resp.Status, strings.Join(strings.Fields(string(answer)), " ")))
+	}
+	return nil
 }
 
-func (a *artifactoryLedger) stream(method, path string, body io.Reader, size int64) (*http.Response, error) {
+func (s *s3Ledger) getFile(key, path string) error {
+	empty := sha256.Sum256(nil)
+	for {
+		_, have := partOf(path)
+		resp, err := s.send("GET", join(s.prefix, key), nil, http.NoBody, 0, hex.EncodeToString(empty[:]), rangeFrom(have), transfer)
+		if err != nil {
+			return fmt.Errorf("ledger: %w", err)
+		}
+		if err = saveBody(resp, key, path, have); err != errPartStale {
+			return err
+		}
+	}
+}
+
+func (a *artifactoryLedger) stream(method, path string, body io.Reader, size int64, header map[string]string) (*http.Response, error) {
 	req, err := http.NewRequest(method, a.base+path, body)
 	if err != nil {
 		return nil, err
 	}
 	req.ContentLength = size
+	for k, v := range header {
+		req.Header.Set(k, v)
+	}
 	if a.token != "" {
 		req.Header.Set("Authorization", "Bearer "+a.token)
 	} else {
 		req.SetBasicAuth(a.user, a.password)
 	}
-	return slow.Do(req)
+	if method == "GET" {
+		req, body := watch(req)
+		resp, err := transfer.Do(req)
+		if err == nil {
+			body(resp)
+		}
+		return resp, err
+	}
+	return transfer.Do(req) // an upload of any size: the connection itself says when the other end is gone
 }
 
 func (a *artifactoryLedger) putFile(key, path string) error {
@@ -967,7 +1205,7 @@ func (a *artifactoryLedger) putFile(key, path string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := a.stream("PUT", a.file(key), f, info.Size())
+	resp, err := a.stream("PUT", a.file(key), f, info.Size(), nil)
 	if err != nil {
 		return fmt.Errorf("ledger: %w", err)
 	}
@@ -979,9 +1217,14 @@ func (a *artifactoryLedger) putFile(key, path string) error {
 }
 
 func (a *artifactoryLedger) getFile(key, path string) error {
-	resp, err := a.stream("GET", a.file(key), http.NoBody, 0)
-	if err != nil {
-		return fmt.Errorf("ledger: %w", err)
+	for {
+		_, have := partOf(path)
+		resp, err := a.stream("GET", a.file(key), http.NoBody, 0, rangeFrom(have))
+		if err != nil {
+			return fmt.Errorf("ledger: %w", err)
+		}
+		if err = saveBody(resp, key, path, have); err != errPartStale {
+			return err
+		}
 	}
-	return saveBody(resp, key, path)
 }

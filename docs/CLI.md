@@ -716,6 +716,11 @@ capsule publish -key <file> [-trust <pub>]... <dir>
 Uploads a sealed capsule to the fleet's shared store and marks it as the
 current release of its name.
 
+A large capsule is sent without being read into memory. Its archive is made
+beside the capsule, so that folder's disk needs room for a second copy while
+it is sent. To an S3 store, a capsule over 256 MiB goes up in parts, and a
+part that fails is sent again by itself.
+
 | Option | Meaning |
 |---|---|
 | `-key <file>` | Signs the release. Hosts must trust this key to fetch it. Required |
@@ -731,6 +736,11 @@ Installs the current release of a capsule from the shared store, or replaces
 an older one. It refuses a release not signed by a trusted key, one older
 than this host has already fetched, and a capsule that does not match its
 seal.
+
+A download that breaks is taken up where it stopped, not from the start: the
+same command asks the store for the rest, by itself for as long as each
+attempt brings more, and again when it is next run. A download is given up
+when nothing has arrived for two minutes, however long the whole takes.
 
 | Option | Meaning |
 |---|---|
