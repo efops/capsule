@@ -1076,10 +1076,20 @@ Without root the same files live under `~/.config/capsule` and
 Measured by `test/bench.sh` on a 4-core arm64 virtual machine; your numbers
 will differ, the proportions should not.
 
+The rows for 10 GB and 50 GB were measured on a 4-core x86-64 virtual machine
+whose disk reads 565 MB a second and copies a 10 GB file in 44 s, with a
+folder on that same disk as the fleet's store; over a network the link sets
+the time.
+
 | | Cost |
 |---|---|
 | Starting a capsule that has run before | 17 to 50 ms, whether its root filesystem is 9 MB or 350 MB |
 | Starting one for the first time | About 0.5 s per 150 MB of root filesystem, to copy and verify it |
+| Sealing or verifying 10 GB, and 50 GB | 58 s, and 4 min 50 s: about 175 MB a second, in 27 MB of memory at either size |
+| Publishing 10 GB, and 50 GB | 2 min 40 s, and 19 min: read once to check it, written once as an archive and once to the store; 28 MB of memory |
+| Fetching 10 GB, and 50 GB | 2 min 34 s, and 18 min; 26 MB of memory. A fetch that was cut off goes on from where it stopped |
+| Giving a host a model of 10 GB, and 50 GB | 4 min 36 s, and 27 min, once: copied into the store, guarded by the kernel and checked; 27 MB of memory |
+| Starting a program whose model of 50 GB the host holds | 0.3 to 0.5 s under fs-verity: the model is not read again |
 | Memory per running capsule | About 6 MB for its supervising process, with ten running |
 | CPU of an idle capsule's supervisor | None measurable |
 | The autoscaler of a scaled capsule | About 4 MB, and 10 ms of CPU per 20 s |
