@@ -148,6 +148,7 @@
   "| `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |": "| `restart` | 副本退出时：`always`（默认）、`on-failure` 或 `never` |",
   "| `balance` | Sharing the published port: `least-connections` (default), `round-robin`, `random` |": "| `balance` | 共享已发布端口的方式：`least-connections`（默认）、`round-robin`、`random` |",
   "| `fleet` | Scale together with other hosts (section 9) |": "| `fleet` | 与其他主机一起伸缩（第 9 节） |",
+  "| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [SCALING.md](SCALING.md)) |": "| `idle` | 配合 `min` 0：在有连接到达已发布端口之前什么都不运行；这么长时间没有连接后，它再次停止（见 [SCALING.md](SCALING.md)） |",
   "For a job that should run once and finish, use `\"restart\": \"on-failure\"`.": "对于应当运行一次就结束的作业，使用 `\"restart\": \"on-failure\"`。",
   "9. More than one host": "9. 不止一台主机",
   "Some things need all your hosts to agree: how many times something has run, what has been revoked, which version is current. They agree through a **ledger**: a shared place that every host can reach. It can be:": "有些事情需要你所有的主机达成一致：某样东西运行了多少次、什么被吊销了、哪个版本是当前版本。它们通过**账本**达成一致：一个每台主机都能访问的共享位置。它可以是：",

@@ -136,17 +136,18 @@ type Scale struct {
 	Restart   string `json:"restart,omitempty"`    // "always" (default), "on-failure" or "never": what to do when a replica exits
 	Balance   string `json:"balance,omitempty"`    // for a published port: "least-connections" (default), "round-robin" or "random"
 	Fleet     bool   `json:"fleet,omitempty"`      // scale with the other hosts running it, through the fleet ledger; min may then be 0
+	Idle      string `json:"idle,omitempty"`       // with min 0: stop the last replica after this long without a connection to a published port; the next connection starts one
 }
 
 func (s *Scale) validate(m Manifest) error {
 	switch {
-	case s.Min < 0 || s.Max < 1 || s.Max < s.Min || (s.Min == 0 && !s.Fleet):
-		return errors.New("scale: need 1 <= min <= max (min may be 0 only with fleet, for a host that takes overflow)")
+	case s.Min < 0 || s.Max < 1 || s.Max < s.Min || (s.Min == 0 && !s.Fleet && s.Idle == ""):
+		return errors.New("scale: need 1 <= min <= max (min may be 0 with idle, for a capsule that its first connection starts, or with fleet, for a host that takes overflow)")
 	case s.GPU != 0 && m.Gpus == nil:
 		return errors.New("scale: gpu is a target for GPUs, and the capsule asks for none (gpus)")
 	case s.GPU < 0 || s.GPU > 100:
 		return errors.New("scale: gpu must be a percentage from 1 to 100")
-	case s.Max > s.Min && s.GPU == 0 && (s.CPU < 1 || s.CPU > 100):
+	case s.Max > s.Min && !(s.Idle != "" && s.Max == 1) && s.GPU == 0 && (s.CPU < 1 || s.CPU > 100): // with idle, none or one is not a matter of load
 		return errors.New("scale: cpu or gpu must be a percentage from 1 to 100 when max is above min")
 	case s.CPU < 0 || s.CPU > 100:
 		return errors.New("scale: cpu must be a percentage from 1 to 100")
@@ -160,6 +161,21 @@ func (s *Scale) validate(m Manifest) error {
 	if s.Cooldown != "" {
 		if d, err := time.ParseDuration(s.Cooldown); err != nil || d < 0 {
 			return errors.New("scale: cooldown must be a duration such as 30s")
+		}
+	}
+	if s.Idle != "" {
+		d, err := time.ParseDuration(s.Idle)
+		switch {
+		case err != nil || d < time.Second:
+			return errors.New("scale: idle must be a duration of a second or more, such as 5m")
+		case s.Min != 0:
+			return errors.New("scale: idle is when a capsule with min 0 stops; with min above 0 nothing would")
+		case s.Fleet:
+			return errors.New("scale: idle and fleet together are not offered: a capsule that its first connection starts is one host's")
+		case s.Restart != "" && s.Restart != "always":
+			return errors.New(`scale: idle needs restart "always": a capsule that is started again by a connection is not a job that ends`)
+		case len(m.Publish) == 0:
+			return errors.New("scale: idle needs a published port (publish): a connection to it is what starts the capsule")
 		}
 	}
 	if s.MemoryMax != "" {

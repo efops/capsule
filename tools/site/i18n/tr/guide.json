@@ -148,6 +148,7 @@
   "| `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |": "| `restart` | Bir kopya çıktığında: `always` (varsayılan), `on-failure` ya da `never` |",
   "| `balance` | Sharing the published port: `least-connections` (default), `round-robin`, `random` |": "| `balance` | Yayımlanan portun paylaşılması: `least-connections` (varsayılan), `round-robin`, `random` |",
   "| `fleet` | Scale together with other hosts (section 9) |": "| `fleet` | Diğer sunucularla birlikte ölçekle (9. bölüm) |",
+  "| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [SCALING.md](SCALING.md)) |": "| `idle` | `min` 0 ile: yayımlanan porta bir bağlantı gelene kadar hiçbir şey çalışmaz; bu süre boyunca bağlantı gelmezse yeniden durur (bkz. [SCALING.md](SCALING.md)) |",
   "For a job that should run once and finish, use `\"restart\": \"on-failure\"`.": "Bir kez çalışıp bitmesi gereken bir iş için `\"restart\": \"on-failure\"` kullanın.",
   "9. More than one host": "9. Birden fazla sunucu",
   "Some things need all your hosts to agree: how many times something has run, what has been revoked, which version is current. They agree through a **ledger**: a shared place that every host can reach. It can be:": "Bazı şeyler bütün sunucularınızın anlaşmasını gerektirir: bir şeyin kaç kez çalıştığı, neyin iptal edildiği, hangi sürümün güncel olduğu. Bir **defter** üzerinden anlaşırlar: her sunucunun ulaşabildiği ortak bir yer. Şunlar olabilir:",

@@ -2153,3 +2153,35 @@ func TestWideHosts(t *testing.T) {
 		t.Fatal("a signing key of 64 bytes was accepted")
 	}
 }
+
+func TestScaleIdle(t *testing.T) {
+	base := func(scale string, more string) Manifest {
+		var m Manifest
+		raw := `{"name":"a","command":["/bin/true"]` + more + `,"scale":` + scale + `}`
+		if err := json.Unmarshal([]byte(raw), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	for _, c := range []struct{ scale, more, want string }{
+		{`{"min":0,"max":1,"idle":"5m"}`, `,"publish":[8080]`, ""},
+		{`{"min":0,"max":3,"cpu":70,"idle":"30s"}`, `,"publish":[8080]`, ""},
+		{`{"min":0,"max":1}`, `,"publish":[8080]`, "min may be 0 with idle"},
+		{`{"min":0,"max":3,"idle":"5m"}`, `,"publish":[8080]`, "cpu or gpu must be"},
+		{`{"min":1,"max":1,"idle":"5m"}`, `,"publish":[8080]`, "with min above 0"},
+		{`{"min":0,"max":1,"idle":"5m"}`, ``, "needs a published port"},
+		{`{"min":0,"max":1,"idle":"soon"}`, `,"publish":[8080]`, "must be a duration"},
+		{`{"min":0,"max":1,"idle":"10ms"}`, `,"publish":[8080]`, "must be a duration"},
+		{`{"min":0,"max":1,"idle":"5m","fleet":true}`, `,"publish":[8080]`, "idle and fleet"},
+		{`{"min":0,"max":1,"idle":"5m","restart":"on-failure"}`, `,"publish":[8080]`, "idle needs restart"},
+	} {
+		m := base(c.scale, c.more)
+		err := m.Scale.validate(m)
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: refused: %v", c.scale, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: got %v, want an error that says %q", c.scale, err, c.want)
+		}
+	}
+}

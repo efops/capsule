@@ -814,6 +814,7 @@ replicas instead of one capsule:
 | `restart` | When a replica exits: `always` start it again (default), only `on-failure`, or `never`. With the last two, the run ends once every replica has finished. |
 | `balance` | How a published port is shared: `least-connections` (default), `round-robin` or `random`. |
 | `fleet` | Scale together with the other hosts running this capsule. |
+| `idle` | With `min` 0 and a published port: nothing runs until a connection comes, which starts a replica and is held until it answers; after this long with no connection, every replica stops. See [docs/SCALING.md](docs/SCALING.md). |
 
 Each replica has its own volumes. CPU is sampled every two seconds, and it
 takes three samples above target to add a replica and five well below to
@@ -1186,6 +1187,8 @@ host takes it only from a signer it trusts, two programs read one copy of it
 and cannot write to it, the log names it, a newer one reaches a program that
 names it by signer, its own policy holds, one changed byte in the store
 refuses every program that names it, and `prune` leaves it while one runs.
+
+`test/idle.sh`, as root and without: a capsule with `min` 0 and `idle` runs nothing until a connection comes, that connection is held and answered, five at once are answered by one start, an open connection keeps it running, it stops after the idle time, and with systemd holding the port nothing of capsule's runs while it is idle.
 
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot
