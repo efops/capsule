@@ -87,6 +87,7 @@ const cueSchema = `
 		cpu?:        int & >=1 & <=100
 		gpu?:        int & >=1 & <=100
 		cooldown?:   string
+		idle?:       string
 		memory_max?: string
 		restart?:    "always" | "on-failure" | "never"
 		balance?:    "least-connections" | "round-robin" | "random"

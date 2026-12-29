@@ -22,6 +22,7 @@ script, run on Ubuntu 24.04.
 | Memory that grows before it runs out | `"scale": {"memory_max": "1G"}` | At 85% of its limit a capsule's limit is raised by half, up to that | Nothing more |
 | More copies under load | `"scale": {"min": 1, "max": 4, "cpu": 70}` | Replicas are added while CPU stays high and removed when it falls | Nothing more |
 | More copies while its GPUs are busy | `"scale": {"min": 1, "max": 4, "gpu": 70}` | Replicas are added on GPUs that have room and are not busy themselves | A capsule that asks for `gpus` |
+| Nothing running until it is used | `"scale": {"min": 0, "max": 1, "idle": "5m"}` | The first connection starts it and is held until it answers; after five minutes without one it stops | A published port |
 | One address for all copies | `capsule run -publish 8080:8080` | One host port, shared among the replicas that answer | Nothing more |
 | Copies on several hosts | `"scale": {..., "fleet": true}` | The hosts share their figures; the next replica goes where there are fewest | A ledger, and each host delegated the capsule's name |
 | A whole application kept alive across a fleet | A [tissue](../README.md#orchestration-the-tissue): one signed file | Every host works out the same placement and takes over by lease | A ledger |
@@ -102,6 +103,50 @@ capsule run -publish 8080:8080 shop
 
 On a host with one GPU, then, `gpu` adds a replica only while that GPU has time and memory to spare. Its use is on hosts with several GPUs, and across hosts.
 
+**Only while it is used.** A GPU that holds a model nobody is asking is the most expensive thing in the room. With `min` 0 and `idle`, nothing runs until somebody connects:
+
+```json
+"publish": [8080],
+"scale": {"min": 0, "max": 1, "idle": "5m"}
+```
+
+```sh
+capsule run -publish 8080:8080 assistant
+```
+
+- At the start no replica runs. The first connection to the published port starts one, and is held until the program answers: the caller sees a slow first answer, not a refused connection. Connections that arrive meanwhile wait for the same replica.
+- When no connection has been open, and none has come or gone, for the `idle` time, every replica stops. The next connection starts one again, checked as on any start.
+- A connection that stays open counts as use for as long as it is open, whether or not anything is sent on it.
+- With `max` above 1 and `cpu` or `gpu`, more replicas are added under load as usual. Load takes them back down to one; only idleness stops the last.
+- A connection is held for up to five minutes. A program that needs longer than that to answer its first caller is one to keep running (`min` 1).
+- What a caller waits for is the capsule's start and then the program's own start. With a model of 4 GB that the host holds as a [data capsule](GUIDE.md), the first connection was answered after 0.3 s by a program that listens at once, and after 11 s by one that first reads all 4 GB. The first is capsule's share; the rest is the time the program takes to load its model, on any runtime.
+
+Something has to listen while nothing runs. Which process that is depends on how the capsule is run:
+
+| Run as | While it is idle | Who starts it |
+|---|---|---|
+| `capsule run -publish ...`, by hand or as the `capsule@<name>` service | The `capsule run` process holds the port: about 4 MB, no capsule, no replica | That process |
+| A systemd socket unit beside the service | Nothing of capsule's runs: systemd holds the port | systemd starts `capsule run` at the first connection, and it ends itself when the capsule goes idle |
+| A host without systemd | The `capsule run` process, as in the first row | That process |
+
+For the second row, give the service a socket unit of the same name with the address you publish, and enable the socket, not the service:
+
+```ini
+# /etc/systemd/system/capsule@assistant.socket
+[Socket]
+ListenStream=8080
+
+[Install]
+WantedBy=sockets.target
+```
+
+```sh
+echo 'CAPSULE_ARGS=-publish 8080:8080' | sudo tee /etc/capsule/apps/assistant.env
+sudo systemctl enable --now capsule@assistant.socket
+```
+
+`capsule run` finds that systemd already listens on the port it was told to publish and uses that socket. A connection that arrives while it is stopping is not lost: it stays with systemd and starts the next run. If the host refuses the capsule, the service fails as it does when started by hand and the caller is left waiting; `systemctl status` says why.
+
 **Across hosts.** With `"fleet": true` and a ledger, every host that runs
 the capsule publishes its figures, and they scale as one. The next replica
 goes to the host that has the fewest, and one is taken from the host that
@@ -134,6 +179,8 @@ goes through it.
 | Each replica's supervising process | About 6 MB |
 | Starting a replica of a capsule the host has run before | 17 to 50 ms, whatever its size |
 | Disk for a second replica | None: the files are shared |
+| A capsule at zero replicas (`idle`) | About 4 MB for the process that holds the port; nothing at all where systemd holds it |
+| The first answer from zero replicas | About 0.3 s, plus the time the program itself takes to be ready |
 | A control plane | There is none |
 
 Measured by `test/bench.sh` on a 4-core arm64 virtual machine.
@@ -160,6 +207,7 @@ signed. So:
 - **capsule carries connections and does not open them.** Traffic between capsules stays in the kernel wherever it can, and capsule never ends a TLS session or reads a request. That keeps the traffic fast, and it keeps code that reads input from strangers out of the runtime every service depends on. Routing by HTTP path or host, retries and tracing are the work of a proxy, and a proxy runs as a capsule like any other service.
 - **Autoscaling goes by CPU, GPU and memory**, since those are what capsule can see without reading the traffic. A service that is overloaded while its CPU and GPU are idle, because it waits on a database or drains a queue, is given a higher `min` in its manifest.
 - **Scaling by GPU reads the driver's own tool.** How busy a GPU is comes from the host's `nvidia-smi`; on a host without it `gpu` adds no replica, and the autoscaler says so when it starts. A model takes seconds to minutes to load, so set `cooldown` to at least that.
+- **Starting on the first connection is for one host.** `idle` cannot be combined with `fleet`, and a tissue does not take its cells to zero. Idleness is judged by connections to the published port only: a capsule that others reach over the mesh, or that works with no connection open, is not one to give `idle`. capsule holds the connection and does not read it, so a caller that gives up while waiting is noticed only when the replica answers.
 - **A host is the ceiling for growing up.** A capsule cannot get more
   memory than its host has; past that, it grows out.
 - **Each replica has its own volumes.** capsule does not replicate data
@@ -193,3 +241,5 @@ grew onto the second GPU when it was free and answered twice as many
 requests, added no third replica with both GPUs busy, and went back to one
 when the load stopped, with root and without and with no request failed.
 **Scaling by GPU was run on that one machine only**, and on NVIDIA only.
+
+`test/idle.sh` has the capsule that runs only while it is used: nothing running at the start, the first connection held and answered, five at once answered by one start, an open connection keeping it up, the stop after the idle time, and the same with systemd holding the port.

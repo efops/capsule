@@ -148,6 +148,7 @@
   "| `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |": "| `restart` | Quando uma réplica termina: `always` (padrão), `on-failure` ou `never` |",
   "| `balance` | Sharing the published port: `least-connections` (default), `round-robin`, `random` |": "| `balance` | Compartilhamento da porta publicada: `least-connections` (padrão), `round-robin`, `random` |",
   "| `fleet` | Scale together with other hosts (section 9) |": "| `fleet` | Escalar junto com outros hosts (seção 9) |",
+  "| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [SCALING.md](SCALING.md)) |": "| `idle` | Com `min` 0: nada é executado até chegar uma ligação à porta publicada; passado este tempo sem nenhuma, volta a parar (ver [SCALING.md](SCALING.md)) |",
   "For a job that should run once and finish, use `\"restart\": \"on-failure\"`.": "Para uma tarefa que deve rodar uma vez e terminar, use `\"restart\": \"on-failure\"`.",
   "9. More than one host": "9. Mais de um host",
   "Some things need all your hosts to agree: how many times something has run, what has been revoked, which version is current. They agree through a **ledger**: a shared place that every host can reach. It can be:": "Algumas coisas exigem que todos os seus hosts concordem: quantas vezes algo rodou, o que foi revogado, qual versão é a atual. Eles concordam por meio de um **livro-razão**: um lugar compartilhado que todo host consegue alcançar. Ele pode ser:",

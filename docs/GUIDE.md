@@ -501,6 +501,7 @@ turns answering: one published port is shared by all replicas.
 | `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |
 | `balance` | Sharing the published port: `least-connections` (default), `round-robin`, `random` |
 | `fleet` | Scale together with other hosts (section 9) |
+| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [SCALING.md](SCALING.md)) |
 
 For a job that should run once and finish, use `"restart": "on-failure"`.
 
@@ -988,7 +989,7 @@ it all come from that file.
 | `needs` | For a cell: `name`, `from`, and optionally `port`, `udp`, `balance` |
 | `mesh.peers` | `name`, `in`, `out`, `in_udp`, `out_udp`, `balance` |
 | `policy` | `not_before`, `expires`, `timelock`, `max_runs`, `fleet`, `hosts`, `approvals`, `permits` |
-| `scale` | `min`, `max`, `cpu`, `gpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet` |
+| `scale` | `min`, `max`, `cpu`, `gpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet`, `idle` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
 | `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver`, `own` and `memory` (see [GPU.md](GPU.md)) |

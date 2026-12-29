@@ -43,6 +43,7 @@ const (
 	startEvery       = 250 * time.Millisecond // while a replica is starting, look for it this often
 	softLimitPercent = 92                     // memory.high as a share of memory.max
 	hotSamples       = 3                      // this many samples in a row above target before adding a replica
+	holdEvery        = 50 * time.Millisecond  // a connection held for a replica that is starting tries it this often
 	coldSample       = 5                      // this many in a row below half of target before removing one
 )
 
@@ -58,6 +59,15 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 	if sc.Cooldown == "" {
 		cooldown = 30 * time.Second
 	}
+	// With "idle" the capsule may be at no replica at all: a connection to a
+	// published port starts one and is held until it answers, and when no
+	// connection has come or gone for that long, the replicas stop.
+	idle, _ := time.ParseDuration(sc.Idle) // validated with the manifest
+	if idle > 0 && len(publish) == 0 {
+		return errors.New("refusing to run: scale.idle starts the capsule at the first connection to a published port, and none is published (-publish)")
+	}
+	var lastUse, held atomic.Int64 // when a connection last came or went; how many are waiting for a replica
+	wake := make(chan struct{}, 1)
 	cpus := m.Limits.CPUs
 	if cpus <= 0 {
 		cpus = 1
@@ -210,13 +220,14 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 	// A published port is one host port shared by all replicas. Each new
 	// connection goes to a replica chosen by scale.balance.
 	var turn atomic.Uint64
-	for _, p := range publish {
-		l, err := net.Listen("tcp", p.host)
-		if err != nil {
-			return err
+	dial := func(port int) (net.Conn, func(), error) {
+		if idle > 0 {
+			lastUse.Store(time.Now().UnixNano())
+			held.Add(1)
+			defer held.Add(-1)
 		}
-		defer l.Close()
-		go serve(l, fmt.Sprintf("publish %d", p.port), func() (net.Conn, func(), error) {
+		until := time.Now().Add(holdFor)
+		for {
 			mu.Lock()
 			var ready []*replica
 			for _, r := range replicas {
@@ -233,15 +244,82 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 			err := errors.New("no replica is running yet")
 			for _, i := range pickBackend(sc.Balance, load, turn.Add(1)) {
 				var c net.Conn
-				if c, err = dialCapsule(ready[i].ns, p.port); err == nil {
+				if c, err = dialCapsule(ready[i].ns, port); err == nil {
 					r := ready[i]
 					r.active.Add(1)
-					return c, func() { r.active.Add(-1) }, nil
+					return c, func() {
+						r.active.Add(-1)
+						lastUse.Store(time.Now().UnixNano())
+					}, nil
 				}
 			}
-			return nil, nil, err
-		})
+			if idle == 0 {
+				return nil, nil, err
+			}
+			if time.Now().After(until) {
+				return nil, nil, fmt.Errorf("held for %s and no replica answered: %w", holdFor, err)
+			}
+			select { // the capsule is being started, or is to be
+			case wake <- struct{}{}:
+			default:
+			}
+			time.Sleep(holdEvery)
+		}
 	}
+	// Where systemd holds a port for this unit (a socket unit beside the
+	// service), that socket is used and not opened again. Then, when the
+	// capsule goes idle, this process can end too: systemd starts it again
+	// at the next connection.
+	given := map[int]*os.File{}
+	for _, f := range inherited() {
+		if sa, err := unix.Getsockname(int(f.Fd())); err == nil {
+			switch a := sa.(type) {
+			case *unix.SockaddrInet4:
+				given[a.Port] = f
+			case *unix.SockaddrInet6:
+				given[a.Port] = f
+			}
+		}
+	}
+	type bound struct {
+		spec publishSpec
+		file *os.File // from systemd, or nil
+		l    net.Listener
+	}
+	var ports []*bound
+	allGiven := len(publish) > 0
+	listen := func(b *bound) error {
+		var err error
+		if b.file != nil {
+			b.l, err = net.FileListener(b.file) // a copy: closing it leaves systemd's open
+		} else {
+			b.l, err = net.Listen("tcp", b.spec.host)
+		}
+		if err != nil {
+			return err
+		}
+		port := b.spec.port
+		go serve(b.l, fmt.Sprintf("publish %d", port), func() (net.Conn, func(), error) { return dial(port) })
+		return nil
+	}
+	for _, p := range publish {
+		b := &bound{spec: p}
+		if _, hostPort, err := net.SplitHostPort(p.host); err == nil {
+			if n, err := strconv.Atoi(hostPort); err == nil {
+				b.file = given[n]
+			}
+		}
+		allGiven = allGiven && b.file != nil
+		if err := listen(b); err != nil {
+			return err
+		}
+		ports = append(ports, b)
+	}
+	defer func() {
+		for _, b := range ports {
+			b.l.Close()
+		}
+	}()
 
 	// With "fleet", hosts running this capsule share their load through the
 	// ledger and take turns, so the fleet scales as one and the next replica
@@ -312,7 +390,12 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 			return err
 		}
 	}
-	say("%d replica(s) running, between %d and %d allowed", len(replicas), sc.Min, sc.Max)
+	if idle > 0 {
+		lastUse.Store(time.Now().UnixNano())
+		say("nothing is running: the first connection to a published port starts a replica, and after %s without one it stops", idle)
+	} else {
+		say("%d replica(s) running, between %d and %d allowed", len(replicas), sc.Min, sc.Max)
+	}
 	debug.SetGCPercent(20) // this process lives as long as the service: keep it small
 	debug.FreeOSMemory()
 
@@ -424,6 +507,16 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 		case <-pressure:
 			growAll()
 			continue
+		case <-wake:
+			if len(replicas) == 0 {
+				if err := start(lowestFree(), false); err != nil {
+					say("a connection came and the capsule could not be started: %v", err)
+				} else {
+					say("a connection came with nothing running: starting a replica")
+					hot, cold, changed = 0, 0, time.Now()
+				}
+			}
+			continue
 		case <-startTick.C:
 			discover()
 			waiting := false
@@ -481,6 +574,51 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 				return exitError(lastStatus)
 			}
 			return nil
+		}
+
+		// Idle: no connection is open or waiting, and none came or went for
+		// the sealed time. Every replica stops. Where systemd holds every
+		// published port, this process ends as well, and nothing of capsule
+		// runs until the next connection.
+		if idle > 0 && len(replicas) > 0 && held.Load() == 0 && time.Since(time.Unix(0, lastUse.Load())) >= idle {
+			inUse := func() bool {
+				n := held.Load()
+				for _, r := range replicas {
+					n += r.active.Load()
+				}
+				return n > 0
+			}
+			if !inUse() {
+				if allGiven {
+					// Stop taking connections first: one that arrives from
+					// here on stays with systemd, and starts the next run.
+					for _, b := range ports {
+						b.l.Close()
+					}
+					time.Sleep(4 * holdEvery)
+					if inUse() { // one came in at the last moment: it is served, not dropped
+						for _, b := range ports {
+							if err := listen(b); err != nil {
+								stopAll()
+								return err
+							}
+						}
+						continue
+					}
+				}
+				stopAll()
+				hot, cold = 0, 0
+				if allGiven {
+					say("no connection for %s: stopped. systemd holds the port and starts this again at the next connection", idle)
+					return nil
+				}
+				say("no connection for %s: stopped. The next connection starts a replica", idle)
+				continue
+			}
+		}
+		if idle > 0 && len(replicas) == 0 {
+			hot, cold = 0, 0
+			continue // nothing runs until a connection asks: load is not what starts it
 		}
 
 		total, measured := 0.0, 0
@@ -593,12 +731,32 @@ func autoscale(dir string, m Manifest, childFlags []string, publish []publishSpe
 			}
 			say(measure+" across %d replica(s), %s: now %d here", average, fleetReplicas, above, len(replicas))
 			hot, changed = 0, time.Now()
-		case cold >= coldSample && len(replicas) > sc.Min && shrinkTurn(everyone) == me:
+		case cold >= coldSample && len(replicas) > sc.Min && (idle == 0 || len(replicas) > 1) && shrinkTurn(everyone) == me: // with idle, the last one goes by idleness, not by load
 			stop(highest())
 			say(measure+" across %d replica(s), %s: now %d here", average, fleetReplicas, below, len(replicas))
 			cold, changed = 0, time.Now()
 		}
 	}
+}
+
+// holdFor is how long a connection that found nothing running is held for
+// the replica it started to answer.
+var holdFor = 5 * time.Minute
+
+// inherited returns the listening sockets this process was started with by
+// systemd, for a unit that has a socket unit of the same name: descriptors 3
+// and up, said in LISTEN_FDS to the process named in LISTEN_PID.
+func inherited() []*os.File {
+	n, err := strconv.Atoi(os.Getenv("LISTEN_FDS"))
+	if err != nil || n < 1 || n > 64 || os.Getenv("LISTEN_PID") != strconv.Itoa(os.Getpid()) {
+		return nil
+	}
+	var files []*os.File
+	for fd := 3; fd < 3+n; fd++ {
+		unix.CloseOnExec(fd) // the capsule is not to have the host's listening socket
+		files = append(files, os.NewFile(uintptr(fd), "systemd socket"))
+	}
+	return files
 }
 
 // loadReport is a host's signed statement of its load for one capsule.
