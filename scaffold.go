@@ -38,9 +38,10 @@ var notNameChar = regexp.MustCompile(`[^a-z0-9-]+`)
 func cmdInit(args []string) error {
 	fl := flag.NewFlagSet("init", flag.ExitOnError)
 	from := fl.String("rootfs", "", "fill the rootfs from this directory or .tar/.tar.gz archive")
+	agent := fl.Bool("agent", false, "a capsule for the tools of an agent: it runs what it is given on its input, in a workspace, with no network and a limit on how long a run may last")
 	fl.Parse(args)
 	if fl.NArg() != 1 {
-		return errors.New("usage: capsule init [-rootfs <dir or tarball>] <dir>")
+		return errors.New("usage: capsule init [-agent] [-rootfs <dir or tarball>] <dir>")
 	}
 	dir := fl.Arg(0)
 	manifest := filepath.Join(dir, "capsule.json")
@@ -66,9 +67,30 @@ func cmdInit(args []string) error {
 		Command: []string{"/bin/sh", "-c", "echo hello from " + name},
 		Limits:  Limits{Memory: "256M", CPUs: 1, Pids: 256},
 	}
+	if *agent {
+		// What an agent writes is given to this capsule as input and is
+		// never something the host is asked to trust: the sealed command
+		// is the shell that reads it. It may write to its workspace and
+		// to /tmp, reach no network, and a run that is not over in ten
+		// minutes is ended.
+		m = Manifest{
+			Name:    name,
+			Command: []string{"/bin/sh", "-c", "cd /workspace && exec /bin/sh -s"},
+			Volumes: []Volume{{Name: "workspace", Path: "/workspace"}},
+			Limits:  Limits{Memory: "512M", CPUs: 1, Pids: 128, Time: "10m"},
+		}
+	}
 	out, _ := json.MarshalIndent(m, "", "  ")
 	if err := os.WriteFile(manifest, append(out, '\n'), 0o644); err != nil {
 		return err
+	}
+	if *agent {
+		fmt.Printf("created %s, a capsule for an agent's tools\n"+
+			"  it runs the shell script it is given on its input, in /workspace, which is kept between runs\n"+
+			"  no network, 512M of memory, one CPU, 128 processes, and a run is ended after 10m\n"+
+			"next: put the programs it may use in %s (a shell at /bin/sh at the least), edit %s,\n"+
+			"      then `capsule seal -key <key> %s` and `echo 'echo hello' | capsule run %s`\n", dir, filepath.Join(dir, "rootfs"), manifest, dir, dir)
+		return nil
 	}
 	fmt.Printf("created %s\nnext: edit %s, then `capsule seal -key <key> %s` and `capsule run %s`\n", dir, manifest, dir, dir)
 	return nil
@@ -168,7 +190,14 @@ func cmdInspect(args []string) error {
 		row("egress", "%s:%d", e.Host, e.Port)
 	}
 	if !isData {
-		row("limits", "memory %s  cpus %v  pids %d", orDash(m.Limits.Memory), m.Limits.CPUs, m.Limits.Pids)
+		limits := fmt.Sprintf("memory %s  cpus %v  pids %d", orDash(m.Limits.Memory), m.Limits.CPUs, m.Limits.Pids)
+		if m.Limits.Time != "" {
+			limits += "  time " + m.Limits.Time
+		}
+		row("limits", "%s", limits)
+	}
+	if len(m.Secrets) > 0 {
+		row("secrets", "%s  (handed in for one run with run -secret, as files under /run/secrets)", strings.Join(m.Secrets, " "))
 	}
 	if m.Syscalls != nil {
 		row("syscalls", "%d allowed", len(m.Syscalls))

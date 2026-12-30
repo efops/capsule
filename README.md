@@ -447,6 +447,8 @@ fields are rejected.
 |---|---|
 | `name`, `command`, `env`, `hostname` | What runs. |
 | `limits` | cgroup limits. `capsule resize` changes them on a running capsule. |
+| `limits.time` | How long one run may last, such as `"10m"`. A run that is not over by then is ended with everything it started, its exit status is 124, and the log says that the time limit ended it. Not with `scale`. |
+| `secrets` | The names of what may be handed to one run with `run -secret`. Each arrives as a file under `/run/secrets` that only the capsule's user can read, held in memory, and is gone when the run ends. A secret the manifest does not name is refused. |
 | `network` | `none` (default: loopback only), `host`, or `mesh`. |
 | `publish` | Ports the host operator may expose with `run -publish hostport:capsuleport`. |
 | `egress` | Outside hosts the capsule may reach, by name and port. Nothing else is reachable. |
@@ -1189,6 +1191,8 @@ names it by signer, its own policy holds, one changed byte in the store
 refuses every program that names it, and `prune` leaves it while one runs.
 
 `test/idle.sh`, as root and without: a capsule with `min` 0 and `idle` runs nothing until a connection comes, that connection is held and answered, five at once are answered by one start, an open connection keeps it running, it stops after the idle time, and with systemd holding the port nothing of capsule's runs while it is idle.
+
+`test/agent.sh`, as root and without: `init -agent` makes a capsule that runs what it is given in a workspace that is kept, with no network and nothing else writable; a run past its time limit is ended with status 124 and the log says so; a secret is handed to one run as a file, is not in the environment, the log or the store, and the next run does not find it; and a receipt carries the digest of what the run was given.
 
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot

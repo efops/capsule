@@ -31,7 +31,10 @@ type logEntry struct {
 	Data      []string `json:"data,omitempty"` // the data capsules it ran with, each as "name seal"
 	Detail    string   `json:"detail,omitempty"`
 	Exit      *int     `json:"exit,omitempty"`
-	Output    string   `json:"output,omitempty"` // sha256 of what the capsule wrote to stdout
+	Output    string   `json:"output,omitempty"`  // sha256 of what the capsule wrote to stdout
+	Input     string   `json:"input,omitempty"`   // sha256 of what it was given on stdin, where that was recorded
+	Ended     string   `json:"ended,omitempty"`   // on an exit that capsule caused: why, such as "time limit 10m"
+	Secrets   []string `json:"secrets,omitempty"` // on a run: the names of the secrets it was handed, never what they hold
 	Prev      string   `json:"prev"`
 	Host      string   `json:"host"`          // id of the host's signing key, as `capsule host` prints it
 	Key       string   `json:"key,omitempty"` // the full key: only on the first entry of a file, and when it changes
@@ -274,6 +277,12 @@ func cmdLog(args []string) error {
 			if e.Exit != nil {
 				detail = fmt.Sprintf("%s status=%d", detail, *e.Exit)
 			}
+			if e.Ended != "" {
+				detail += " ended: " + e.Ended
+			}
+			if len(e.Secrets) > 0 {
+				detail += " secrets: " + strings.Join(e.Secrets, ",")
+			}
 			fmt.Printf("%4d  %s  %-8s %-16s %s\n", e.Seq, e.Time, e.Event, e.Capsule, detail)
 		}
 		err = sc.Err()
@@ -341,5 +350,11 @@ func cmdReceipt(args []string) error {
 		return errors.New("receipt was not signed by that host")
 	}
 	fmt.Printf("capsule  %s\nseal     %s\nrootfs   %s\nfinished %s\nstatus   %d\noutput   %s\n", e.Capsule, e.Seal, e.Rootfs, e.Time, *e.Exit, e.Output)
+	if e.Input != "" {
+		fmt.Printf("input    %s\n", e.Input)
+	}
+	if e.Ended != "" {
+		fmt.Printf("ended    %s\n", e.Ended)
+	}
 	return nil
 }

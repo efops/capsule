@@ -39,6 +39,10 @@ type Manifest struct {
 	Limits   Limits            `json:"limits,omitempty"`
 	Latency  *Latency          `json:"latency,omitempty"` // for programs where microseconds matter
 	Gpus     *Gpus             `json:"gpus,omitempty"`    // graphics processors of the host it may compute on
+	// Secrets names what whoever runs the capsule may hand it for one run
+	// (run -secret): each is a file under /run/secrets, in memory, gone
+	// when the run ends. Nothing that is not named here is handed in.
+	Secrets []string `json:"secrets,omitempty"`
 }
 
 // Latency asks capsule to stay out of the program's way once it has started.
@@ -65,6 +69,7 @@ type Limits struct {
 	Memory string  `json:"memory,omitempty"` // memory.max, e.g. "64M"
 	CPUs   float64 `json:"cpus,omitempty"`   // cpu.max, in cores
 	Pids   int     `json:"pids,omitempty"`   // pids.max
+	Time   string  `json:"time,omitempty"`   // how long one run may last, e.g. "10m": it is ended when that is up
 }
 
 // Mesh is the capsule's whole network: the services it may talk to and on
@@ -255,6 +260,8 @@ func parseManifest(raw []byte) (Manifest, error) {
 	return m, nil
 }
 
+var secretRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+
 func (m Manifest) validate() error {
 	switch {
 	case !nameRE.MatchString(m.Name):
@@ -411,6 +418,22 @@ func (m Manifest) validate() error {
 	if m.Scale != nil {
 		if err := m.Scale.validate(m); err != nil {
 			return err
+		}
+	}
+	if m.Limits.Time != "" {
+		if d, err := time.ParseDuration(m.Limits.Time); err != nil || d < time.Second {
+			return errors.New("limits: time must be a duration of a second or more, such as 10m")
+		}
+		if m.Scale != nil {
+			return errors.New("limits: time ends a run, and a capsule with scale is kept running: they do not go together")
+		}
+	}
+	if len(m.Secrets) > 32 {
+		return errors.New("secrets: at most 32 names")
+	}
+	for i, name := range m.Secrets {
+		if !secretRE.MatchString(name) || slices.Contains(m.Secrets[:i], name) {
+			return fmt.Errorf("secrets: %q is not a name (letters, digits and _, not starting with a digit), or is there twice", name)
 		}
 	}
 	if m.Policy != nil {

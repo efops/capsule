@@ -978,7 +978,8 @@ it all come from that file.
 | `command` | The program and its arguments |
 | `env` | Environment variables |
 | `hostname` | Hostname inside; defaults to the name |
-| `limits` | `memory` (`"256M"`), `cpus` (`1.5`), `pids` |
+| `limits` | `memory` (`"256M"`), `cpus` (`1.5`), `pids`, and `time` (`"10m"`): how long one run may last |
+| `secrets` | Names of what one run may be handed with `run -secret`, as files under `/run/secrets` |
 | `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |
 | `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |
 | `kind` | `"data"`: a capsule that holds only files and has no command |

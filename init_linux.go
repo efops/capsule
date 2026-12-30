@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -388,6 +389,11 @@ func buildRoot(spec initSpec) error {
 			return fmt.Errorf("latency: hugepages (are huge pages set aside on the host?): %w", err)
 		}
 	}
+	if len(spec.Secrets) > 0 {
+		if err := placeSecrets(at); err != nil {
+			return fmt.Errorf("secrets: %w", err)
+		}
+	}
 	tmp, err := at("tmp")
 	if err != nil {
 		return err
@@ -493,4 +499,40 @@ func dropPrivileges(syscalls []string, unixOnly bool) error {
 	}
 
 	return installSeccomp(syscalls, unixOnly)
+}
+
+// placeSecrets puts what this run was handed under /run/secrets: one file
+// for each name, readable by the capsule's user only, in memory that is not
+// written to swap where the kernel can promise that (Linux 6.4), and
+// read-only once it is filled. It lives in this run's own mount namespace
+// and is gone with it.
+func placeSecrets(at func(string) (string, error)) error {
+	pipe := os.NewFile(4, "secrets")
+	defer pipe.Close()
+	var held map[string][]byte
+	if err := json.NewDecoder(io.LimitReader(pipe, 2*secretsMax+4096)).Decode(&held); err != nil {
+		return err
+	}
+	dir, err := at("run/secrets")
+	if err != nil {
+		return err
+	}
+	const flags = unix.MS_NOSUID | unix.MS_NODEV | unix.MS_NOEXEC
+	if err := unix.Mount("tmpfs", dir, "tmpfs", flags, "mode=0500,size=256k,noswap"); err != nil {
+		if err := mount("tmpfs", dir, "tmpfs", flags, "mode=0500,size=256k"); err != nil {
+			return err
+		}
+	}
+	if dir, err = at("run/secrets"); err != nil { // what was mounted there
+		return err
+	}
+	for name, value := range held {
+		if !secretRE.MatchString(name) {
+			return fmt.Errorf("%q is not a name", name)
+		}
+		if err := os.WriteFile(dir+"/"+name, value, 0o400); err != nil {
+			return err
+		}
+	}
+	return mount("", dir, "", unix.MS_BIND|unix.MS_REMOUNT|unix.MS_RDONLY|flags, "")
 }
