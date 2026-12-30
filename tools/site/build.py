@@ -34,7 +34,7 @@ SITE = os.path.join(ROOT, "site")
 MENU = i18n.MENU_DOCS
 # The chapters that describe one version of capsule: on the site they are as the latest release has them.
 # Installing is not among them: it is about getting the latest release, whichever it is.
-VERSIONED = ["docs/guide", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher"]
+VERSIONED = ["docs/guide", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher"]
 PREVIEW = "preview/"
 STATIC = [("", "site/index.html"), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
 
@@ -509,6 +509,8 @@ def main():
             raw[url], stable[url] = then, i18n.document(src, then)
     previews = [url for url in stable if stable[url] != texts[i18n.name_of(url)]]
     i18n.TRANSLATED.update(f"/{PREVIEW}{url}/" for url in previews)
+    # A versioned chapter that the latest release does not have yet: there is one page of it, and it says so.
+    new = [url for _, url, *_ in DOCS if latest and url in VERSIONED and url not in stable and at(tag, "README.md") is not None]
 
     for code in [""] + [c for c, *_ in LANGUAGES]:
         say = i18n.speaker(code, "site", "home") if code else (lambda t: t)
@@ -541,6 +543,12 @@ def main():
             if url in stable:
                 body = in_language(stable[url][1], src, code, what, [], say=speaker_at(tag, code, what)) if code else render(stable[url][1], src)
                 made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what))
+                continue
+            if url in new:
+                ahead = (say("This page describes capsule {b}, which is not released yet and may still change.").replace("{b}", coming) if coming else
+                         say("This page describes the next version of capsule, which is not released yet and may still change."))
+                body = in_language(texts[what][1], src, code, what, problems, previews=previews) if code else to_preview(render(texts[what][1], src), previews)
+                made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what, version=i18n.localise(ahead, code) if code else ahead))
                 continue
             body = in_language(texts[what][1], src, code, what, problems) if code else render(texts[what][1], src)
             made.append(page(url, say(title), say(description), body, say(name), src, code=code, topics=titles, what=what))
@@ -586,7 +594,7 @@ LOADED = re.compile(r"""<(?:img|script|iframe|source|video|audio|embed|track|inp
 
 
 # What llms-full.txt holds, in reading order: the documentation a language model is pointed to from llms.txt.
-WHOLE = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "security", "companies"]
+WHOLE = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "docs/releases", "security", "companies"]
 
 
 def everything(stable):

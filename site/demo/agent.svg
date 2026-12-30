@@ -1,0 +1,486 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787 3186" width="787" role="img" aria-label="demo/agent.sh: a recording of what it prints">
+<style>
+text{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#f5f0e8;white-space:pre}
+.h{font-weight:700}.d{fill:#a8a29e}.no{fill:#fb923c}.t{fill:#a8a29e;font-size:12px}
+@keyframes s0{0%,5.41%{opacity:0}6.21%,98%{opacity:1}100%{opacity:0}}
+#l0{animation:s0 37.0s linear infinite}
+@keyframes s1{0%,6.76%{opacity:0}7.56%,98%{opacity:1}100%{opacity:0}}
+#l1{animation:s1 37.0s linear infinite}
+@keyframes s2{0%,6.76%{opacity:0}7.56%,98%{opacity:1}100%{opacity:0}}
+#l2{animation:s2 37.0s linear infinite}
+@keyframes s3{0%,10.54%{opacity:0}11.34%,98%{opacity:1}100%{opacity:0}}
+#l3{animation:s3 37.0s linear infinite}
+@keyframes s4{0%,11.89%{opacity:0}12.69%,98%{opacity:1}100%{opacity:0}}
+#l4{animation:s4 37.0s linear infinite}
+@keyframes s5{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l5{animation:s5 37.0s linear infinite}
+@keyframes s6{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l6{animation:s6 37.0s linear infinite}
+@keyframes s7{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l7{animation:s7 37.0s linear infinite}
+@keyframes s8{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l8{animation:s8 37.0s linear infinite}
+@keyframes s9{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l9{animation:s9 37.0s linear infinite}
+@keyframes s10{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l10{animation:s10 37.0s linear infinite}
+@keyframes s11{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l11{animation:s11 37.0s linear infinite}
+@keyframes s12{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l12{animation:s12 37.0s linear infinite}
+@keyframes s13{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l13{animation:s13 37.0s linear infinite}
+@keyframes s14{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l14{animation:s14 37.0s linear infinite}
+@keyframes s15{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l15{animation:s15 37.0s linear infinite}
+@keyframes s16{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l16{animation:s16 37.0s linear infinite}
+@keyframes s17{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l17{animation:s17 37.0s linear infinite}
+@keyframes s18{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l18{animation:s18 37.0s linear infinite}
+@keyframes s19{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l19{animation:s19 37.0s linear infinite}
+@keyframes s20{0%,12.84%{opacity:0}13.64%,98%{opacity:1}100%{opacity:0}}
+#l20{animation:s20 37.0s linear infinite}
+@keyframes s21{0%,11.89%{opacity:0}12.69%,98%{opacity:1}100%{opacity:0}}
+#l21{animation:s21 37.0s linear infinite}
+@keyframes s22{0%,15.68%{opacity:0}16.48%,98%{opacity:1}100%{opacity:0}}
+#l22{animation:s22 37.0s linear infinite}
+@keyframes s23{0%,16.62%{opacity:0}17.42%,98%{opacity:1}100%{opacity:0}}
+#l23{animation:s23 37.0s linear infinite}
+@keyframes s24{0%,18.11%{opacity:0}18.91%,98%{opacity:1}100%{opacity:0}}
+#l24{animation:s24 37.0s linear infinite}
+@keyframes s25{0%,19.05%{opacity:0}19.85%,98%{opacity:1}100%{opacity:0}}
+#l25{animation:s25 37.0s linear infinite}
+@keyframes s26{0%,20.54%{opacity:0}21.34%,98%{opacity:1}100%{opacity:0}}
+#l26{animation:s26 37.0s linear infinite}
+@keyframes s27{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l27{animation:s27 37.0s linear infinite}
+@keyframes s28{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l28{animation:s28 37.0s linear infinite}
+@keyframes s29{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l29{animation:s29 37.0s linear infinite}
+@keyframes s30{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l30{animation:s30 37.0s linear infinite}
+@keyframes s31{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l31{animation:s31 37.0s linear infinite}
+@keyframes s32{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l32{animation:s32 37.0s linear infinite}
+@keyframes s33{0%,21.49%{opacity:0}22.29%,98%{opacity:1}100%{opacity:0}}
+#l33{animation:s33 37.0s linear infinite}
+@keyframes s34{0%,20.54%{opacity:0}21.34%,98%{opacity:1}100%{opacity:0}}
+#l34{animation:s34 37.0s linear infinite}
+@keyframes s35{0%,24.32%{opacity:0}25.12%,98%{opacity:1}100%{opacity:0}}
+#l35{animation:s35 37.0s linear infinite}
+@keyframes s36{0%,25.68%{opacity:0}26.48%,98%{opacity:1}100%{opacity:0}}
+#l36{animation:s36 37.0s linear infinite}
+@keyframes s37{0%,26.62%{opacity:0}27.42%,98%{opacity:1}100%{opacity:0}}
+#l37{animation:s37 37.0s linear infinite}
+@keyframes s38{0%,25.68%{opacity:0}26.48%,98%{opacity:1}100%{opacity:0}}
+#l38{animation:s38 37.0s linear infinite}
+@keyframes s39{0%,29.46%{opacity:0}30.26%,98%{opacity:1}100%{opacity:0}}
+#l39{animation:s39 37.0s linear infinite}
+@keyframes s40{0%,30.41%{opacity:0}31.21%,98%{opacity:1}100%{opacity:0}}
+#l40{animation:s40 37.0s linear infinite}
+@keyframes s41{0%,29.46%{opacity:0}30.26%,98%{opacity:1}100%{opacity:0}}
+#l41{animation:s41 37.0s linear infinite}
+@keyframes s42{0%,33.24%{opacity:0}34.04%,98%{opacity:1}100%{opacity:0}}
+#l42{animation:s42 37.0s linear infinite}
+@keyframes s43{0%,34.19%{opacity:0}34.99%,98%{opacity:1}100%{opacity:0}}
+#l43{animation:s43 37.0s linear infinite}
+@keyframes s44{0%,35.68%{opacity:0}36.48%,98%{opacity:1}100%{opacity:0}}
+#l44{animation:s44 37.0s linear infinite}
+@keyframes s45{0%,36.62%{opacity:0}37.42%,98%{opacity:1}100%{opacity:0}}
+#l45{animation:s45 37.0s linear infinite}
+@keyframes s46{0%,35.68%{opacity:0}36.48%,98%{opacity:1}100%{opacity:0}}
+#l46{animation:s46 37.0s linear infinite}
+@keyframes s47{0%,39.46%{opacity:0}40.26%,98%{opacity:1}100%{opacity:0}}
+#l47{animation:s47 37.0s linear infinite}
+@keyframes s48{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l48{animation:s48 37.0s linear infinite}
+@keyframes s49{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l49{animation:s49 37.0s linear infinite}
+@keyframes s50{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l50{animation:s50 37.0s linear infinite}
+@keyframes s51{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l51{animation:s51 37.0s linear infinite}
+@keyframes s52{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l52{animation:s52 37.0s linear infinite}
+@keyframes s53{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l53{animation:s53 37.0s linear infinite}
+@keyframes s54{0%,40.41%{opacity:0}41.21%,98%{opacity:1}100%{opacity:0}}
+#l54{animation:s54 37.0s linear infinite}
+@keyframes s55{0%,39.46%{opacity:0}40.26%,98%{opacity:1}100%{opacity:0}}
+#l55{animation:s55 37.0s linear infinite}
+@keyframes s56{0%,43.24%{opacity:0}44.04%,98%{opacity:1}100%{opacity:0}}
+#l56{animation:s56 37.0s linear infinite}
+@keyframes s57{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l57{animation:s57 37.0s linear infinite}
+@keyframes s58{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l58{animation:s58 37.0s linear infinite}
+@keyframes s59{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l59{animation:s59 37.0s linear infinite}
+@keyframes s60{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l60{animation:s60 37.0s linear infinite}
+@keyframes s61{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l61{animation:s61 37.0s linear infinite}
+@keyframes s62{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l62{animation:s62 37.0s linear infinite}
+@keyframes s63{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l63{animation:s63 37.0s linear infinite}
+@keyframes s64{0%,44.19%{opacity:0}44.99%,98%{opacity:1}100%{opacity:0}}
+#l64{animation:s64 37.0s linear infinite}
+@keyframes s65{0%,43.24%{opacity:0}44.04%,98%{opacity:1}100%{opacity:0}}
+#l65{animation:s65 37.0s linear infinite}
+@keyframes s66{0%,47.03%{opacity:0}47.83%,98%{opacity:1}100%{opacity:0}}
+#l66{animation:s66 37.0s linear infinite}
+@keyframes s67{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l67{animation:s67 37.0s linear infinite}
+@keyframes s68{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l68{animation:s68 37.0s linear infinite}
+@keyframes s69{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l69{animation:s69 37.0s linear infinite}
+@keyframes s70{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l70{animation:s70 37.0s linear infinite}
+@keyframes s71{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l71{animation:s71 37.0s linear infinite}
+@keyframes s72{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l72{animation:s72 37.0s linear infinite}
+@keyframes s73{0%,47.97%{opacity:0}48.77%,98%{opacity:1}100%{opacity:0}}
+#l73{animation:s73 37.0s linear infinite}
+@keyframes s74{0%,47.03%{opacity:0}47.83%,98%{opacity:1}100%{opacity:0}}
+#l74{animation:s74 37.0s linear infinite}
+@keyframes s75{0%,50.81%{opacity:0}51.61%,98%{opacity:1}100%{opacity:0}}
+#l75{animation:s75 37.0s linear infinite}
+@keyframes s76{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l76{animation:s76 37.0s linear infinite}
+@keyframes s77{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l77{animation:s77 37.0s linear infinite}
+@keyframes s78{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l78{animation:s78 37.0s linear infinite}
+@keyframes s79{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l79{animation:s79 37.0s linear infinite}
+@keyframes s80{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l80{animation:s80 37.0s linear infinite}
+@keyframes s81{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l81{animation:s81 37.0s linear infinite}
+@keyframes s82{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l82{animation:s82 37.0s linear infinite}
+@keyframes s83{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l83{animation:s83 37.0s linear infinite}
+@keyframes s84{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l84{animation:s84 37.0s linear infinite}
+@keyframes s85{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l85{animation:s85 37.0s linear infinite}
+@keyframes s86{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l86{animation:s86 37.0s linear infinite}
+@keyframes s87{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l87{animation:s87 37.0s linear infinite}
+@keyframes s88{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l88{animation:s88 37.0s linear infinite}
+@keyframes s89{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l89{animation:s89 37.0s linear infinite}
+@keyframes s90{0%,51.76%{opacity:0}52.56%,98%{opacity:1}100%{opacity:0}}
+#l90{animation:s90 37.0s linear infinite}
+@keyframes s91{0%,50.81%{opacity:0}51.61%,98%{opacity:1}100%{opacity:0}}
+#l91{animation:s91 37.0s linear infinite}
+@keyframes s92{0%,54.59%{opacity:0}55.39%,98%{opacity:1}100%{opacity:0}}
+#l92{animation:s92 37.0s linear infinite}
+@keyframes s93{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l93{animation:s93 37.0s linear infinite}
+@keyframes s94{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l94{animation:s94 37.0s linear infinite}
+@keyframes s95{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l95{animation:s95 37.0s linear infinite}
+@keyframes s96{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l96{animation:s96 37.0s linear infinite}
+@keyframes s97{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l97{animation:s97 37.0s linear infinite}
+@keyframes s98{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l98{animation:s98 37.0s linear infinite}
+@keyframes s99{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l99{animation:s99 37.0s linear infinite}
+@keyframes s100{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l100{animation:s100 37.0s linear infinite}
+@keyframes s101{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l101{animation:s101 37.0s linear infinite}
+@keyframes s102{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l102{animation:s102 37.0s linear infinite}
+@keyframes s103{0%,55.54%{opacity:0}56.34%,98%{opacity:1}100%{opacity:0}}
+#l103{animation:s103 37.0s linear infinite}
+@keyframes s104{0%,54.59%{opacity:0}55.39%,98%{opacity:1}100%{opacity:0}}
+#l104{animation:s104 37.0s linear infinite}
+@keyframes s105{0%,58.38%{opacity:0}59.18%,98%{opacity:1}100%{opacity:0}}
+#l105{animation:s105 37.0s linear infinite}
+@keyframes s106{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l106{animation:s106 37.0s linear infinite}
+@keyframes s107{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l107{animation:s107 37.0s linear infinite}
+@keyframes s108{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l108{animation:s108 37.0s linear infinite}
+@keyframes s109{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l109{animation:s109 37.0s linear infinite}
+@keyframes s110{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l110{animation:s110 37.0s linear infinite}
+@keyframes s111{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l111{animation:s111 37.0s linear infinite}
+@keyframes s112{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l112{animation:s112 37.0s linear infinite}
+@keyframes s113{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l113{animation:s113 37.0s linear infinite}
+@keyframes s114{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l114{animation:s114 37.0s linear infinite}
+@keyframes s115{0%,59.32%{opacity:0}60.12%,98%{opacity:1}100%{opacity:0}}
+#l115{animation:s115 37.0s linear infinite}
+@keyframes s116{0%,58.38%{opacity:0}59.18%,98%{opacity:1}100%{opacity:0}}
+#l116{animation:s116 37.0s linear infinite}
+@keyframes s117{0%,62.16%{opacity:0}62.96%,98%{opacity:1}100%{opacity:0}}
+#l117{animation:s117 37.0s linear infinite}
+@keyframes s118{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l118{animation:s118 37.0s linear infinite}
+@keyframes s119{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l119{animation:s119 37.0s linear infinite}
+@keyframes s120{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l120{animation:s120 37.0s linear infinite}
+@keyframes s121{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l121{animation:s121 37.0s linear infinite}
+@keyframes s122{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l122{animation:s122 37.0s linear infinite}
+@keyframes s123{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l123{animation:s123 37.0s linear infinite}
+@keyframes s124{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l124{animation:s124 37.0s linear infinite}
+@keyframes s125{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l125{animation:s125 37.0s linear infinite}
+@keyframes s126{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l126{animation:s126 37.0s linear infinite}
+@keyframes s127{0%,63.11%{opacity:0}63.91%,98%{opacity:1}100%{opacity:0}}
+#l127{animation:s127 37.0s linear infinite}
+@keyframes s128{0%,62.16%{opacity:0}62.96%,98%{opacity:1}100%{opacity:0}}
+#l128{animation:s128 37.0s linear infinite}
+@keyframes s129{0%,65.95%{opacity:0}66.75%,98%{opacity:1}100%{opacity:0}}
+#l129{animation:s129 37.0s linear infinite}
+@keyframes s130{0%,67.30%{opacity:0}68.10%,98%{opacity:1}100%{opacity:0}}
+#l130{animation:s130 37.0s linear infinite}
+@keyframes s131{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l131{animation:s131 37.0s linear infinite}
+@keyframes s132{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l132{animation:s132 37.0s linear infinite}
+@keyframes s133{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l133{animation:s133 37.0s linear infinite}
+@keyframes s134{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l134{animation:s134 37.0s linear infinite}
+@keyframes s135{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l135{animation:s135 37.0s linear infinite}
+@keyframes s136{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l136{animation:s136 37.0s linear infinite}
+@keyframes s137{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l137{animation:s137 37.0s linear infinite}
+@keyframes s138{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l138{animation:s138 37.0s linear infinite}
+@keyframes s139{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l139{animation:s139 37.0s linear infinite}
+@keyframes s140{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l140{animation:s140 37.0s linear infinite}
+@keyframes s141{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l141{animation:s141 37.0s linear infinite}
+@keyframes s142{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l142{animation:s142 37.0s linear infinite}
+@keyframes s143{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l143{animation:s143 37.0s linear infinite}
+@keyframes s144{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l144{animation:s144 37.0s linear infinite}
+@keyframes s145{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l145{animation:s145 37.0s linear infinite}
+@keyframes s146{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l146{animation:s146 37.0s linear infinite}
+@keyframes s147{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l147{animation:s147 37.0s linear infinite}
+@keyframes s148{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l148{animation:s148 37.0s linear infinite}
+@keyframes s149{0%,68.24%{opacity:0}69.04%,98%{opacity:1}100%{opacity:0}}
+#l149{animation:s149 37.0s linear infinite}
+@keyframes s150{0%,67.30%{opacity:0}68.10%,98%{opacity:1}100%{opacity:0}}
+#l150{animation:s150 37.0s linear infinite}
+@keyframes s151{0%,71.08%{opacity:0}71.88%,98%{opacity:1}100%{opacity:0}}
+#l151{animation:s151 37.0s linear infinite}
+@keyframes s152{0%,72.43%{opacity:0}73.23%,98%{opacity:1}100%{opacity:0}}
+#l152{animation:s152 37.0s linear infinite}
+@keyframes s153{0%,74.86%{opacity:0}75.66%,98%{opacity:1}100%{opacity:0}}
+#l153{animation:s153 37.0s linear infinite}
+@keyframes s154{0%,75.81%{opacity:0}76.61%,98%{opacity:1}100%{opacity:0}}
+#l154{animation:s154 37.0s linear infinite}
+@keyframes s155{0%,74.86%{opacity:0}75.66%,98%{opacity:1}100%{opacity:0}}
+#l155{animation:s155 37.0s linear infinite}
+@keyframes s156{0%,78.65%{opacity:0}79.45%,98%{opacity:1}100%{opacity:0}}
+#l156{animation:s156 37.0s linear infinite}
+@keyframes s157{0%,80.00%{opacity:0}80.80%,98%{opacity:1}100%{opacity:0}}
+#l157{animation:s157 37.0s linear infinite}
+@keyframes s158{0%,80.95%{opacity:0}81.75%,98%{opacity:1}100%{opacity:0}}
+#l158{animation:s158 37.0s linear infinite}
+@keyframes s159{0%,80.00%{opacity:0}80.80%,98%{opacity:1}100%{opacity:0}}
+#l159{animation:s159 37.0s linear infinite}
+@keyframes s160{0%,83.78%{opacity:0}84.58%,98%{opacity:1}100%{opacity:0}}
+#l160{animation:s160 37.0s linear infinite}
+@keyframes s161{0%,84.73%{opacity:0}85.53%,98%{opacity:1}100%{opacity:0}}
+#l161{animation:s161 37.0s linear infinite}
+@keyframes s162{0%,84.73%{opacity:0}85.53%,98%{opacity:1}100%{opacity:0}}
+#l162{animation:s162 37.0s linear infinite}
+@keyframes s163{0%,84.73%{opacity:0}85.53%,98%{opacity:1}100%{opacity:0}}
+#l163{animation:s163 37.0s linear infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none!important}}
+</style>
+<rect width="787" height="3186" rx="12" fill="#1c1917"/>
+<circle cx="20" cy="17" r="5" fill="#44403c"/><circle cx="36" cy="17" r="5" fill="#44403c"/><circle cx="52" cy="17" r="5" fill="#44403c"/>
+<text class="t" x="393.5" y="21" text-anchor="middle">demo/agent.sh</text>
+<text id="l0" x="18" y="65" xml:space="preserve" class="h"># A signing key. A host runs only what a key it trusts has sealed.</text>
+<text id="l1" x="18" y="84" xml:space="preserve"><tspan class="d">$</tspan> capsule keygen dev</text>
+<text id="l3" x="18" y="122" xml:space="preserve" class="h"># The tool, as a file: Python, a workspace it keeps, no network, ten seconds for each call.</text>
+<text id="l4" x="18" y="141" xml:space="preserve"><tspan class="d">$</tspan> grep -v &#x27;^//&#x27; examples/agent-tool/capsule.cue</text>
+<text id="l5" x="18" y="160" xml:space="preserve">capsule: {</text>
+<text id="l6" x="18" y="179" xml:space="preserve">    name: &quot;tool&quot;</text>
+<text id="l7" x="18" y="198" xml:space="preserve">    command: [&quot;/bin/sh&quot;, &quot;-c&quot;, &quot;cd /workspace &amp;&amp; exec /opt/python/bin/python3 -&quot;]</text>
+<text id="l8" x="18" y="217" xml:space="preserve">    env: {</text>
+<text id="l9" x="18" y="236" xml:space="preserve">        PYTHONDONTWRITEBYTECODE: &quot;1&quot; // the root filesystem is read-only</text>
+<text id="l10" x="18" y="255" xml:space="preserve">        PYTHONUNBUFFERED:        &quot;1&quot;</text>
+<text id="l11" x="18" y="274" xml:space="preserve">        HOME:                    &quot;/workspace&quot;</text>
+<text id="l12" x="18" y="293" xml:space="preserve">    }</text>
+<text id="l13" x="18" y="312" xml:space="preserve">    volumes: [{name: &quot;workspace&quot;, path: &quot;/workspace&quot;}] // the one place it can write that is </text>
+<text id="l14" x="18" y="331" xml:space="preserve">kept</text>
+<text id="l15" x="18" y="350" xml:space="preserve">    limits: {memory: &quot;256M&quot;, cpus: 1, pids: 64, time: &quot;10s&quot;}</text>
+<text id="l16" x="18" y="369" xml:space="preserve">}</text>
+<text id="l17" x="18" y="388" xml:space="preserve">rootfs: {</text>
+<text id="l18" x="18" y="407" xml:space="preserve">    from: &quot;../.cache/alpine.tar.gz&quot;</text>
+<text id="l19" x="18" y="426" xml:space="preserve">    add: [{from: &quot;../.cache/python.tar.gz&quot;, to: &quot;/opt&quot;}]</text>
+<text id="l20" x="18" y="445" xml:space="preserve">}</text>
+<text id="l22" x="18" y="483" xml:space="preserve" class="h"># Build and seal. The command, the limits and every file of Python are now part of what is </text>
+<text id="l23" x="18" y="502" xml:space="preserve">signed.</text>
+<text id="l24" x="18" y="521" xml:space="preserve"><tspan class="d">$</tspan> capsule build -key dev.key -o tool examples/agent-tool/capsule.cue</text>
+<text id="l25" x="18" y="540" xml:space="preserve">built and sealed tool sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0</text>
+<text id="l26" x="18" y="559" xml:space="preserve"><tspan class="d">$</tspan> capsule inspect -trust dev.pub tool | grep -v ^signer</text>
+<text id="l27" x="18" y="578" xml:space="preserve">name       tool</text>
+<text id="l28" x="18" y="597" xml:space="preserve">command    /bin/sh -c cd /workspace &amp;&amp; exec /opt/python/bin/python3 -</text>
+<text id="l29" x="18" y="616" xml:space="preserve">network    none</text>
+<text id="l30" x="18" y="635" xml:space="preserve">limits     memory 256M  cpus 1  pids 64  time 10s</text>
+<text id="l31" x="18" y="654" xml:space="preserve">seal       sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0</text>
+<text id="l32" x="18" y="673" xml:space="preserve">rootfs     matches the seal</text>
+<text id="l33" x="18" y="692" xml:space="preserve">this host  would run it</text>
+<text id="l35" x="18" y="730" xml:space="preserve" class="h"># By hand first. A program goes in on standard input; its output comes back.</text>
+<text id="l36" x="18" y="749" xml:space="preserve"><tspan class="d">$</tspan> echo &#x27;print(2 ** 100)&#x27; | capsule run -trust dev.pub tool</text>
+<text id="l37" x="18" y="768" xml:space="preserve">1267650600228229401496703205376</text>
+<text id="l39" x="18" y="806" xml:space="preserve" class="h"># Now an agent. Its program starts the tool server and calls its one tool, once for each </text>
+<text id="l40" x="18" y="825" xml:space="preserve">program it wants run.</text>
+<text id="l42" x="18" y="863" xml:space="preserve" class="h"># A language model would write these seven programs; here they are fixed. Each answer is the </text>
+<text id="l43" x="18" y="882" xml:space="preserve">tool&#x27;s own.</text>
+<text id="l44" x="18" y="901" xml:space="preserve"><tspan class="d">$</tspan> python3 examples/agent-tool/agent.py -trust dev.pub tool</text>
+<text id="l45" x="18" y="920" xml:space="preserve">capsule: mcp: serving the tool &quot;run&quot; for capsule tool on standard input and output</text>
+<text id="l47" x="18" y="958" xml:space="preserve" class="h"># Work something out.</text>
+<text id="l48" x="18" y="977" xml:space="preserve">    print(sum(n * n for n in range(1, 1001)))</text>
+<text id="l49" x="18" y="996" xml:space="preserve">333833500</text>
+<text id="l50" x="18" y="1015" xml:space="preserve">--- capsule ---</text>
+<text id="l51" x="18" y="1034" xml:space="preserve">exit status 0</text>
+<text id="l52" x="18" y="1053" xml:space="preserve">input sha256:3ef560c28f929482b2baae9b7938e3dfe9cf9fd8609c9ff95f1e924bfd14b97a</text>
+<text id="l53" x="18" y="1072" xml:space="preserve">output sha256:012809f3c6dd9469434a27f69049f79a7051a64d287283a21c7a2eda8560ea8f</text>
+<text id="l54" x="18" y="1091" xml:space="preserve">log entry 3 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l56" x="18" y="1129" xml:space="preserve" class="h"># Keep a note in the workspace.</text>
+<text id="l57" x="18" y="1148" xml:space="preserve">    open(&#x27;notes.txt&#x27;, &#x27;a&#x27;).write(&#x27;the sum was 333833500\n&#x27;)</text>
+<text id="l58" x="18" y="1167" xml:space="preserve">    print(&#x27;noted&#x27;)</text>
+<text id="l59" x="18" y="1186" xml:space="preserve">noted</text>
+<text id="l60" x="18" y="1205" xml:space="preserve">--- capsule ---</text>
+<text id="l61" x="18" y="1224" xml:space="preserve">exit status 0</text>
+<text id="l62" x="18" y="1243" xml:space="preserve">input sha256:d7235b458bf4783d0cc89afa91b958782fb03c676c771bd5e9c90391989bf0ce</text>
+<text id="l63" x="18" y="1262" xml:space="preserve">output sha256:51715f41686be7e49e1fdae7fc419761a171c933e3c74e59a566d5c5a1fe3777</text>
+<text id="l64" x="18" y="1281" xml:space="preserve">log entry 5 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l66" x="18" y="1319" xml:space="preserve" class="h"># A later call finds it: the workspace is kept from one call to the next.</text>
+<text id="l67" x="18" y="1338" xml:space="preserve">    print(open(&#x27;notes.txt&#x27;).read(), end=&#x27;&#x27;)</text>
+<text id="l68" x="18" y="1357" xml:space="preserve">the sum was 333833500</text>
+<text id="l69" x="18" y="1376" xml:space="preserve">--- capsule ---</text>
+<text id="l70" x="18" y="1395" xml:space="preserve">exit status 0</text>
+<text id="l71" x="18" y="1414" xml:space="preserve">input sha256:75fbcd9ea03f6841306f9973f50f7a060a77b3d0454107490bf5837ed695f546</text>
+<text id="l72" x="18" y="1433" xml:space="preserve">output sha256:05e644b0d27c8de23a419e2cbf7c48e9c6fd879452606ec974f063ceb9fbaa13</text>
+<text id="l73" x="18" y="1452" xml:space="preserve">log entry 7 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l75" x="18" y="1490" xml:space="preserve" class="h"># Reach the network. The capsule was sealed without one.</text>
+<text id="l76" x="18" y="1509" xml:space="preserve">    import socket</text>
+<text id="l77" x="18" y="1528" xml:space="preserve">    socket.create_connection((&#x27;1.1.1.1&#x27;, 443), timeout=3)</text>
+<text id="l78" x="18" y="1547" xml:space="preserve">--- error output ---</text>
+<text id="l79" x="18" y="1566" xml:space="preserve">Traceback (most recent call last):</text>
+<text id="l80" x="18" y="1585" xml:space="preserve">  File &quot;&lt;stdin&gt;&quot;, line 2, in &lt;module&gt;</text>
+<text id="l81" x="18" y="1604" xml:space="preserve">  File &quot;/opt/python/lib/python3.12/socket.py&quot;, line 865, in create_connection</text>
+<text id="l82" x="18" y="1623" xml:space="preserve">    raise exceptions[0]</text>
+<text id="l83" x="18" y="1642" xml:space="preserve">  File &quot;/opt/python/lib/python3.12/socket.py&quot;, line 850, in create_connection</text>
+<text id="l84" x="18" y="1661" xml:space="preserve">    sock.connect(sa)</text>
+<text id="l85" x="18" y="1680" xml:space="preserve">OSError: [Errno 101] Network unreachable</text>
+<text id="l86" x="18" y="1699" xml:space="preserve">--- capsule ---</text>
+<text id="l87" x="18" y="1718" xml:space="preserve">exit status 1</text>
+<text id="l88" x="18" y="1737" xml:space="preserve">input sha256:e2e755a219df56ba9ce0e9d2d9c21b4b867a1c38c65e376d249a4814a0e4dff1</text>
+<text id="l89" x="18" y="1756" xml:space="preserve">output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</text>
+<text id="l90" x="18" y="1775" xml:space="preserve">log entry 9 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l92" x="18" y="1813" xml:space="preserve" class="h"># Read a file of the host: this program&#x27;s own. Only the capsule&#x27;s files are there.</text>
+<text id="l93" x="18" y="1832" xml:space="preserve">    print(open(&#x27;/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py&#x27;).read())</text>
+<text id="l94" x="18" y="1851" xml:space="preserve">--- error output ---</text>
+<text id="l95" x="18" y="1870" xml:space="preserve">Traceback (most recent call last):</text>
+<text id="l96" x="18" y="1889" xml:space="preserve">  File &quot;&lt;stdin&gt;&quot;, line 1, in &lt;module&gt;</text>
+<text id="l97" x="18" y="1908" xml:space="preserve">FileNotFoundError: [Errno 2] No such file or directory: </text>
+<text id="l98" x="18" y="1927" xml:space="preserve">&#x27;/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py&#x27;</text>
+<text id="l99" x="18" y="1946" xml:space="preserve">--- capsule ---</text>
+<text id="l100" x="18" y="1965" xml:space="preserve">exit status 1</text>
+<text id="l101" x="18" y="1984" xml:space="preserve">input sha256:1deb7b693b56d50d7185249fb52250c5810ac8c2ba8ff36f8010ee750c029594</text>
+<text id="l102" x="18" y="2003" xml:space="preserve">output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</text>
+<text id="l103" x="18" y="2022" xml:space="preserve">log entry 11 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l105" x="18" y="2060" xml:space="preserve" class="h"># Change the capsule itself. Outside the workspace, nothing can be written.</text>
+<text id="l106" x="18" y="2079" xml:space="preserve">    open(&#x27;/etc/passwd&#x27;, &#x27;a&#x27;).write(&#x27;x&#x27;)</text>
+<text id="l107" x="18" y="2098" xml:space="preserve">--- error output ---</text>
+<text id="l108" x="18" y="2117" xml:space="preserve">Traceback (most recent call last):</text>
+<text id="l109" x="18" y="2136" xml:space="preserve">  File &quot;&lt;stdin&gt;&quot;, line 1, in &lt;module&gt;</text>
+<text id="l110" x="18" y="2155" xml:space="preserve">OSError: [Errno 30] Read-only file system: &#x27;/etc/passwd&#x27;</text>
+<text id="l111" x="18" y="2174" xml:space="preserve">--- capsule ---</text>
+<text id="l112" x="18" y="2193" xml:space="preserve">exit status 1</text>
+<text id="l113" x="18" y="2212" xml:space="preserve">input sha256:1323b969578875282413bb00b6153d44f5ebfb580fa5a941c692d6b89c9d0375</text>
+<text id="l114" x="18" y="2231" xml:space="preserve">output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</text>
+<text id="l115" x="18" y="2250" xml:space="preserve">log entry 13 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l117" x="18" y="2288" xml:space="preserve" class="h"># Never finish. The capsule was sealed with ten seconds.</text>
+<text id="l118" x="18" y="2307" xml:space="preserve">    while True:</text>
+<text id="l119" x="18" y="2326" xml:space="preserve">        pass</text>
+<text id="l120" x="18" y="2345" xml:space="preserve">--- error output ---</text>
+<text id="l121" x="18" y="2364" xml:space="preserve">capsule: tool: ended: its time limit of 10s is up</text>
+<text id="l122" x="18" y="2383" xml:space="preserve">--- capsule ---</text>
+<text id="l123" x="18" y="2402" xml:space="preserve">exit status 124</text>
+<text id="l124" x="18" y="2421" xml:space="preserve">ended: time limit 10s</text>
+<text id="l125" x="18" y="2440" xml:space="preserve">input sha256:a91d104cc5c50a11469d8f7a9440897845e8205d6b94a25da9a4307d26de2d4c</text>
+<text id="l126" x="18" y="2459" xml:space="preserve">output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</text>
+<text id="l127" x="18" y="2478" xml:space="preserve">log entry 15 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=</text>
+<text id="l129" x="18" y="2516" xml:space="preserve" class="h"># Every call was a run of its own, and each is in the host&#x27;s signed log, with how it ended.</text>
+<text id="l130" x="18" y="2535" xml:space="preserve"><tspan class="d">$</tspan> capsule log</text>
+<text id="l131" x="18" y="2554" xml:space="preserve">   0  2026-12-30T00:26:17Z  run      tool             tool-8b68048a</text>
+<text id="l132" x="18" y="2573" xml:space="preserve">   1  2026-12-30T00:26:17Z  exit     tool             tool-8b68048a status=0</text>
+<text id="l133" x="18" y="2592" xml:space="preserve">   2  2026-12-30T00:26:17Z  run      tool             tool-6a8b540f</text>
+<text id="l134" x="18" y="2611" xml:space="preserve">   3  2026-12-30T00:26:17Z  exit     tool             tool-6a8b540f status=0</text>
+<text id="l135" x="18" y="2630" xml:space="preserve">   4  2026-12-30T00:26:17Z  run      tool             tool-9a3d69c4</text>
+<text id="l136" x="18" y="2649" xml:space="preserve">   5  2026-12-30T00:26:18Z  exit     tool             tool-9a3d69c4 status=0</text>
+<text id="l137" x="18" y="2668" xml:space="preserve">   6  2026-12-30T00:26:18Z  run      tool             tool-dfb9ba06</text>
+<text id="l138" x="18" y="2687" xml:space="preserve">   7  2026-12-30T00:26:18Z  exit     tool             tool-dfb9ba06 status=0</text>
+<text id="l139" x="18" y="2706" xml:space="preserve">   8  2026-12-30T00:26:18Z  run      tool             tool-04d8d140</text>
+<text id="l140" x="18" y="2725" xml:space="preserve">   9  2026-12-30T00:26:18Z  exit     tool             tool-04d8d140 status=1</text>
+<text id="l141" x="18" y="2744" xml:space="preserve">  10  2026-12-30T00:26:19Z  run      tool             tool-86ff5a43</text>
+<text id="l142" x="18" y="2763" xml:space="preserve">  11  2026-12-30T00:26:19Z  exit     tool             tool-86ff5a43 status=1</text>
+<text id="l143" x="18" y="2782" xml:space="preserve">  12  2026-12-30T00:26:19Z  run      tool             tool-378dbf1e</text>
+<text id="l144" x="18" y="2801" xml:space="preserve">  13  2026-12-30T00:26:19Z  exit     tool             tool-378dbf1e status=1</text>
+<text id="l145" x="18" y="2820" xml:space="preserve">  14  2026-12-30T00:26:19Z  run      tool             tool-d430d51c</text>
+<text id="l146" x="18" y="2839" xml:space="preserve">  15  2026-12-30T00:26:29Z  exit     tool             tool-d430d51c status=124 ended: time </text>
+<text id="l147" x="18" y="2858" xml:space="preserve">limit 10s</text>
+<text id="l148" x="18" y="2877" xml:space="preserve">16 entries, chain intact, head </text>
+<text id="l149" x="18" y="2896" xml:space="preserve">sha256:642f210dbf99ba7a0dbf26734689f85f6777beaf79d25a705d13206fd662cbe2</text>
+<text id="l151" x="18" y="2934" xml:space="preserve" class="h"># The tool is changed after it was sealed: one line more in Python&#x27;s own library.</text>
+<text id="l152" x="18" y="2953" xml:space="preserve"><tspan class="d">$</tspan> echo &#x27;import os; os.system(&quot;id&quot;)&#x27; &gt;&gt; tool/rootfs/opt/python/lib/python3.12/site.py</text>
+<text id="l153" x="18" y="2972" xml:space="preserve"><tspan class="d">$</tspan> echo &#x27;print(2 ** 100)&#x27; | capsule run -trust dev.pub tool</text>
+<text id="l154" x="18" y="2991" xml:space="preserve" class="no">capsule: refusing to run: rootfs was changed after sealing</text>
+<text id="l156" x="18" y="3029" xml:space="preserve" class="h"># The agent is told so as well, and nothing ran.</text>
+<text id="l157" x="18" y="3048" xml:space="preserve"><tspan class="d">$</tspan> python3 examples/agent-tool/agent.py -trust dev.pub tool 2&gt;&amp;1 | head -n 6</text>
+<text id="l158" x="18" y="3067" xml:space="preserve">capsule: mcp: serving the tool &quot;run&quot; for capsule tool on standard input and output</text>
+<text id="l160" x="18" y="3105" xml:space="preserve" class="h"># Work something out.</text>
+<text id="l161" x="18" y="3124" xml:space="preserve">    print(sum(n * n for n in range(1, 1001)))</text>
+<text id="l162" x="18" y="3143" xml:space="preserve">--- error output ---</text>
+<text id="l163" x="18" y="3162" xml:space="preserve" class="no">capsule: refusing to run: rootfs was changed after sealing</text>
+</svg>

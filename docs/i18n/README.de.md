@@ -152,6 +152,7 @@ Nein. capsule ist jung, von einem einzigen Autor geschrieben und hatte kein unab
 - [Installation](https://runcapsule.io/de/docs/install/)
 - [Skalierung](https://runcapsule.io/de/docs/scaling/)
 - [GPUs](https://runcapsule.io/de/docs/gpu/)
+- [Agenten](https://runcapsule.io/de/docs/agent/)
 - [Releases](https://runcapsule.io/docs/releases/) (English)
 - [Befehle](https://runcapsule.io/de/docs/cli/)
 - [Entwurfsreferenz](https://runcapsule.io/de/docs/design/)

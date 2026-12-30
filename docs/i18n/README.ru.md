@@ -152,6 +152,7 @@ capsule не читает форматы образов и ничего не с�
 - [Установка](https://runcapsule.io/ru/docs/install/)
 - [Масштабирование](https://runcapsule.io/ru/docs/scaling/)
 - [GPU](https://runcapsule.io/ru/docs/gpu/)
+- [Агенты](https://runcapsule.io/ru/docs/agent/)
 - [Выпуски](https://runcapsule.io/docs/releases/) (English)
 - [Команды](https://runcapsule.io/ru/docs/cli/)
 - [Описание устройства](https://runcapsule.io/ru/docs/design/)

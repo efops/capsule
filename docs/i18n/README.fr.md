@@ -152,6 +152,7 @@ Non. capsule est jeune, écrite par un seul auteur, et n'a pas fait l'objet d'un
 - [Installation](https://runcapsule.io/fr/docs/install/)
 - [Mise à l'échelle](https://runcapsule.io/fr/docs/scaling/)
 - [GPU](https://runcapsule.io/fr/docs/gpu/)
+- [Agents](https://runcapsule.io/fr/docs/agent/)
 - [Versions](https://runcapsule.io/docs/releases/) (English)
 - [Commandes](https://runcapsule.io/fr/docs/cli/)
 - [Référence de conception](https://runcapsule.io/fr/docs/design/)

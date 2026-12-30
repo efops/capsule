@@ -1,7 +1,7 @@
 # Demos
 
-Five scripts that show capsule doing what it says, and a sixth that runs a
-real application. Each of the five makes its own
+Six scripts that show capsule doing what it says, and a seventh that runs a
+real application. Each of the six makes its own
 capsules in a temporary folder, with settings and data of its own, prints
 every command before running it, and removes all of it when it ends. Nothing
 of the host's own capsule settings is read or changed.
@@ -99,3 +99,20 @@ them, and `capsule dashboard`, which prints an address to open. Ctrl-C ends it.
 
 From another machine, reach the dashboard through SSH:
 `ssh -L 7070:127.0.0.1:7070 <host>`, then open the printed address.
+
+## agent.sh
+
+A tool for an agent. Unlike the first ones it needs `curl` and `python3`,
+and its first run downloads about 55 MB into `examples/.cache`. It builds
+[`examples/agent-tool`](../examples/README.md#agent-tool-a-tool-for-an-agent),
+Python in a capsule with a workspace, no network and ten seconds for each
+call, runs one program by hand, then lets an agent's program send seven
+through the tool server: three run, the network, a file of the host and a
+write outside the workspace are refused, and a loop is ended at its time
+limit. The signed log shows every call, and a tool changed after sealing is
+refused. [docs/AGENT.md](../docs/AGENT.md) goes through it;
+[the same as a video](https://runcapsule.io/demo/#agent).
+
+![What demo/agent.sh prints](agent.svg)
+
+The recording is of Ubuntu 26.04, without root.

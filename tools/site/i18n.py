@@ -43,6 +43,8 @@ DOCS = [
      "How a capsule scales: limits changed while it runs, memory that grows before it runs out, replicas added under load behind one port, and fleets that scale and heal with no control plane."),
     ("docs/GPU.md", "docs/gpu", "GPUs", "GPUs in capsule: giving a sealed capsule the host's graphics processors",
      "How a capsule asks for the host's NVIDIA GPUs in its manifest, what it is given of the driver, what the host needs, when it is refused, and what is not there yet."),
+    ("docs/AGENT.md", "docs/agent", "Agents", "Tools for an agent: letting an agent run code in a sealed capsule",
+     "How to give an agent a sealed capsule to run code in: the tool, the tool server, what the code cannot reach, what is recorded, and what capsule does not do."),
     ("docs/RELEASING.md", "docs/releases", "Releases", "capsule versions, release candidates and how releases are made",
      "What a capsule version number promises, what a release candidate is and how to try one, how to check a download, and how a release is built, tested and published."),
     ("docs/CLI.md", "docs/cli", "Commands", "capsule commands and options",
@@ -67,7 +69,7 @@ DOCS = [
     ("PRIVACY.md", "privacy", "Privacy", "Privacy on runcapsule.io",
      "What runcapsule.io and capsule do with your data: no cookies, no analytics, nothing loaded from other companies, and a program that reports to nobody."),
 ]
-MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
+MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
 # These grow with every release; they are in English in every language, and the menus say so.
 ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]

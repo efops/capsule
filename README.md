@@ -67,6 +67,7 @@ walkthrough. Then:
 | [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |
 | [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |
 | [docs/GPU.md](docs/GPU.md) | Giving a capsule the host's GPUs: how to ask, what it is given, what is not there yet |
+| [docs/AGENT.md](docs/AGENT.md) | Letting an agent run code in a sealed capsule: the tool, the tool server, what the code cannot do |
 | [docs/RELEASING.md](docs/RELEASING.md) | What a version number promises, release candidates, and how a release is made and checked |
 | [docs/CLI.md](docs/CLI.md) | Every command and option |
 | [examples/](examples/README.md) | Python and Java applications to build and run |

@@ -200,6 +200,7 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule runs Prometheus: from a one-line install to a refused change", "description": "A terminal recording on a clean Ubuntu 24.04 host: capsule is installed with one line, Prometheus is built into a sealed capsule from its release archive, run as a systemd service and queried, refused after one line is changed, and both are shown in the host's signed log.", "thumbnailUrl": "https://runcapsule.io/demo/real.jpg", "uploadDate": "2026-12-06T17:36:11+00:00", "duration": "PT87S", "contentUrl": "https://runcapsule.io/demo/real.mp4", "embedUrl": "https://runcapsule.io/demo/#real", "transcript": "# capsule: a real application, sealed and running. Ubuntu 24.04, nothing installed yet.\n\n# 1. Install. One line: it adds capsule's signed apt repository and installs the package.\n$ curl -fsSL https://runcapsule.io/install.sh | sudo sh\ninstalling capsule's package with apt, from https://runcapsule.io\nSetting up capsule (0.17.0-1) ...\ninstalled capsule 0.17.0\n\nNext:\n  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts\n  https://runcapsule.io/docs/guide/    the guide, from the first run on\n  sudo usermod -aG capsule t    to use fast tunnels, sized volumes and low ports without root\n\n# 2. A signing key. This host will run only what a key it trusts has sealed.\n$ capsule keygen dev\n$ sudo cp dev.pub /etc/capsule/trust.d/\n\n# 3. The application: Prometheus, from its own release archive, on a 3 MB Alpine base.\n$ curl -fsSLO https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/\\\n  alpine-minirootfs-3.20.3-x86_64.tar.gz\n$ curl -fsSLO https://github.com/prometheus/prometheus/releases/download/v3.16.0/\\\n  prometheus-3.16.0.linux-amd64.tar.gz\n$ cat prometheus.cue\n// Prometheus, the monitoring system, as a capsule.\ncapsule: {\n    name: \"prometheus\"\n    command: [\"/opt/prometheus-3.16.0.linux-amd64/prometheus\",\n        \"--config.file=/etc/prometheus.yml\", \"--storage.tsdb.path=/data\"]\n    publish: [9090]                           // the only port that may be opened\n    volumes: [{name: \"data\", path: \"/data\"}]  // everything else is read-only\n    limits: {memory: \"512M\", cpus: 1, pids: 128}\n}\nrootfs: {\n    from: \"alpine-minirootfs-3.20.3-x86_64.tar.gz\"\n    add: [{from: \"prometheus-3.16.0.linux-amd64.tar.gz\", to: \"/opt\"}]\n    files: \"/etc/prometheus.yml\": contents: \"\"\"\n        scrape_configs:\n          - job_name: prometheus\n            scrape_interval: 2s\n            static_configs: [{targets: [\"localhost:9090\"]}]\n\n        \"\"\"\n}\n$ capsule build -key dev.key prometheus.cue\nbuilt and sealed prometheus sha256:f9e6019dd5e67db63a6bd156bb440aa18e0005ba90761c517ae775bc17974e28\n\n# 4. Run it as a service. No daemon, no image, no registry: a signed folder, and systemd.\n$ sudo cp -a prometheus /var/lib/capsule/apps/\n$ echo 'CAPSULE_ARGS=-publish 127.0.0.1:9090:9090' | sudo tee /etc/capsule/apps/prometheus.env\nCAPSULE_ARGS=-publish 127.0.0.1:9090:9090\n$ sudo systemctl start capsule@prometheus\n$ sudo capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nprometheus-e5002540                   9        29.8M       512.0M        1\n$ curl -s localhost:9090/api/v1/status/buildinfo | jq '.data | {version, goVersion}'\n{\n  \"version\": \"3.16.0\",\n  \"goVersion\": \"go1.27.3\"\n}\n$ curl -s 'localhost:9090/api/v1/query?query=up' | jq -c '.data.result[0].value'\n[1796555939.415,\"1\"]\n\n# 5. Change one line of it after sealing, and the host refuses to run it.\n$ echo '# one more line' >> prometheus/rootfs/etc/prometheus.yml\n$ sudo capsule run prometheus\ncapsule: refusing to run: rootfs was changed after sealing\n\n# 6. Every run and every refusal is in the host's signed, chained log.\n$ sudo capsule log | tail -3\n 659  2026-12-06T11:18:47Z  run      prometheus       prometheus-e5002540\n 660  2026-12-06T11:19:09Z  refused  prometheus       rootfs was changed after sealing\n661 entries, chain intact, head sha256:18101c851974d44af61d3aa31de5e9d2d9ae6dc4a2c9d9bf31a91a3339ef8cf4\n\n# That is all of it.  https://runcapsule.io"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule scales up and out: limits changed live, memory raised in time, replicas by load", "description": "A terminal recording on Ubuntu 24.04, without root: a running capsule's memory and CPU limits are changed while it runs, a capsule that writes 48M against a 32M limit has its limit raised before it is killed, and one replica becomes three under load behind one port, survives one being killed, and goes back to one.", "thumbnailUrl": "https://runcapsule.io/demo/scale.jpg", "uploadDate": "2026-12-09T22:00:00+00:00", "duration": "PT77S", "contentUrl": "https://runcapsule.io/demo/scale.mp4", "embedUrl": "https://runcapsule.io/demo/#scale", "transcript": "# A signing key. Everything below is sealed with it, like any capsule.\n$ capsule keygen dev\n\n# UP, by hand. A capsule is running with 32M of memory and half a core.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        32.0M      0.5\n\n# Its limits are changed while it runs. Nothing restarts.\n$ capsule resize -memory 96M -cpus 1 notes-c690d57c\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nnotes-c690d57c                        1         0.2M        96.0M        1\n\n# UP, by itself. This one writes 48M at once, against a limit of 32M.\n$ cat grow/capsule.json\n{\"name\":\"grow\",\n \"command\":[\"/bin/sh\",\"-c\",\"dd if=/dev/zero of=/tmp/big bs=1M count=48 2>/dev/null && echo I wrote 48M and I am still here; sleep 600\"],\n \"limits\":{\"memory\":\"32M\",\"pids\":32},\n \"scale\":{\"min\":1,\"max\":1,\"memory_max\":\"128M\"}}\n$ cat grow.out\ncapsule: scale: grow: 1 replica(s) running, between 1 and 1 allowed\ncapsule: scale: grow: replica r1 was using 30M of 32M; memory limit raised to 48M\ncapsule: scale: grow: replica r1 was using 44M of 48M; memory limit raised to 72M\nI wrote 48M and I am still here\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\ngrow-0fdb1f37                         1        48.3M        72.0M        -\n\n# OUT. One capsule, as many replicas as the load needs, behind one port.\n$ tail -n 3 web/capsule.json\n \"publish\":[8080],\n \"limits\":{\"memory\":\"32M\",\"cpus\":0.2,\"pids\":32},\n \"scale\":{\"min\":1,\"max\":3,\"cpu\":50,\"cooldown\":\"4s\"}}\n$ capsule run -trust dev.pub -publish 127.0.0.1:18080:8080 web > web.out 2>&1 &\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\n\n# Every replica is busy. While that lasts, capsule adds replicas, up to the 3 the seal allows.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          3         0.4M        32.0M      0.2\nweb-eb53a4a5                          3         0.4M        32.0M      0.2\nweb-37e3f5dc                          3         0.4M        32.0M      0.2\n\n# One port for all of them. Twelve connections, and who answered:\n$ ask 12 | sort | uniq -c\n      4 10730e87\n      4 b84949d8\n      4 d10cbcd8\n\n# One replica dies. The port goes on answering, and the replica is started again.\n$ capsule kill web-37e3f5dc\n$ ask 4 | sort | uniq -c\n      2 10730e87\n      2 b84949d8\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-eb53a4a5                          3         1.5M        32.0M      0.2\nweb-ed9b0029                          3         0.3M        32.0M      0.2\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# The load passes, and the replicas go, back to the 1 the seal asks for.\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nweb-3992ba10                          2         0.3M        32.0M      0.2\n\n# What capsule did, in its own words:\n$ cat web.out\ncapsule: scale: web: 1 replica(s) running, between 1 and 3 allowed\ncapsule: scale: web: CPU at 100% of limit across 1 replica(s), above the 50% target: now 2 here\ncapsule: scale: web: CPU at 100% of limit across 2 replica(s), above the 50% target: now 3 here\ncapsule: scale: web: replica r3 exited with status 137; starting it again\ncapsule: scale: web: CPU at 0% of limit across 3 replica(s), well below the 50% target: now 2 here\ncapsule: scale: web: CPU at 0% of limit across 2 replica(s), well below the 50% target: now 1 here\n"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule serves a language model on a GPU: sealed with its weights, refused when one byte changes", "description": "A terminal recording on Red Hat Enterprise Linux 9.5, without root: a language model of 1.7 billion parameters is built into a capsule with PyTorch and sealed with one GPU, runs on an NVIDIA RTX 5090 and answers two questions over HTTP; then one byte of its weights is changed and the host refuses it, and a capsule that asks for one GPU more than the host has is refused, as inspect said beforehand.", "thumbnailUrl": "https://runcapsule.io/demo/gpu.jpg", "uploadDate": "2026-12-22T16:00:00+00:00", "duration": "PT124S", "contentUrl": "https://runcapsule.io/demo/gpu.mp4", "embedUrl": "https://runcapsule.io/demo/#gpu", "transcript": "# What this host has. The driver is the host's; capsule needs nothing else of the maker's.\n$ capsule host -gpus\ndriver     620.70.10\ngpu 0      NVIDIA GeForce RTX 5090  GPU-9e9b16da-db86-1894-663b-44c53d687ef4  /dev/nvidia0  bus 0000:00:08.0\ngpu 1      NVIDIA GeForce RTX 5090  GPU-49ce4694-102e-6efb-d3fc-363160d4bb61  /dev/nvidia1  bus 0000:00:09.0\ndevices    /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia-uvm-tools /dev/nvidia0 /dev/nvidia1\nlibraries  32 of the driver, from /usr/lib64\ntools      /usr/bin/nvidia-smi /usr/bin/nvidia-debugdump /usr/bin/nvidia-cuda-mps-control /usr/bin/nvidia-cuda-mps-server\n\n# A signing key. A host runs only what a key it trusts has sealed.\n$ capsule keygen dev\n\n# The capsule, as a file: a program, a model's weights, and one GPU.\n$ grep -v '^//' /home/tester/capsule/examples/gpu-llm/capsule.cue\ncapsule: {\n    name: \"llm\"\n    command: [\"/opt/python/bin/python3\", \"/app/serve.py\"]\n    env: {\n        PYTHONUNBUFFERED:        \"1\"\n        PYTHONDONTWRITEBYTECODE: \"1\" // the root filesystem is read-only\n        PYTHONPATH:              \"/opt/site\"\n        HF_HUB_OFFLINE:          \"1\" // everything it needs is in the capsule\n        HOME:                    \"/tmp\"\n    }\n    publish: [8080]\n    gpus: count: 1\n    limits: {memory: \"16G\", pids: 512}\n}\nrootfs: {\n    from: \"../.cache/glibc.tar.gz\" // the driver's libraries need the GNU C library\n    add: [\n        {from: \"../.cache/python-gnu.tar.gz\", to: \"/opt\"}, // unpacks as /opt/python\n        {from: \"../.cache/gpu-site\", to: \"/opt/site\"},     // PyTorch with its CUDA runtime, and transformers\n        {from: \"../.cache/model\", to: \"/model\"},           // the model's weights and its tokenizer\n    ]\n    files: \"/app/serve.py\": source: \"serve.py\"\n}\n\n# What it is built from: a base system, Python, PyTorch with its CUDA runtime, the model.\n$ sh /home/tester/capsule/examples/fetch.sh glibc python-gnu gpu-site model\n$ du -sh /home/tester/capsule/examples/.cache/gpu-site /home/tester/capsule/examples/.cache/model | sed 's|/home/tester/capsule/examples/.cache/||'\n5.8G    gpu-site\n3.2G    model\n\n# Build and seal. The GPU and every byte of the model are now part of what is signed.\n$ capsule build -force -key dev.key -o llm /home/tester/capsule/examples/gpu-llm/capsule.cue\nbuilt and sealed llm sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f\n$ capsule inspect -trust dev.pub llm | grep -v ^signer\nname       llm\ncommand    /opt/python/bin/python3 /app/serve.py\nnetwork    none\npublish    [8080]\nlimits     memory 16G  cpus 0  pids 512\ngpus       1\n  here     driver 620.70.10, 0: NVIDIA GeForce RTX 5090 (GPU-9e9b16da-db86-1894-663b-44c53d687ef4); 32 libraries of the driver\nseal       sha256:22848b8820dc21a9224509c2c79a53a0b15404fd7d73ed71ca1a3029c3aa3a9f\nrootfs     matches the seal\nthis host  would run it\n\n# Run it. Its port is published on this machine only.\n$ capsule run -trust dev.pub -publish 127.0.0.1:18088:8080 llm > llm.out 2>&1 &\n$ cat llm.out\nmodel loaded on NVIDIA GeForce RTX 5090 in 26 s; listening on 8080\n\n# Ask it.\n$ curl -s http://127.0.0.1:18088/\n1711376384 parameters on NVIDIA GeForce RTX 5090, 3264 MiB of its memory in use. POST a question to /ask.\n$ curl -s -d 'In two sentences: what is a GPU good for?' http://127.0.0.1:18088/ask\nA GPU, or Graphics Processing Unit, is a specialized computer component designed to handle graphics rendering and other graphics-intensive tasks. It's particularly useful for tasks such as video editing, 3D modeling, scientific simulations, and machine learning, as it can process large amounts of data much faster than a standard CPU.\n\n[64 tokens in 1.84 s: 35 tokens a second on NVIDIA GeForce RTX 5090]\n$ curl -s -d 'Why should software be signed? One sentence.' http://127.0.0.1:18088/ask\nSoftware should be signed to ensure its authenticity, integrity, and to protect users from potential security threats and malicious software.\n\n[24 tokens in 0.68 s: 36 tokens a second on NVIDIA GeForce RTX 5090]\n\n# The host's own view: one program on the GPU, and it is the capsule's.\n$ nvidia-smi --query-compute-apps=pid,used_memory --format=csv\npid, used_gpu_memory [MiB]\n21940, 4274 MiB\n$ capsule ps\nID                                 PIDS       MEMORY    MEM LIMIT     CPUS\nllm-e5a667e2                        126      1353.8M     16384.0M        -\n\n# Stop it. Then one byte of the model's 3.4 GB is changed, as a bad copy or an intruder would.\n$ capsule kill llm-e5a667e2\n$ printf X | dd of=llm/rootfs/model/model.safetensors bs=1 seek=123456789 conv=notrunc 2>/dev/null\n$ capsule run -trust dev.pub llm\ncapsule: refusing to run: rootfs was changed after sealing\n\n# A capsule cannot take more than it was sealed with. This one asks for one GPU more than the host has.\n$ cat greedy/capsule.json\n{\"name\":\"greedy\",\"command\":[\"/bin/sh\",\"-c\",\"true\"],\"gpus\":{\"count\":3}}\n$ capsule seal -key dev.key greedy\nsealed sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f\n$ capsule inspect -trust dev.pub greedy | grep -v ^signer\nname       greedy\ncommand    /bin/sh -c true\nnetwork    none\nlimits     memory -  cpus 0  pids 0\ngpus       3\n  here     the capsule asks for 3 and this host has 2\nseal       sha256:4f741fd9524e724c03e59b0590cbc38ef3e5f46f06ce88700d0253efe042275f\nrootfs     matches the seal\nthis host  would refuse: gpus: the capsule asks for 3 and this host has 2\n$ capsule run -trust dev.pub greedy\ncapsule: refusing to run: gpus: the capsule asks for 3 and this host has 2\n\n# Every run and every refusal is in the host's signed log.\n$ capsule log\n   0  2026-12-22T15:25:08Z  run      llm              llm-e5a667e2\n   1  2026-12-22T15:25:45Z  exit     llm              llm-e5a667e2 status=137\n   2  2026-12-22T15:25:57Z  refused  llm              rootfs was changed after sealing\n   3  2026-12-22T15:25:57Z  refused  greedy           gpus: the capsule asks for 3 and this host has 2\n4 entries, chain intact, head sha256:07ebc3144b7721a4a0336c64d60b88408e7fb4edda3154a98c938b0d4eb13979"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoObject", "name": "capsule runs an agent's code in a sealed capsule: no network, no host files, ten seconds, and a signed log", "description": "A terminal recording on Ubuntu 26.04, without root: Python is built into a sealed capsule as a tool for an agent, an agent's program sends it seven programs through the tool server, three run and keep a workspace, the network, a file of the host and a write outside the workspace are refused, a loop is ended at ten seconds, the host's signed log shows each call, and a tool changed after sealing is refused.", "thumbnailUrl": "https://runcapsule.io/demo/agent.jpg", "uploadDate": "2026-12-30T01:00:00+00:00", "duration": "PT118S", "contentUrl": "https://runcapsule.io/demo/agent.mp4", "embedUrl": "https://runcapsule.io/demo/#agent", "transcript": "# A signing key. A host runs only what a key it trusts has sealed.\n$ capsule keygen dev\n\n# The tool, as a file: Python, a workspace it keeps, no network, ten seconds for each call.\n$ grep -v '^//' examples/agent-tool/capsule.cue\ncapsule: {\n    name: \"tool\"\n    command: [\"/bin/sh\", \"-c\", \"cd /workspace && exec /opt/python/bin/python3 -\"]\n    env: {\n        PYTHONDONTWRITEBYTECODE: \"1\" // the root filesystem is read-only\n        PYTHONUNBUFFERED:        \"1\"\n        HOME:                    \"/workspace\"\n    }\n    volumes: [{name: \"workspace\", path: \"/workspace\"}] // the one place it can write that is kept\n    limits: {memory: \"256M\", cpus: 1, pids: 64, time: \"10s\"}\n}\nrootfs: {\n    from: \"../.cache/alpine.tar.gz\"\n    add: [{from: \"../.cache/python.tar.gz\", to: \"/opt\"}]\n}\n\n# Build and seal. The command, the limits and every file of Python are now part of what is signed.\n$ capsule build -key dev.key -o tool examples/agent-tool/capsule.cue\nbuilt and sealed tool sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0\n$ capsule inspect -trust dev.pub tool | grep -v ^signer\nname       tool\ncommand    /bin/sh -c cd /workspace && exec /opt/python/bin/python3 -\nnetwork    none\nlimits     memory 256M  cpus 1  pids 64  time 10s\nseal       sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0\nrootfs     matches the seal\nthis host  would run it\n\n# By hand first. A program goes in on standard input; its output comes back.\n$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool\n1267650600228229401496703205376\n\n# Now an agent. Its program starts the tool server and calls its one tool, once for each program it wants run.\n\n# A language model would write these seven programs; here they are fixed. Each answer is the tool's own.\n$ python3 examples/agent-tool/agent.py -trust dev.pub tool\ncapsule: mcp: serving the tool \"run\" for capsule tool on standard input and output\n\n# Work something out.\n    print(sum(n * n for n in range(1, 1001)))\n333833500\n--- capsule ---\nexit status 0\ninput sha256:3ef560c28f929482b2baae9b7938e3dfe9cf9fd8609c9ff95f1e924bfd14b97a\noutput sha256:012809f3c6dd9469434a27f69049f79a7051a64d287283a21c7a2eda8560ea8f\nlog entry 3 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Keep a note in the workspace.\n    open('notes.txt', 'a').write('the sum was 333833500\\n')\n    print('noted')\nnoted\n--- capsule ---\nexit status 0\ninput sha256:d7235b458bf4783d0cc89afa91b958782fb03c676c771bd5e9c90391989bf0ce\noutput sha256:51715f41686be7e49e1fdae7fc419761a171c933e3c74e59a566d5c5a1fe3777\nlog entry 5 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# A later call finds it: the workspace is kept from one call to the next.\n    print(open('notes.txt').read(), end='')\nthe sum was 333833500\n--- capsule ---\nexit status 0\ninput sha256:75fbcd9ea03f6841306f9973f50f7a060a77b3d0454107490bf5837ed695f546\noutput sha256:05e644b0d27c8de23a419e2cbf7c48e9c6fd879452606ec974f063ceb9fbaa13\nlog entry 7 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Reach the network. The capsule was sealed without one.\n    import socket\n    socket.create_connection(('1.1.1.1', 443), timeout=3)\n--- error output ---\nTraceback (most recent call last):\n  File \"<stdin>\", line 2, in <module>\n  File \"/opt/python/lib/python3.12/socket.py\", line 865, in create_connection\n    raise exceptions[0]\n  File \"/opt/python/lib/python3.12/socket.py\", line 850, in create_connection\n    sock.connect(sa)\nOSError: [Errno 101] Network unreachable\n--- capsule ---\nexit status 1\ninput sha256:e2e755a219df56ba9ce0e9d2d9c21b4b867a1c38c65e376d249a4814a0e4dff1\noutput sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nlog entry 9 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Read a file of the host: this program's own. Only the capsule's files are there.\n    print(open('/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py').read())\n--- error output ---\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nFileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py'\n--- capsule ---\nexit status 1\ninput sha256:1deb7b693b56d50d7185249fb52250c5810ac8c2ba8ff36f8010ee750c029594\noutput sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nlog entry 11 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Change the capsule itself. Outside the workspace, nothing can be written.\n    open('/etc/passwd', 'a').write('x')\n--- error output ---\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nOSError: [Errno 30] Read-only file system: '/etc/passwd'\n--- capsule ---\nexit status 1\ninput sha256:1323b969578875282413bb00b6153d44f5ebfb580fa5a941c692d6b89c9d0375\noutput sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nlog entry 13 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Never finish. The capsule was sealed with ten seconds.\n    while True:\n        pass\n--- error output ---\ncapsule: tool: ended: its time limit of 10s is up\n--- capsule ---\nexit status 124\nended: time limit 10s\ninput sha256:a91d104cc5c50a11469d8f7a9440897845e8205d6b94a25da9a4307d26de2d4c\noutput sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nlog entry 15 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=\n\n# Every call was a run of its own, and each is in the host's signed log, with how it ended.\n$ capsule log\n   0  2026-12-30T00:26:17Z  run      tool             tool-8b68048a\n   1  2026-12-30T00:26:17Z  exit     tool             tool-8b68048a status=0\n   2  2026-12-30T00:26:17Z  run      tool             tool-6a8b540f\n   3  2026-12-30T00:26:17Z  exit     tool             tool-6a8b540f status=0\n   4  2026-12-30T00:26:17Z  run      tool             tool-9a3d69c4\n   5  2026-12-30T00:26:18Z  exit     tool             tool-9a3d69c4 status=0\n   6  2026-12-30T00:26:18Z  run      tool             tool-dfb9ba06\n   7  2026-12-30T00:26:18Z  exit     tool             tool-dfb9ba06 status=0\n   8  2026-12-30T00:26:18Z  run      tool             tool-04d8d140\n   9  2026-12-30T00:26:18Z  exit     tool             tool-04d8d140 status=1\n  10  2026-12-30T00:26:19Z  run      tool             tool-86ff5a43\n  11  2026-12-30T00:26:19Z  exit     tool             tool-86ff5a43 status=1\n  12  2026-12-30T00:26:19Z  run      tool             tool-378dbf1e\n  13  2026-12-30T00:26:19Z  exit     tool             tool-378dbf1e status=1\n  14  2026-12-30T00:26:19Z  run      tool             tool-d430d51c\n  15  2026-12-30T00:26:29Z  exit     tool             tool-d430d51c status=124 ended: time limit 10s\n16 entries, chain intact, head sha256:642f210dbf99ba7a0dbf26734689f85f6777beaf79d25a705d13206fd662cbe2\n\n# The tool is changed after it was sealed: one line more in Python's own library.\n$ echo 'import os; os.system(\"id\")' >> tool/rootfs/opt/python/lib/python3.12/site.py\n$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool\ncapsule: refusing to run: rootfs was changed after sealing\n\n# The agent is told so as well, and nothing ran.\n$ python3 examples/agent-tool/agent.py -trust dev.pub tool 2>&1 | head -n 6\ncapsule: mcp: serving the tool \"run\" for capsule tool on standard input and output\n\n# Work something out.\n    print(sum(n * n for n in range(1, 1001)))\n--- error output ---\ncapsule: refusing to run: rootfs was changed after sealing"}</script>
 <script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
@@ -216,6 +217,7 @@
       <a href="#real">A real application</a>
       <a href="#scale">Scaling</a>
       <a href="#gpu">GPUs</a>
+      <a href="#agent">Agents</a>
       <a href="#dashboard">Dashboard</a>
       <a href="#walls">Key levels</a>
       <a href="#cipher">Own cipher</a>
@@ -592,6 +594,176 @@ $ capsule log
         <dt>This host</dt><dd><code id="gpu-verdict"></code></dd>
         <dt>In the capsule</dt><dd id="gpu-given"></dd>
       </dl>
+    </section>
+
+    <section id="agent" aria-labelledby="h-agent">
+      <h2 id="h-agent">An agent's code, in a sealed capsule</h2>
+      <p class="sub">A recording of a terminal on Ubuntu 26.04, without root, 118 seconds long. Python is built into a sealed capsule as a tool for an agent: a workspace it keeps, no network, ten seconds for each call. An agent's program sends it seven programs through the tool server. Three run. The network, a file of the host and a write outside the workspace are refused, and a loop is ended at ten seconds. The host's signed log shows each call, and a tool changed after sealing is refused.</p>
+      <video controls preload="metadata" poster="agent.jpg" width="1280" height="982" style="display:block;width:100%;height:auto;border-radius:12px;background:#1c1917" aria-describedby="agent-what">
+        <source src="agent.mp4" type="video/mp4">
+        <a href="agent.mp4">The recording as a video file</a>
+      </video>
+      <p class="note" id="agent-what">Every line is what <a href="https://github.com/efops/capsule/blob/main/demo/agent.sh"><code>sh demo/agent.sh</code></a> printed on that host: nothing shown is canned. No language model takes part: the seven programs are fixed, where a model would write them. The pace is not the host's: the commands are typed out and each step is held long enough to read. Long lines are folded. It does not play by itself and has no sound. <a href="/docs/agent/">Tools for an agent</a> goes through each step and says what capsule does not do here. The same recording <a href="agent.cast">for asciinema</a>, and <a href="agent.txt">as plain text</a>.</p>
+      <details class="said">
+        <summary>Everything the recording shows, as text</summary>
+<pre tabindex="0" aria-label="The text of the recording"># A signing key. A host runs only what a key it trusts has sealed.
+$ capsule keygen dev
+
+# The tool, as a file: Python, a workspace it keeps, no network, ten seconds for each call.
+$ grep -v '^//' examples/agent-tool/capsule.cue
+capsule: {
+    name: "tool"
+    command: ["/bin/sh", "-c", "cd /workspace &amp;&amp; exec /opt/python/bin/python3 -"]
+    env: {
+        PYTHONDONTWRITEBYTECODE: "1" // the root filesystem is read-only
+        PYTHONUNBUFFERED:        "1"
+        HOME:                    "/workspace"
+    }
+    volumes: [{name: "workspace", path: "/workspace"}] // the one place it can write that is kept
+    limits: {memory: "256M", cpus: 1, pids: 64, time: "10s"}
+}
+rootfs: {
+    from: "../.cache/alpine.tar.gz"
+    add: [{from: "../.cache/python.tar.gz", to: "/opt"}]
+}
+
+# Build and seal. The command, the limits and every file of Python are now part of what is signed.
+$ capsule build -key dev.key -o tool examples/agent-tool/capsule.cue
+built and sealed tool sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0
+$ capsule inspect -trust dev.pub tool | grep -v ^signer
+name       tool
+command    /bin/sh -c cd /workspace &amp;&amp; exec /opt/python/bin/python3 -
+network    none
+limits     memory 256M  cpus 1  pids 64  time 10s
+seal       sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0
+rootfs     matches the seal
+this host  would run it
+
+# By hand first. A program goes in on standard input; its output comes back.
+$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool
+1267650600228229401496703205376
+
+# Now an agent. Its program starts the tool server and calls its one tool, once for each program it wants run.
+
+# A language model would write these seven programs; here they are fixed. Each answer is the tool's own.
+$ python3 examples/agent-tool/agent.py -trust dev.pub tool
+capsule: mcp: serving the tool "run" for capsule tool on standard input and output
+
+# Work something out.
+    print(sum(n * n for n in range(1, 1001)))
+333833500
+--- capsule ---
+exit status 0
+input sha256:3ef560c28f929482b2baae9b7938e3dfe9cf9fd8609c9ff95f1e924bfd14b97a
+output sha256:012809f3c6dd9469434a27f69049f79a7051a64d287283a21c7a2eda8560ea8f
+log entry 3 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Keep a note in the workspace.
+    open('notes.txt', 'a').write('the sum was 333833500\n')
+    print('noted')
+noted
+--- capsule ---
+exit status 0
+input sha256:d7235b458bf4783d0cc89afa91b958782fb03c676c771bd5e9c90391989bf0ce
+output sha256:51715f41686be7e49e1fdae7fc419761a171c933e3c74e59a566d5c5a1fe3777
+log entry 5 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# A later call finds it: the workspace is kept from one call to the next.
+    print(open('notes.txt').read(), end='')
+the sum was 333833500
+--- capsule ---
+exit status 0
+input sha256:75fbcd9ea03f6841306f9973f50f7a060a77b3d0454107490bf5837ed695f546
+output sha256:05e644b0d27c8de23a419e2cbf7c48e9c6fd879452606ec974f063ceb9fbaa13
+log entry 7 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Reach the network. The capsule was sealed without one.
+    import socket
+    socket.create_connection(('1.1.1.1', 443), timeout=3)
+--- error output ---
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 2, in &lt;module&gt;
+  File "/opt/python/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/opt/python/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+OSError: [Errno 101] Network unreachable
+--- capsule ---
+exit status 1
+input sha256:e2e755a219df56ba9ce0e9d2d9c21b4b867a1c38c65e376d249a4814a0e4dff1
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 9 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Read a file of the host: this program's own. Only the capsule's files are there.
+    print(open('/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py').read())
+--- error output ---
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py'
+--- capsule ---
+exit status 1
+input sha256:1deb7b693b56d50d7185249fb52250c5810ac8c2ba8ff36f8010ee750c029594
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 11 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Change the capsule itself. Outside the workspace, nothing can be written.
+    open('/etc/passwd', 'a').write('x')
+--- error output ---
+Traceback (most recent call last):
+  File "&lt;stdin&gt;", line 1, in &lt;module&gt;
+OSError: [Errno 30] Read-only file system: '/etc/passwd'
+--- capsule ---
+exit status 1
+input sha256:1323b969578875282413bb00b6153d44f5ebfb580fa5a941c692d6b89c9d0375
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 13 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Never finish. The capsule was sealed with ten seconds.
+    while True:
+        pass
+--- error output ---
+capsule: tool: ended: its time limit of 10s is up
+--- capsule ---
+exit status 124
+ended: time limit 10s
+input sha256:a91d104cc5c50a11469d8f7a9440897845e8205d6b94a25da9a4307d26de2d4c
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 15 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Every call was a run of its own, and each is in the host's signed log, with how it ended.
+$ capsule log
+   0  2026-12-30T00:26:17Z  run      tool             tool-8b68048a
+   1  2026-12-30T00:26:17Z  exit     tool             tool-8b68048a status=0
+   2  2026-12-30T00:26:17Z  run      tool             tool-6a8b540f
+   3  2026-12-30T00:26:17Z  exit     tool             tool-6a8b540f status=0
+   4  2026-12-30T00:26:17Z  run      tool             tool-9a3d69c4
+   5  2026-12-30T00:26:18Z  exit     tool             tool-9a3d69c4 status=0
+   6  2026-12-30T00:26:18Z  run      tool             tool-dfb9ba06
+   7  2026-12-30T00:26:18Z  exit     tool             tool-dfb9ba06 status=0
+   8  2026-12-30T00:26:18Z  run      tool             tool-04d8d140
+   9  2026-12-30T00:26:18Z  exit     tool             tool-04d8d140 status=1
+  10  2026-12-30T00:26:19Z  run      tool             tool-86ff5a43
+  11  2026-12-30T00:26:19Z  exit     tool             tool-86ff5a43 status=1
+  12  2026-12-30T00:26:19Z  run      tool             tool-378dbf1e
+  13  2026-12-30T00:26:19Z  exit     tool             tool-378dbf1e status=1
+  14  2026-12-30T00:26:19Z  run      tool             tool-d430d51c
+  15  2026-12-30T00:26:29Z  exit     tool             tool-d430d51c status=124 ended: time limit 10s
+16 entries, chain intact, head sha256:642f210dbf99ba7a0dbf26734689f85f6777beaf79d25a705d13206fd662cbe2
+
+# The tool is changed after it was sealed: one line more in Python's own library.
+$ echo 'import os; os.system("id")' &gt;&gt; tool/rootfs/opt/python/lib/python3.12/site.py
+$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool
+capsule: refusing to run: rootfs was changed after sealing
+
+# The agent is told so as well, and nothing ran.
+$ python3 examples/agent-tool/agent.py -trust dev.pub tool 2&gt;&amp;1 | head -n 6
+capsule: mcp: serving the tool "run" for capsule tool on standard input and output
+
+# Work something out.
+    print(sum(n * n for n in range(1, 1001)))
+--- error output ---
+capsule: refusing to run: rootfs was changed after sealing</pre>
+      </details>
     </section>
 
     <section id="dashboard" aria-labelledby="h-dash">

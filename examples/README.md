@@ -1,6 +1,6 @@
 # Example capsules
 
-Four small applications, each built from a CUE file and its source code.
+Five small applications, each built from a CUE file and its source code.
 
 | Example | What it shows | Runtime |
 |---|---|---|
@@ -8,10 +8,11 @@ Four small applications, each built from a CUE file and its source code.
 | [`python-job`](python-job/) | A batch job that runs once, with a signed receipt | Python 3.12 |
 | [`java-web`](java-web/) | A web service scaled to several replicas behind one port | Java 21 |
 | [`gpu-llm`](gpu-llm/) | A language model answering over HTTP, computed on a GPU | Python 3.12, PyTorch |
+| [`agent-tool`](agent-tool/) | A tool for an agent: it runs the programs it is sent, held to what was sealed | Python 3.12 |
 
-All four work with or without root. `test/examples.sh` builds and runs the
-first three; `gpu-llm` needs a host with an NVIDIA GPU, and `demo/gpu.sh`
-runs it there.
+All five work with or without root. `test/examples.sh` builds and runs all
+but `gpu-llm`, which needs a host with an NVIDIA GPU; `demo/gpu.sh` runs it
+there.
 
 ## Before you start
 
@@ -170,6 +171,39 @@ Two details worth knowing for GPUs:
 
 - The PyTorch that `fetch.sh` installs is the one built for this host's driver. A capsule built on a host with a newer driver may find no GPU on an older one; [docs/GPU.md](../docs/GPU.md) says why.
 - The speed is that of plain `transformers` code, written to be read. A serving engine made for the purpose is several times faster on the same GPU.
+
+## agent-tool: a tool for an agent
+
+```sh
+sh examples/build.sh agent-tool dev.key
+echo 'print(2 ** 100)' | sudo capsule run examples/out/tool
+# 1267650600228229401496703205376
+```
+
+The capsule's command is Python reading a program on its standard input. It
+has no network, a workspace it keeps, and ten seconds for each run.
+
+[`agent.py`](agent-tool/agent.py) is the other side: it starts
+`capsule mcp`, the tool server, and sends it seven programs of the kind an
+agent writes. It needs `python3` on the host and nothing else:
+
+```sh
+python3 examples/agent-tool/agent.py -trust dev.pub examples/out/tool
+```
+
+The first three run, and the third finds the file the second wrote. The
+next three are refused by what was sealed: the network, a file of the host,
+a write outside the workspace. The last never finishes and is ended after
+ten seconds. `capsule log` then shows every call.
+
+[docs/AGENT.md](../docs/AGENT.md) goes through it step by step and says
+what capsule does not do here; `demo/agent.sh` runs all of it.
+
+Things to try:
+
+- Use `Tool` from `agent.py` in your own agent: `tool.run(program)` returns what the program printed and how it ended.
+- Add a package to the tool: put it under `rootfs: add` in `capsule.cue` and build again. The agent cannot install one itself, since the tool is read-only.
+- Change `time: "10s"` in `capsule.cue`. Without `limits.time` the tool server refuses to serve the capsule.
 
 ## Running an example as a service
 
