@@ -278,6 +278,8 @@
   "| `command` | The program and its arguments |": "| `command` | Program ve argümanları |",
   "| `env` | Environment variables |": "| `env` | Ortam değişkenleri |",
   "| `hostname` | Hostname inside; defaults to the name |": "| `hostname` | İçerideki sunucu adı; varsayılan olarak addır |",
+  "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids`, and `time` (`\"10m\"`): how long one run may last |": "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids` ve `time` (`\"10m\"`): bir çalıştırmanın en çok ne kadar sürebileceği |",
+  "| `secrets` | Names of what one run may be handed with `run -secret`, as files under `/run/secrets` |": "| `secrets` | Bir çalıştırmaya `run -secret` ile verilebileceklerin adları; `/run/secrets` altında dosya olarak gelirler |",
   "| `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |": "| `volumes` | `name`, `path` ve isteğe bağlı olarak `size`, `encrypt`, `exec` |",
   "| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |": "| `data` | Ona salt okunur olarak verilen veri kapsülleri: `name`, `path` ve `seal`, `signer` ya da her ikisi |",
   "| `kind` | `\"data\"`: a capsule that holds only files and has no command |": "| `kind` | `\"data\"`: yalnızca dosya tutan ve komutu olmayan bir kapsül |",

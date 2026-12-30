@@ -278,6 +278,8 @@
   "| `command` | The program and its arguments |": "| `command` | 程序及其参数 |",
   "| `env` | Environment variables |": "| `env` | 环境变量 |",
   "| `hostname` | Hostname inside; defaults to the name |": "| `hostname` | 内部的主机名；默认为名称 |",
+  "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids`, and `time` (`\"10m\"`): how long one run may last |": "| `limits` | `memory`（`\"256M\"`）、`cpus`（`1.5`）、`pids`，以及 `time`（`\"10m\"`）：一次运行最长可以持续多久 |",
+  "| `secrets` | Names of what one run may be handed with `run -secret`, as files under `/run/secrets` |": "| `secrets` | 可以用 `run -secret` 交给一次运行的内容的名称，以 `/run/secrets` 下的文件形式提供 |",
   "| `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |": "| `volumes` | `name`、`path`，以及可选的 `size`、`encrypt`、`exec` |",
   "| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |": "| `data` | 以只读方式提供给它的数据胶囊：`name`、`path`，以及 `seal`、`signer` 或两者 |",
   "| `kind` | `\"data\"`: a capsule that holds only files and has no command |": "| `kind` | `\"data\"`：只包含文件、没有命令的胶囊 |",

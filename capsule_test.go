@@ -2185,3 +2185,29 @@ func TestScaleIdle(t *testing.T) {
 		}
 	}
 }
+
+func TestTimeLimitAndSecrets(t *testing.T) {
+	for _, c := range []struct{ more, want string }{
+		{`,"limits":{"time":"10m"}`, ""},
+		{`,"limits":{"time":"1s"},"secrets":["API_TOKEN","db_password"]`, ""},
+		{`,"limits":{"time":"10"}`, "time must be a duration"},
+		{`,"limits":{"time":"500ms"}`, "time must be a duration"},
+		{`,"limits":{"time":"10m"},"scale":{"min":1,"max":1}`, "do not go together"},
+		{`,"secrets":["A","A"]`, "is there twice"},
+		{`,"secrets":["9lives"]`, "is not a name"},
+		{`,"secrets":["a/b"]`, "is not a name"},
+		{`,"secrets":[""]`, "is not a name"},
+	} {
+		var m Manifest
+		if err := json.Unmarshal([]byte(`{"name":"a","command":["/bin/true"]`+c.more+`}`), &m); err != nil {
+			t.Fatal(err)
+		}
+		err := m.validate()
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: refused: %v", c.more, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: got %v, want an error that says %q", c.more, err, c.want)
+		}
+	}
+}

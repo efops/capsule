@@ -33,6 +33,9 @@ type initSpec struct {
 	Address  string // this instance's mesh address, if any
 	Volumes  []volumeMount
 	Manifest Manifest
+	// Secrets are the names of what was handed in for this run. What they
+	// hold is not here: it comes over descriptor 4, once.
+	Secrets []string `json:",omitempty"`
 	// Hugepages is a mount of the host's huge pages the helper made for a
 	// capsule run without root, which cannot make its own.
 	Hugepages string `json:",omitempty"`
@@ -62,9 +65,11 @@ func cmdRun(args []string) error {
 	tissueState := fl.String("tissue", "", "internal: a directory through which a tissue tells this run its role, and how long its lease is good")
 	var publish publishFlag
 	fl.Var(&publish, "publish", "[addr:]hostport:capsuleport, for a port the manifest lists under publish")
+	var secrets secretFlag
+	fl.Var(&secrets, "secret", "NAME=<file>, or NAME for this command's own environment variable of that name: handed to this run only, as /run/secrets/NAME, if the manifest names it under secrets")
 	fl.Parse(args)
 	if fl.NArg() != 1 {
-		return errors.New("usage: capsule run [-trust <pub>] [-publish host:capsule] [-receipt <file>] [mesh flags] <dir>")
+		return errors.New("usage: capsule run [-trust <pub>] [-publish host:capsule] [-secret NAME=<file>] [-receipt <file>] [mesh flags] <dir>")
 	}
 	if os.Geteuid() != 0 {
 		if os.Getenv("CAPSULE_SCOPED") == "" {
@@ -99,6 +104,13 @@ func cmdRun(args []string) error {
 		return fmt.Errorf("refusing to run: %w", err)
 	}
 	hostStore := store // where data capsules are kept, whatever store this capsule's own files go to
+	for _, s := range secrets {
+		if !slices.Contains(m.Secrets, s.name) {
+			err := fmt.Errorf("secret %s: the manifest does not name it under secrets, so it is not handed in", s.name)
+			appendLog(logEntry{Event: "refused", Capsule: m.Name, Seal: sc.ID, Detail: err.Error()})
+			return fmt.Errorf("refusing to run: %w", err)
+		}
+	}
 	if m.Scale != nil && !*isReplica {
 		// A capsule with a scale section runs as a set of replicas, each a run of its own.
 		for _, p := range publish {
@@ -113,6 +125,9 @@ func cmdRun(args []string) error {
 		pass = append(pass, "-peers", *cards, "-grants", *grants)
 		if *advertise != "" {
 			pass = append(pass, "-advertise", *advertise)
+		}
+		for _, s := range secrets {
+			pass = append(pass, "-secret", s.raw) // each replica reads it for itself, and is handed it for its own run
 		}
 		return autoscale(dir, m, pass, publish, keys) // published ports are balanced across the replicas here
 	}
@@ -449,6 +464,14 @@ func cmdRun(args []string) error {
 	}
 	defer start.Close()
 
+	handed, err := secrets.read()
+	if err != nil {
+		return err
+	}
+	for name := range handed {
+		spec.Secrets = append(spec.Secrets, name)
+	}
+	slices.Sort(spec.Secrets)
 	specJSON, _ := json.Marshal(spec)
 	flags := unix.CLONE_NEWNS | unix.CLONE_NEWPID | unix.CLONE_NEWUTS | unix.CLONE_NEWIPC
 	if m.Network != "host" {
@@ -462,11 +485,34 @@ func cmdRun(args []string) error {
 	// environment is its own and is not the program's.
 	cmd.Env = []string{"CAPSULE_SPEC=" + string(specJSON), "GOMAXPROCS=1"}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	output := sha256.New()
+	output, input := sha256.New(), sha256.New()
+	inputRecorded := false
 	if *receiptPath != "" {
 		cmd.Stdout = io.MultiWriter(os.Stdout, output)
+		// What it is given is recorded as well, where that is a pipe or a
+		// file. A terminal stays the capsule's own terminal.
+		if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice == 0 {
+			cmd.Stdin, inputRecorded = io.TeeReader(os.Stdin, input), true
+			cmd.WaitDelay = 2 * time.Second // whoever gave it may keep the pipe open after the capsule has ended
+		}
 	}
 	cmd.ExtraFiles = []*os.File{ready} // fd 3 in the child
+	if len(handed) > 0 {
+		// What the secrets hold goes to the capsule's first process over a
+		// pipe and nowhere else: not in its environment, not in a file of
+		// the host's, not in the log.
+		from, to, err := os.Pipe()
+		if err != nil {
+			return err
+		}
+		defer from.Close()
+		cmd.ExtraFiles = append(cmd.ExtraFiles, from) // fd 4
+		raw, _ := json.Marshal(handed)
+		go func() {
+			to.Write(raw)
+			to.Close()
+		}()
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		UseCgroupFD: true, // start directly inside the cgroup, no window outside it
 		CgroupFD:    int(cgDir.Fd()),
@@ -557,7 +603,7 @@ func cmdRun(args []string) error {
 		}
 	}
 	started := entry
-	started.Event, started.Detail = "run", id
+	started.Event, started.Detail, started.Secrets = "run", id, spec.Secrets
 	if _, err := appendLog(started); err != nil {
 		return abort(fmt.Errorf("cannot record the run, so not starting it: %w", err))
 	}
@@ -569,7 +615,21 @@ func cmdRun(args []string) error {
 	debug.FreeOSMemory()
 	telemetry := startTelemetry(cg, m.Name, id, spec.GPU)
 
+	// A run with a sealed time limit is ended when that is up, like one
+	// that was stopped, and its record says which.
+	var outOfTime atomic.Bool
+	if limit, _ := time.ParseDuration(m.Limits.Time); limit > 0 { // validated with the manifest
+		timer := time.AfterFunc(limit, func() {
+			outOfTime.Store(true)
+			killCgroup(cg)
+		})
+		defer timer.Stop()
+	}
+
 	err = cmd.Wait()
+	if errors.Is(err, exec.ErrWaitDelay) {
+		err = nil // the capsule ended well; only its input was still open
+	}
 	code := 0
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
@@ -581,12 +641,20 @@ func cmdRun(args []string) error {
 		telemetry.finish(-1)
 		return err
 	}
+	finished := entry
+	if outOfTime.Load() {
+		code = 124 // as timeout(1) says it
+		finished.Ended = "time limit " + m.Limits.Time
+		fmt.Fprintf(os.Stderr, "capsule: %s: ended: its time limit of %s is up\n", m.Name, m.Limits.Time)
+	}
 	telemetry.finish(code)
 
-	finished := entry
 	finished.Event, finished.Detail, finished.Exit = "exit", id, &code
 	if *receiptPath != "" {
 		finished.Output = "sha256:" + hex.EncodeToString(output.Sum(nil))
+	}
+	if inputRecorded {
+		finished.Input = "sha256:" + hex.EncodeToString(input.Sum(nil))
 	}
 	finished, err = appendLog(finished)
 	if l, lerr := openLedger(); lerr == nil && l != nil {
@@ -612,4 +680,58 @@ func cmdRun(args []string) error {
 		return exitError(code)
 	}
 	return nil
+}
+
+// secretFlag is what run -secret was given: a name the manifest must list,
+// and where what it holds is to be read from.
+type secretFlag []secretArg
+
+type secretArg struct{ raw, name, file string }
+
+func (s *secretFlag) String() string { return fmt.Sprint(len(*s)) }
+func (s *secretFlag) Set(v string) error {
+	name, file, _ := strings.Cut(v, "=")
+	if !secretRE.MatchString(name) || (strings.Contains(v, "=") && file == "") {
+		return errors.New("want NAME=<file>, or NAME for the environment variable of that name")
+	}
+	for _, have := range *s {
+		if have.name == name {
+			return fmt.Errorf("%s is given twice", name)
+		}
+	}
+	*s = append(*s, secretArg{v, name, file})
+	return nil
+}
+
+// secretsMax is how much the secrets of one run may hold between them. It
+// is what a pipe takes without anybody reading, with room to spare.
+const secretsMax = 32 << 10
+
+// read returns what each secret holds, exactly as the file or the variable has it.
+func (s secretFlag) read() (map[string][]byte, error) {
+	if len(s) == 0 {
+		return nil, nil
+	}
+	held, total := map[string][]byte{}, 0
+	for _, a := range s {
+		var value []byte
+		if a.file == "" {
+			v, ok := os.LookupEnv(a.name)
+			if !ok {
+				return nil, fmt.Errorf("secret %s: no file was named and the environment has no variable %s", a.name, a.name)
+			}
+			value = []byte(v)
+		} else {
+			raw, err := os.ReadFile(a.file)
+			if err != nil {
+				return nil, fmt.Errorf("secret %s: %w", a.name, err)
+			}
+			value = raw
+		}
+		if total += len(value); total > secretsMax {
+			return nil, fmt.Errorf("secrets: more than %d KiB between them", secretsMax>>10)
+		}
+		held[a.name] = value
+	}
+	return held, nil
 }

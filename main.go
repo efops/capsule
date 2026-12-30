@@ -14,7 +14,7 @@ func (e exitError) Error() string { return fmt.Sprintf("exit status %d", int(e))
 
 const usage = `usage:
   build and sign
-    capsule init [-rootfs <dir or tarball>] <dir>
+    capsule init [-agent] [-rootfs <dir or tarball>] <dir>
                                              create a capsule: starter manifest and rootfs
     capsule build [-key <file>] [-rules <file.cue>] [-o <dir>] <file.cue>
                                              build (and seal) a capsule from a CUE build file

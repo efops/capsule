@@ -278,6 +278,8 @@
   "| `command` | The program and its arguments |": "| `command` | Le programme et ses arguments |",
   "| `env` | Environment variables |": "| `env` | Variables d'environnement |",
   "| `hostname` | Hostname inside; defaults to the name |": "| `hostname` | Nom d'hôte à l'intérieur ; par défaut, le nom |",
+  "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids`, and `time` (`\"10m\"`): how long one run may last |": "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids`, et `time` (`\"10m\"`) : la durée maximale d'une exécution |",
+  "| `secrets` | Names of what one run may be handed with `run -secret`, as files under `/run/secrets` |": "| `secrets` | Les noms de ce qu'une exécution peut recevoir avec `run -secret`, sous forme de fichiers dans `/run/secrets` |",
   "| `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |": "| `volumes` | `name`, `path`, et en option `size`, `encrypt`, `exec` |",
   "| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |": "| `data` | Capsules de données qui lui sont données, en lecture seule : `name`, `path`, et `seal`, `signer` ou les deux |",
   "| `kind` | `\"data\"`: a capsule that holds only files and has no command |": "| `kind` | `\"data\"` : une capsule qui ne contient que des fichiers et n'a pas de commande |",

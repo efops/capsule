@@ -66,7 +66,7 @@ It refuses to overwrite an existing `.key`.
 ### init
 
 ```
-capsule init [-rootfs <dir or tarball>] <dir>
+capsule init [-agent] [-rootfs <dir or tarball>] <dir>
 ```
 
 Creates a capsule folder with a starter manifest.
@@ -74,8 +74,11 @@ Creates a capsule folder with a starter manifest.
 | Option | Meaning |
 |---|---|
 | `-rootfs <path>` | Fill the root filesystem from a folder or a `.tar` / `.tar.gz` archive. Without it, `rootfs/` starts empty |
+| `-agent` | A manifest for the tools of an agent, in place of the plain one |
 
 Device files in an archive are skipped; a capsule gets its own `/dev`.
+
+With `-agent` the capsule's command is a shell that runs what it is given on its input, in `/workspace`. That folder is a volume and is kept between runs; nothing else is. It has no network, 512M of memory, one CPU, 128 processes and `limits.time` of `10m`. What the agent writes is input to a sealed capsule, and never something the host is asked to trust. Put the programs it may use in `rootfs/` and change the manifest to suit before sealing.
 
 ### build
 
@@ -239,7 +242,8 @@ to copy each into place and start it.
 
 ```
 capsule run [-trust <pub>]... [-publish [addr:]hostport:capsuleport]... [-instance <label>]
-            [-receipt <file>] [-listen <port>] [-advertise <ip>] [-peers <dir>]
+            [-secret NAME[=<file>]]... [-receipt <file>] [-listen <port>]
+            [-advertise <ip>] [-peers <dir>]
             [-grants <dir>] <dir>
 ```
 
@@ -253,10 +257,17 @@ stays in the foreground: its output is the capsule's output, and stopping it
 | `-publish [addr:]hostport:capsuleport` | Open a host port onto a port inside the capsule. The capsule port must be listed in the manifest's `publish`. Without `addr` it listens on all addresses. Repeatable |
 | `-instance <label>` | Run as a separate instance with its own volumes and mesh identity. Needed to run two copies on one host |
 | `-receipt <file>` | Write a host-signed receipt of this run, including a hash of what the capsule printed |
+| `-secret NAME=<file>` | Hand the capsule what the file holds, for this run only, as `/run/secrets/NAME`. `-secret NAME` alone takes it from this command's environment variable of that name. The manifest must name it under `secrets`. Repeatable |
 | `-listen <port>` | Mesh: the host UDP port for this instance's tunnel. Default: one is picked |
 | `-advertise <ip>` | Mesh: this host's address, put on the card this instance issues for itself so peers know where to connect |
 | `-peers <dir>` | Mesh: the folder of peer cards. Default `/etc/capsule/peers.d` |
 | `-grants <dir>` | Cell: the folder of grants this host presents when its cells call others. Default `/etc/capsule/grants.d` |
+
+A secret is written to memory inside the capsule, not to its environment and not to any file of the host, and the log has its name only. The file can be read by the capsule's user and cannot be changed, and it is gone when the run ends. All secrets of a run together may hold 32 KiB.
+
+With `limits.time` in the manifest, a run that is not over when that time is up is ended with everything it started. `run` then exits with status 124, and the log's entry for the exit says `ended: time limit`.
+
+With `-receipt`, what the capsule was given on its input is recorded as a digest too, where the input is a pipe or a file and not a terminal.
 
 With a `scale` section in the manifest, `run` keeps a set of replicas going
 instead of one capsule, and a published port is shared between them.

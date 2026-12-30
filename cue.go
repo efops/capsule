@@ -93,10 +93,12 @@ const cueSchema = `
 		balance?:    "least-connections" | "round-robin" | "random"
 	}
 	syscalls?: [...string]
+	secrets?: [...string]
 	limits?: {
 		memory?: string
 		cpus?:   number & >0
 		pids?:   int & >0
+		time?:   string
 	}
 	gpus?: {
 		count?: int & >0

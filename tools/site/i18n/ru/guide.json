@@ -278,6 +278,8 @@
   "| `command` | The program and its arguments |": "| `command` | Программа и её аргументы |",
   "| `env` | Environment variables |": "| `env` | Переменные окружения |",
   "| `hostname` | Hostname inside; defaults to the name |": "| `hostname` | Имя хоста внутри; по умолчанию совпадает с именем |",
+  "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids`, and `time` (`\"10m\"`): how long one run may last |": "| `limits` | `memory` (`\"256M\"`), `cpus` (`1.5`), `pids` и `time` (`\"10m\"`): сколько может длиться один запуск |",
+  "| `secrets` | Names of what one run may be handed with `run -secret`, as files under `/run/secrets` |": "| `secrets` | Имена того, что можно передать одному запуску через `run -secret`, в виде файлов в `/run/secrets` |",
   "| `volumes` | `name`, `path`, and optionally `size`, `encrypt`, `exec` |": "| `volumes` | `name`, `path` и необязательно `size`, `encrypt`, `exec` |",
   "| `data` | Data capsules it is given, read-only: `name`, `path`, and `seal`, `signer` or both |": "| `data` | Капсулы данных, которые ей даются только для чтения: `name`, `path` и `seal`, `signer` или оба |",
   "| `kind` | `\"data\"`: a capsule that holds only files and has no command |": "| `kind` | `\"data\"`: капсула, которая содержит только файлы и не имеет команды |",
