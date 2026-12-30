@@ -48,6 +48,8 @@ test: ## unit tests, then every suite against the installed binary; needs Linux,
 	sh test/idle.sh $(PREFIX)/bin/capsule
 	sudo sh test/agent.sh $(PREFIX)/bin/capsule
 	sh test/agent.sh $(PREFIX)/bin/capsule
+	sudo sh test/mcp.sh $(PREFIX)/bin/capsule
+	sh test/mcp.sh $(PREFIX)/bin/capsule
 	sudo sh test/telemetry.sh $(PREFIX)/bin/capsule
 	sh test/telemetry.sh $(PREFIX)/bin/capsule
 	sudo sh test/dashboard.sh $(PREFIX)/bin/capsule

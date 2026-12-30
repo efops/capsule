@@ -52,6 +52,10 @@ const usage = `usage:
                                              with a scale section, keep a set of replicas running
         [-instance <label>]                  a replica with its own volumes and mesh identity
         mesh: [-listen <udp port>] [-advertise <ip>] [-peers <dir>]
+        [-secret NAME[=<file>]]              hand a secret the manifest names to this run only
+    capsule mcp [-trust <pub>] [-secret NAME[=<file>]] [-instance <label>] [-max-output <size>] <dir>
+                                             a tool server for an agent, on standard input and
+                                             output: each call is a run of the sealed capsule
     capsule ps                               list running capsules
     capsule metrics [-since 1h] [name...]    how capsules have done, and what is unusual
     capsule dashboard [-listen 127.0.0.1:7070]
@@ -154,6 +158,8 @@ func main() {
 		err = cmdOrder(args)
 	case "orders":
 		err = cmdOrders(args)
+	case "mcp":
+		err = cmdMCP(args)
 	case "run":
 		err = cmdRun(args)
 	case "ps":

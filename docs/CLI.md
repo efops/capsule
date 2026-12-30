@@ -34,7 +34,7 @@ for the manifest's fields, see section 13 there.
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
 | [`render`](#render) | [`data`](#data), [`guard`](#guard), [`version`](#version) | [`witness`](#witness) |
-| | | [`grant`](#grant), [`tick`](#tick) |
+| | [`mcp`](#mcp) | [`grant`](#grant), [`tick`](#tick) |
 | | | [`order`](#order), [`orders`](#orders) |
 | | | [`tissue`](#tissue), [`tend`](#tend) |
 
@@ -277,6 +277,32 @@ group the helper supplies the kernel's WireGuard, sized and encrypted
 volumes, the encrypted store and ports below 1024. For any other user the
 mesh and cells use a tunnel that runs inside capsule, which is slower, and
 sized volumes are refused.
+
+### mcp
+
+```
+capsule mcp [-trust <pub>]... [-secret NAME[=<file>]]... [-instance <label>]
+            [-max-output <size>] <dir>
+```
+
+A tool server for an agent. It speaks the Model Context Protocol on its standard input and output and offers one tool, `run`, which runs the sealed capsule once with what the agent gives it as input, and returns what the capsule printed and its exit status. The program that starts it, an agent framework or a coding assistant, needs to know nothing of capsule.
+
+| Option | Meaning |
+|---|---|
+| `-trust <pub>` | Trust this public key file as well. Repeatable |
+| `-secret NAME[=<file>]` | Hand this secret to every call's run, as `run -secret` does. The manifest must name it |
+| `-instance <label>` | Use the volumes of this instance, so that two servers for one capsule do not share a workspace |
+| `-max-output <size>` | The most of what one call printed that is returned, for its output and its error output each. Default `64K`. The rest is dropped, and the answer says how much |
+
+It is not a daemon: it is a child of the program that started it, listens on no socket, and ends when its input is closed. What it writes to its standard output is the protocol and nothing else; its own messages go to standard error.
+
+Every call is a `capsule run` of its own. The seal, the trusted keys, the policy and revocation are checked on each call as on any run, the call is in the host's signed log with the digest of what the agent gave it, and the answer names that log entry. The capsule's command is sealed: what the agent sends is input to that command, and never something the host is asked to trust.
+
+The capsule must have `limits.time`, so that a call ends; one that does not is ended at that limit and the agent is told. Calls run one at a time, in the order they come. A call the agent cancels is stopped. A run that fails, is refused or is ended is returned to the agent as an error of the tool, with its output.
+
+What the capsule writes to its volumes is kept from one call to the next and from one session to the next, until `capsule volumes -rm <name>` removes it. Everything else it writes is gone when the call ends. Nothing of the server's own environment reaches the capsule: only the secrets named with `-secret`.
+
+To use it, give the agent framework the command to start, such as `capsule mcp /var/lib/capsule/apps/tool`. It speaks the protocol's revisions 2024-11-05, 2025-03-26 and 2025-06-18.
 
 ### ps
 
