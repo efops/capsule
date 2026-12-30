@@ -1194,6 +1194,8 @@ refuses every program that names it, and `prune` leaves it while one runs.
 
 `test/agent.sh`, as root and without: `init -agent` makes a capsule that runs what it is given in a workspace that is kept, with no network and nothing else writable; a run past its time limit is ended with status 124 and the log says so; a secret is handed to one run as a file, is not in the environment, the log or the store, and the next run does not find it; and a receipt carries the digest of what the run was given.
 
+`test/mcp.sh`, as root and without: the tool server answers the protocol's handshake and lists its one tool, a call runs the sealed capsule and returns its output, status and log entry, the workspace is kept between calls, a call past the time limit is ended and the next one runs, output beyond the limit is dropped and counted, a secret reaches the calls and the server's own environment does not, it runs when started with a bare environment, and it ends when its input is closed.
+
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot
 standby, takeover with a new term and the old holder standing down, rolling

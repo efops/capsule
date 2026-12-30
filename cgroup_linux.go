@@ -68,6 +68,23 @@ func privateDir(dir string) error {
 
 // reexecInScope restarts `capsule run` inside a systemd user scope, the
 // usual way for an unprivileged user to get a cgroup they may manage.
+// A program that starts capsule may hand it an environment stripped to a few
+// names, as agent frameworks do for the tool servers they start, and cron
+// does. Without XDG_RUNTIME_DIR this user's own systemd cannot be reached and
+// run state would be looked for in another place than a login shell uses. So
+// where the variable is missing and the user's runtime folder is where
+// systemd puts it, that is said here, once, for everything that follows.
+func init() {
+	if os.Geteuid() == 0 || os.Getenv("XDG_RUNTIME_DIR") != "" {
+		return
+	}
+	dir := "/run/user/" + strconv.Itoa(os.Getuid())
+	var st unix.Stat_t
+	if unix.Lstat(dir, &st) == nil && st.Mode&unix.S_IFMT == unix.S_IFDIR && int(st.Uid) == os.Getuid() && st.Mode&0o077 == 0 {
+		os.Setenv("XDG_RUNTIME_DIR", dir)
+	}
+}
+
 func reexecInScope(args []string) error {
 	self, err := os.Executable()
 	if err != nil {
