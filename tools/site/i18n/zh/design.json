@@ -21,6 +21,7 @@
   "| [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |": "| [docs/GUIDE.md](docs/GUIDE.md) | 学习 capsule，从第一次运行到一个机群 |",
   "| [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |": "| [docs/SCALING.md](docs/SCALING.md) | 让胶囊向上和向外增长：每种方式需要什么、代价是什么、做不到什么 |",
   "| [docs/GPU.md](docs/GPU.md) | Giving a capsule the host's GPUs: how to ask, what it is given, what is not there yet |": "| [docs/GPU.md](docs/GPU.md) | 把主机的 GPU 交给胶囊：如何请求、它得到什么、目前还没有什么 |",
+  "| [docs/AGENT.md](docs/AGENT.md) | Letting an agent run code in a sealed capsule: the tool, the tool server, what the code cannot do |": "| [docs/AGENT.md](docs/AGENT.md) | 让代理在已封装的胶囊中运行代码：工具、工具服务器、代码做不到的事 |",
   "| [docs/RELEASING.md](docs/RELEASING.md) | What a version number promises, release candidates, and how a release is made and checked |": "| [docs/RELEASING.md](docs/RELEASING.md) | 版本号承诺什么、候选发布版本，以及发布版本如何制作与检查 |",
   "| [docs/CLI.md](docs/CLI.md) | Every command and option |": "| [docs/CLI.md](docs/CLI.md) | 每一条命令和每一个选项 |",
   "| [examples/](examples/README.md) | Python and Java applications to build and run |": "| [examples/](examples/README.md) | 可以构建并运行的 Python 和 Java 应用 |",

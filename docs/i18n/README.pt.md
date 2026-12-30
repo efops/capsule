@@ -152,6 +152,7 @@ Não. O capsule é jovem, escrito por um único autor, e não passou por uma aud
 - [Instalação](https://runcapsule.io/pt/docs/install/)
 - [Escala](https://runcapsule.io/pt/docs/scaling/)
 - [GPUs](https://runcapsule.io/pt/docs/gpu/)
+- [Agentes](https://runcapsule.io/pt/docs/agent/)
 - [Versões](https://runcapsule.io/docs/releases/) (English)
 - [Comandos](https://runcapsule.io/pt/docs/cli/)
 - [Referência de design](https://runcapsule.io/pt/docs/design/)

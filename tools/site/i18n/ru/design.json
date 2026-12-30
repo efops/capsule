@@ -21,6 +21,7 @@
   "| [docs/GUIDE.md](docs/GUIDE.md) | Learning capsule from the first run to a fleet |": "| [docs/GUIDE.md](docs/GUIDE.md) | Изучение capsule от первого запуска до флота |",
   "| [docs/SCALING.md](docs/SCALING.md) | Growing a capsule up and out: what each way needs, costs and cannot do |": "| [docs/SCALING.md](docs/SCALING.md) | Рост капсулы вверх и вширь: что нужно каждому способу, чего он стоит и чего не может |",
   "| [docs/GPU.md](docs/GPU.md) | Giving a capsule the host's GPUs: how to ask, what it is given, what is not there yet |": "| [docs/GPU.md](docs/GPU.md) | Как дать капсуле GPU хоста: как запросить, что ей выдаётся, чего пока нет |",
+  "| [docs/AGENT.md](docs/AGENT.md) | Letting an agent run code in a sealed capsule: the tool, the tool server, what the code cannot do |": "| [docs/AGENT.md](docs/AGENT.md) | Как позволить агенту запускать код в запечатанной капсуле: инструмент, сервер инструментов, чего код сделать не может |",
   "| [docs/RELEASING.md](docs/RELEASING.md) | What a version number promises, release candidates, and how a release is made and checked |": "| [docs/RELEASING.md](docs/RELEASING.md) | Что обещает номер версии, кандидаты в релизы и как релиз создаётся и проверяется |",
   "| [docs/CLI.md](docs/CLI.md) | Every command and option |": "| [docs/CLI.md](docs/CLI.md) | Каждая команда и каждый параметр |",
   "| [examples/](examples/README.md) | Python and Java applications to build and run |": "| [examples/](examples/README.md) | Приложения на Python и Java, которые можно собрать и запустить |",

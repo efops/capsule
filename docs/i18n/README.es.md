@@ -152,6 +152,7 @@ No. capsule es joven, lo ha escrito un solo autor y no ha pasado una auditoría 
 - [Instalación](https://runcapsule.io/es/docs/install/)
 - [Escalado](https://runcapsule.io/es/docs/scaling/)
 - [GPU](https://runcapsule.io/es/docs/gpu/)
+- [Agentes](https://runcapsule.io/es/docs/agent/)
 - [Versiones](https://runcapsule.io/docs/releases/) (English)
 - [Comandos](https://runcapsule.io/es/docs/cli/)
 - [Referencia de diseño](https://runcapsule.io/es/docs/design/)

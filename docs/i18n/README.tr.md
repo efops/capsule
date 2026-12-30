@@ -152,6 +152,7 @@ Hayır. capsule gençtir, tek bir yazarı vardır ve bağımsız bir güvenlik d
 - [Kurulum](https://runcapsule.io/tr/docs/install/)
 - [Ölçekleme](https://runcapsule.io/tr/docs/scaling/)
 - [GPU'lar](https://runcapsule.io/tr/docs/gpu/)
+- [Ajanlar](https://runcapsule.io/tr/docs/agent/)
 - [Sürümler](https://runcapsule.io/docs/releases/) (English)
 - [Komutlar](https://runcapsule.io/tr/docs/cli/)
 - [Tasarım başvurusu](https://runcapsule.io/tr/docs/design/)

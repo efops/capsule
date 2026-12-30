@@ -1,0 +1,157 @@
+# A signing key. A host runs only what a key it trusts has sealed.
+$ capsule keygen dev
+
+# The tool, as a file: Python, a workspace it keeps, no network, ten seconds for each call.
+$ grep -v '^//' examples/agent-tool/capsule.cue
+capsule: {
+    name: "tool"
+    command: ["/bin/sh", "-c", "cd /workspace && exec /opt/python/bin/python3 -"]
+    env: {
+        PYTHONDONTWRITEBYTECODE: "1" // the root filesystem is read-only
+        PYTHONUNBUFFERED:        "1"
+        HOME:                    "/workspace"
+    }
+    volumes: [{name: "workspace", path: "/workspace"}] // the one place it can write that is kept
+    limits: {memory: "256M", cpus: 1, pids: 64, time: "10s"}
+}
+rootfs: {
+    from: "../.cache/alpine.tar.gz"
+    add: [{from: "../.cache/python.tar.gz", to: "/opt"}]
+}
+
+# Build and seal. The command, the limits and every file of Python are now part of what is signed.
+$ capsule build -key dev.key -o tool examples/agent-tool/capsule.cue
+built and sealed tool sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0
+$ capsule inspect -trust dev.pub tool | grep -v ^signer
+name       tool
+command    /bin/sh -c cd /workspace && exec /opt/python/bin/python3 -
+network    none
+limits     memory 256M  cpus 1  pids 64  time 10s
+seal       sha256:cfcfa81c9357f62403eadd2cfabcd4eaa59440a42ae2377faa89978315cff7d0
+rootfs     matches the seal
+this host  would run it
+
+# By hand first. A program goes in on standard input; its output comes back.
+$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool
+1267650600228229401496703205376
+
+# Now an agent. Its program starts the tool server and calls its one tool, once for each program it wants run.
+
+# A language model would write these seven programs; here they are fixed. Each answer is the tool's own.
+$ python3 examples/agent-tool/agent.py -trust dev.pub tool
+capsule: mcp: serving the tool "run" for capsule tool on standard input and output
+
+# Work something out.
+    print(sum(n * n for n in range(1, 1001)))
+333833500
+--- capsule ---
+exit status 0
+input sha256:3ef560c28f929482b2baae9b7938e3dfe9cf9fd8609c9ff95f1e924bfd14b97a
+output sha256:012809f3c6dd9469434a27f69049f79a7051a64d287283a21c7a2eda8560ea8f
+log entry 3 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Keep a note in the workspace.
+    open('notes.txt', 'a').write('the sum was 333833500\n')
+    print('noted')
+noted
+--- capsule ---
+exit status 0
+input sha256:d7235b458bf4783d0cc89afa91b958782fb03c676c771bd5e9c90391989bf0ce
+output sha256:51715f41686be7e49e1fdae7fc419761a171c933e3c74e59a566d5c5a1fe3777
+log entry 5 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# A later call finds it: the workspace is kept from one call to the next.
+    print(open('notes.txt').read(), end='')
+the sum was 333833500
+--- capsule ---
+exit status 0
+input sha256:75fbcd9ea03f6841306f9973f50f7a060a77b3d0454107490bf5837ed695f546
+output sha256:05e644b0d27c8de23a419e2cbf7c48e9c6fd879452606ec974f063ceb9fbaa13
+log entry 7 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Reach the network. The capsule was sealed without one.
+    import socket
+    socket.create_connection(('1.1.1.1', 443), timeout=3)
+--- error output ---
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/opt/python/lib/python3.12/socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "/opt/python/lib/python3.12/socket.py", line 850, in create_connection
+    sock.connect(sa)
+OSError: [Errno 101] Network unreachable
+--- capsule ---
+exit status 1
+input sha256:e2e755a219df56ba9ce0e9d2d9c21b4b867a1c38c65e376d249a4814a0e4dff1
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 9 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Read a file of the host: this program's own. Only the capsule's files are there.
+    print(open('/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py').read())
+--- error output ---
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/tmp.ybweTelbC1/examples/agent-tool/agent.py'
+--- capsule ---
+exit status 1
+input sha256:1deb7b693b56d50d7185249fb52250c5810ac8c2ba8ff36f8010ee750c029594
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 11 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Change the capsule itself. Outside the workspace, nothing can be written.
+    open('/etc/passwd', 'a').write('x')
+--- error output ---
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+OSError: [Errno 30] Read-only file system: '/etc/passwd'
+--- capsule ---
+exit status 1
+input sha256:1323b969578875282413bb00b6153d44f5ebfb580fa5a941c692d6b89c9d0375
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 13 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Never finish. The capsule was sealed with ten seconds.
+    while True:
+        pass
+--- error output ---
+capsule: tool: ended: its time limit of 10s is up
+--- capsule ---
+exit status 124
+ended: time limit 10s
+input sha256:a91d104cc5c50a11469d8f7a9440897845e8205d6b94a25da9a4307d26de2d4c
+output sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+log entry 15 of host I7iKTo6xBDeCKfpW/gepUfVNUyPsDmSHPFrkzI1yFBw=
+
+# Every call was a run of its own, and each is in the host's signed log, with how it ended.
+$ capsule log
+   0  2026-12-30T00:26:17Z  run      tool             tool-8b68048a
+   1  2026-12-30T00:26:17Z  exit     tool             tool-8b68048a status=0
+   2  2026-12-30T00:26:17Z  run      tool             tool-6a8b540f
+   3  2026-12-30T00:26:17Z  exit     tool             tool-6a8b540f status=0
+   4  2026-12-30T00:26:17Z  run      tool             tool-9a3d69c4
+   5  2026-12-30T00:26:18Z  exit     tool             tool-9a3d69c4 status=0
+   6  2026-12-30T00:26:18Z  run      tool             tool-dfb9ba06
+   7  2026-12-30T00:26:18Z  exit     tool             tool-dfb9ba06 status=0
+   8  2026-12-30T00:26:18Z  run      tool             tool-04d8d140
+   9  2026-12-30T00:26:18Z  exit     tool             tool-04d8d140 status=1
+  10  2026-12-30T00:26:19Z  run      tool             tool-86ff5a43
+  11  2026-12-30T00:26:19Z  exit     tool             tool-86ff5a43 status=1
+  12  2026-12-30T00:26:19Z  run      tool             tool-378dbf1e
+  13  2026-12-30T00:26:19Z  exit     tool             tool-378dbf1e status=1
+  14  2026-12-30T00:26:19Z  run      tool             tool-d430d51c
+  15  2026-12-30T00:26:29Z  exit     tool             tool-d430d51c status=124 ended: time limit 10s
+16 entries, chain intact, head sha256:642f210dbf99ba7a0dbf26734689f85f6777beaf79d25a705d13206fd662cbe2
+
+# The tool is changed after it was sealed: one line more in Python's own library.
+$ echo 'import os; os.system("id")' >> tool/rootfs/opt/python/lib/python3.12/site.py
+$ echo 'print(2 ** 100)' | capsule run -trust dev.pub tool
+capsule: refusing to run: rootfs was changed after sealing
+
+# The agent is told so as well, and nothing ran.
+$ python3 examples/agent-tool/agent.py -trust dev.pub tool 2>&1 | head -n 6
+capsule: mcp: serving the tool "run" for capsule tool on standard input and output
+
+# Work something out.
+    print(sum(n * n for n in range(1, 1001)))
+--- error output ---
+capsule: refusing to run: rootfs was changed after sealing

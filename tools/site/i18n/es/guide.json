@@ -7,6 +7,7 @@
   "Related documents:": "Documentos relacionados:",
   "[INSTALL.md](INSTALL.md): requirements, installing, upgrading and removing, in detail.": "[INSTALL.md](INSTALL.md): requisitos, instalación, actualización y desinstalación, en detalle.",
   "[CLI.md](CLI.md): every command and every option.": "[CLI.md](CLI.md): todos los comandos y todas las opciones.",
+  "[AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.": "[AGENT.md](AGENT.md): dejar que un agente ejecute código en una cápsula sellada.",
   "[../examples/](../examples/README.md): Python and Java applications to build and run.": "[../examples/](../examples/README.md): aplicaciones en Python y Java para construir y ejecutar.",
   "Contents": "Contenido",
   "[What a capsule is](#1-what-a-capsule-is)": "[Qué es una cápsula](#1-what-a-capsule-is)",

@@ -12,6 +12,7 @@ Related documents:
 
 - [INSTALL.md](INSTALL.md): requirements, installing, upgrading and removing, in detail.
 - [CLI.md](CLI.md): every command and every option.
+- [AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.
 - [../examples/](../examples/README.md): Python and Java applications to build and run.
 
 ## Contents

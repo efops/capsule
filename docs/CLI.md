@@ -304,6 +304,8 @@ What the capsule writes to its volumes is kept from one call to the next and fro
 
 To use it, give the agent framework the command to start, such as `capsule mcp /var/lib/capsule/apps/tool`. It speaks the protocol's revisions 2024-11-05, 2025-03-26 and 2025-06-18.
 
+[AGENT.md](AGENT.md) takes a tool from a file to an agent that uses it, with a Python example.
+
 ### ps
 
 ```

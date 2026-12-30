@@ -7,6 +7,7 @@
   "Related documents:": "İlgili belgeler:",
   "[INSTALL.md](INSTALL.md): requirements, installing, upgrading and removing, in detail.": "[INSTALL.md](INSTALL.md): gereksinimler, kurulum, yükseltme ve kaldırma, ayrıntılı olarak.",
   "[CLI.md](CLI.md): every command and every option.": "[CLI.md](CLI.md): her komut ve her seçenek.",
+  "[AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.": "[AGENT.md](AGENT.md): bir ajanın mühürlü bir kapsülde kod çalıştırmasına izin vermek.",
   "[../examples/](../examples/README.md): Python and Java applications to build and run.": "[../examples/](../examples/README.md): derleyip çalıştırabileceğiniz Python ve Java uygulamaları.",
   "Contents": "İçindekiler",
   "[What a capsule is](#1-what-a-capsule-is)": "[Kapsül nedir](#1-what-a-capsule-is)",

@@ -152,6 +152,7 @@ capsule 不读取镜像格式，也不从镜像仓库拉取。胶囊由任意根
 - [安装](https://runcapsule.io/zh/docs/install/)
 - [扩缩容](https://runcapsule.io/zh/docs/scaling/)
 - [GPU](https://runcapsule.io/zh/docs/gpu/)
+- [代理](https://runcapsule.io/zh/docs/agent/)
 - [发布](https://runcapsule.io/docs/releases/) (English)
 - [命令](https://runcapsule.io/zh/docs/cli/)
 - [设计参考](https://runcapsule.io/zh/docs/design/)
