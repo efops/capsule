@@ -2,11 +2,13 @@
 
 ## 0.24.0
 
-*In candidate: 0.24.0 is not released yet. 0.24.0-rc.1 is the first candidate of it.*
+*In candidate: 0.24.0 is not released yet. 0.24.0-rc.2 is the second candidate of it.*
 
 A fleet that knows what its hosts have. A host says in the fleet ledger, signed with its own key, what a decision about it rests on: its capsule version, the keys it trusts, the seals it has revoked, its own rules and its GPUs. A tissue places a cell that asks for GPUs only on a host that has them (#121), and `capsule inspect -fleet` says before a release goes out which hosts would run it and why another would not (#174). An earlier statement about Debian is corrected: orders without root never needed `dbus-user-session` (#201).
 
-This release changes what the hosts of a fleet write to the ledger and how a tissue places cells, so it has a candidate. More is planned for 0.24.0 than this candidate holds, and a further candidate follows when it is added.
+New since the first candidate: a model sealed apart from the program that uses it, as a data capsule (#118); fetches and uploads of large capsules that go on where they broke (#119); a capsule that runs only while it is used (#122); and what the tools of an agent need: a time limit, secrets for one run, a tool server that runs each call in a sealed capsule, and a guide with an example and a recording (#175, #176, #177).
+
+This release changes what the hosts of a fleet write to the ledger and how a tissue places cells, so it has a candidate. The second candidate holds everything planned for 0.24.0.
 
 **Upgrade every host of a tissue before giving it a cell that asks for GPUs:** placement by GPUs (#121) is a rule each host applies, and a host older than 0.24.0 does not know it. Such a host may take the cell, cannot start it, and loses the slot again. Tissues without GPU cells are placed as before.
 
