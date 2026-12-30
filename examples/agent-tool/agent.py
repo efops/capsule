@@ -21,7 +21,7 @@ class Tool:
     def __init__(self, *options, capsule="capsule"):
         # The server is a child of this program and ends with it. It listens nowhere.
         self.server = subprocess.Popen([capsule, "mcp", *options], stdin=subprocess.PIPE,
-                                       stdout=subprocess.PIPE, text=True, encoding="utf-8")
+                                       stdout=subprocess.PIPE, encoding="utf-8")
         self.calls = 0
         self.about = self.ask("initialize", {
             "protocolVersion": "2025-06-18", "capabilities": {},
