@@ -1,0 +1,29 @@
+{
+ "reviewed": "",
+ "texts": {
+  "A sealed place for an agent's code": "Запечатанное место для кода агента",
+  "How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.": "Как capsule даёт агенту подписанную капсулу для запуска кода, без сети, с лимитом времени и подписанным журналом каждого вызова, и от чего это не защищает.",
+  "An agent writes code and wants to run it. The code comes from a language model, out of text that anyone may have put in front of it, so it should run somewhere that was decided before the agent started.": "Агент пишет код и хочет его запустить. Код приходит от языковой модели, из текста, который ей мог подложить кто угодно, поэтому он должен выполняться в месте, о котором всё решено до запуска агента.",
+  "capsule makes that place a signed folder. **What the code may reach and how long it may take are sealed, and the agent can change none of it.** Each call is a run of its own, checked by the host and written into its signed log.": "capsule делает это место подписанной папкой. **До чего код может дотянуться и сколько времени может занять — запечатано, и агент не может изменить ничего из этого.** Каждый вызов — отдельный запуск, проверенный хостом и записанный в его подписанный журнал.",
+  "This comes with capsule 0.24.0, which is not released yet.": "Это появится в capsule 0.24.0, которая ещё не выпущена.",
+  "What a call is": "Что такое вызов",
+  "`capsule mcp <dir>` is a tool server for one sealed capsule. It speaks the Model Context Protocol on its standard input and output and offers one tool, `run`. It is a child of the agent's program, listens on no socket, and ends with it.": "`capsule mcp <dir>` — сервер инструментов для одной запечатанной капсулы. Он говорит по Model Context Protocol через свой стандартный ввод и вывод и предлагает один инструмент, `run`. Он дочерний процесс программы агента, не слушает ни одного сокета и завершается вместе с ней.",
+  "| The agent's program | What it got |": "| Программа агента | Что она получила |",
+  "| Adds up a thousand squares | The sum, exit status 0 |": "| Складывает тысячу квадратов | Сумму, код выхода 0 |",
+  "| Writes a file in its workspace, reads it in a later call | The file is there: the workspace is kept |": "| Пишет файл в свою рабочую область, читает его в следующем вызове | Файл на месте: рабочая область сохраняется |",
+  "| Opens a connection to the internet | `Network unreachable` |": "| Открывает соединение с интернетом | `Network unreachable` |",
+  "| Opens a file of the host | `FileNotFoundError` |": "| Открывает файл хоста | `FileNotFoundError` |",
+  "| Writes outside its workspace | `Read-only file system` |": "| Пишет за пределами рабочей области | `Read-only file system` |",
+  "| Loops for ever | Ended after ten seconds |": "| Крутится в бесконечном цикле | Завершена через десять секунд |",
+  "[The recording](/demo/#agent) shows these on Ubuntu 26.04, without root, with the log afterwards. A key the tool needs is handed to one run as a file in memory, and is in no sealed folder and in no log.": "[Запись](/demo/#agent) показывает всё это на Ubuntu 26.04, без root, с журналом в конце. Ключ, нужный инструменту, передаётся одному запуску в виде файла в памяти, и его нет ни в запечатанной папке, ни в журнале.",
+  "What is not claimed": "Что не утверждается",
+  "capsule limits what the code can do, and not what the model decides.": "capsule ограничивает то, что может сделать код, а не то, что решает модель.",
+  "The isolation is the kernel's, on the kernel the host itself runs. It is not a virtual machine.": "Изоляция — это изоляция ядра, на том ядре, на котором работает сам хост. Это не виртуальная машина.",
+  "No language model took part in the recording: its seven programs are fixed.": "Языковая модель в записи не участвовала: семь её программ заданы заранее.",
+  "The tool server was tried with the protocol's own Python client library; other agent programs have not been tried.": "Сервер инструментов был опробован с собственной клиентской библиотекой протокола для Python; другие программы для агентов не опробованы.",
+  "capsule has one author and has had no independent review.": "У capsule один автор, и независимой проверки у неё не было.",
+  "[Tools for an agent](/docs/agent/): from a file to an agent that uses it, with a Python example.": "[Инструменты для агента](/docs/agent/): от файла до агента, который им пользуется, с примером на Python.",
+  "[Watch the recording](/demo/#agent).": "[Посмотрите запись](/demo/#agent).",
+  "[A runtime without a daemon](/daemonless-runtime/): why nothing has to stay running.": "[Среда выполнения без демона](/daemonless-runtime/): почему ничему не нужно оставаться запущенным."
+ }
+}

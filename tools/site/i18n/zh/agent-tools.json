@@ -1,0 +1,29 @@
+{
+ "reviewed": "",
+ "texts": {
+  "A sealed place for an agent's code": "为代理的代码准备的已封印场所",
+  "How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.": "capsule 如何给代理一个已签名的胶囊来运行代码：没有网络，有时间限制，每次调用都有签名日志；以及它防不住什么。",
+  "An agent writes code and wants to run it. The code comes from a language model, out of text that anyone may have put in front of it, so it should run somewhere that was decided before the agent started.": "代理写出代码并想运行它。代码来自语言模型，依据的文本可能是任何人放到它面前的，所以它应当在代理启动之前就已定好的地方运行。",
+  "capsule makes that place a signed folder. **What the code may reach and how long it may take are sealed, and the agent can change none of it.** Each call is a run of its own, checked by the host and written into its signed log.": "capsule 把这个地方做成一个已签名的文件夹。**代码可以触及什么、可以运行多久，都是封印好的，代理无法改变其中任何一项**。每次调用都是一次独立的运行，由主机检查并写入它的签名日志。",
+  "This comes with capsule 0.24.0, which is not released yet.": "这项功能随 capsule 0.24.0 提供，该版本尚未发布。",
+  "What a call is": "一次调用是什么",
+  "`capsule mcp <dir>` is a tool server for one sealed capsule. It speaks the Model Context Protocol on its standard input and output and offers one tool, `run`. It is a child of the agent's program, listens on no socket, and ends with it.": "`capsule mcp <dir>` 是为一个已封印胶囊提供的工具服务器。它在标准输入和标准输出上使用 Model Context Protocol，提供一个工具 `run`。它是代理程序的子进程，不在任何套接字上监听，并随代理程序一同结束。",
+  "| The agent's program | What it got |": "| 代理的程序 | 得到的结果 |",
+  "| Adds up a thousand squares | The sum, exit status 0 |": "| 把一千个平方数相加 | 总和，退出状态 0 |",
+  "| Writes a file in its workspace, reads it in a later call | The file is there: the workspace is kept |": "| 在工作区写入一个文件，并在之后的调用中读取它 | 文件还在：工作区被保留 |",
+  "| Opens a connection to the internet | `Network unreachable` |": "| 打开到互联网的连接 | `Network unreachable` |",
+  "| Opens a file of the host | `FileNotFoundError` |": "| 打开主机的一个文件 | `FileNotFoundError` |",
+  "| Writes outside its workspace | `Read-only file system` |": "| 在工作区之外写入 | `Read-only file system` |",
+  "| Loops for ever | Ended after ten seconds |": "| 无限循环 | 十秒后被结束 |",
+  "[The recording](/demo/#agent) shows these on Ubuntu 26.04, without root, with the log afterwards. A key the tool needs is handed to one run as a file in memory, and is in no sealed folder and in no log.": "[录像](/demo/#agent)在 Ubuntu 26.04 上、不使用 root 展示了这些，并在最后给出日志。工具需要的密钥以内存中的文件形式交给一次运行，它不在任何已封印的文件夹里，也不在任何日志里。",
+  "What is not claimed": "没有声称什么",
+  "capsule limits what the code can do, and not what the model decides.": "capsule 限制的是代码能做什么，而不是模型决定什么。",
+  "The isolation is the kernel's, on the kernel the host itself runs. It is not a virtual machine.": "隔离来自内核，就在主机自己运行的那个内核上。它不是虚拟机。",
+  "No language model took part in the recording: its seven programs are fixed.": "录像中没有语言模型参与：其中的七个程序是固定的。",
+  "The tool server was tried with the protocol's own Python client library; other agent programs have not been tried.": "工具服务器已用该协议自己的 Python 客户端库试过；其他代理程序没有试过。",
+  "capsule has one author and has had no independent review.": "capsule 只有一位作者，也没有经过独立审查。",
+  "[Tools for an agent](/docs/agent/): from a file to an agent that uses it, with a Python example.": "[供代理使用的工具](/docs/agent/)：从一个文件到使用它的代理，并附有 Python 示例。",
+  "[Watch the recording](/demo/#agent).": "[观看录像](/demo/#agent)。",
+  "[A runtime without a daemon](/daemonless-runtime/): why nothing has to stay running.": "[没有守护进程的运行时](/daemonless-runtime/)：为什么不需要任何东西一直运行。"
+ }
+}

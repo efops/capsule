@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Software for machines with no network": "Des logiciels pour des machines sans réseau",
+  "How capsule seals software on one machine and runs it on another that has no network, with every check done on the host itself and nothing to call.": "Comment capsule scelle un logiciel sur une machine et l'exécute sur une autre qui n'a pas de réseau, chaque vérification se faisant sur l'hôte lui-même, sans personne à appeler.",
+  "Some machines are kept off every network on purpose: in a plant, on a ship, in a room with a locked door. Software still has to reach them, and whoever carries it in has to be able to show what it is.": "Certaines machines sont tenues à l'écart de tout réseau, exprès : dans une usine, sur un navire, dans une pièce fermée à clé. Les logiciels doivent pourtant leur parvenir, et celui qui les apporte doit pouvoir montrer ce qu'ils sont.",
+  "capsule needs nobody to call. **Every check before a run is done on the host, with what is on the host.** There is no daemon, no registry and no licence server, and the program reports to nobody.": "capsule n'a personne à appeler. **Chaque vérification avant une exécution se fait sur l'hôte, avec ce qui est sur l'hôte.** Il n'y a ni démon, ni registre, ni serveur de licences, et le programme ne rend de comptes à personne.",
+  "What is carried, and what is checked": "Ce qui est transporté, et ce qui est vérifié",
+  "A capsule is a plain folder: a manifest, a root filesystem and a seal. It travels as an archive on whatever you already carry things on. The host needs the public key once, in `/etc/capsule/trust.d/`.": "Une capsule est un simple dossier : un manifeste, un système de fichiers racine et un sceau. Elle voyage sous forme d'archive sur ce qui vous sert déjà à transporter des choses. L'hôte a besoin de la clé publique une seule fois, dans `/etc/capsule/trust.d/`.",
+  "| On the host, with no network | What happens |": "| Sur l'hôte, sans réseau | Ce qui se passe |",
+  "| A capsule sealed by a trusted key | It runs |": "| Une capsule scellée par une clé de confiance | Elle s'exécute |",
+  "| One file changed on the way | Refused |": "| Un fichier modifié en chemin | Refusée |",
+  "| A key this host does not trust | Refused |": "| Une clé à laquelle cet hôte ne fait pas confiance | Refusée |",
+  "| Past its `expires` date | Refused, by the host's own clock |": "| Après sa date `expires` | Refusée, d'après l'horloge de l'hôte |",
+  "| Two approvals required, one given | Refused until the second is carried in |": "| Deux approbations exigées, une donnée | Refusée jusqu'à ce que la seconde soit apportée |",
+  "| A permit for this host and one run | Runs once, then refused |": "| Un permis pour cet hôte et une exécution | S'exécute une fois, puis refusée |",
+  "| Sealed for one host only | Unreadable on the way, opened by that host alone |": "| Scellée pour un seul hôte | Illisible en chemin, ouverte par cet hôte seul |",
+  "| A revocation notice, carried in | The capsule no longer runs |": "| Un avis de révocation, apporté sur l'hôte | La capsule ne s'exécute plus |",
+  "Each run and each refusal goes into the host's signed, chained log. A run's receipt can be carried back out and checked with the host's key id alone.": "Chaque exécution et chaque refus entrent dans le journal signé et chaîné de l'hôte. Le reçu d'une exécution peut être emporté et vérifié avec le seul identifiant de clé de l'hôte.",
+  "Where two machines share a folder, that folder is the store: `capsule publish` on one and `capsule fetch` on the other.": "Là où deux machines partagent un dossier, ce dossier est le stockage : `capsule publish` sur l'une et `capsule fetch` sur l'autre.",
+  "Installing without a network": "Installer sans réseau",
+  "Each release has its packages attached, for Debian, Red Hat, Alpine and Arch, to be carried in and installed with the host's own package manager. capsule itself is one static file.": "Chaque version a ses paquets joints, pour Debian, Red Hat, Alpine et Arch, à apporter et à installer avec le gestionnaire de paquets de l'hôte. capsule lui-même est un seul fichier statique.",
+  "What is not claimed": "Ce qui n'est pas affirmé",
+  "`timelock` needs the internet when sealing and at the first run, and a tissue chooses hosts by a public beacon. Neither is for these machines.": "`timelock` a besoin d'internet au scellement et à la première exécution, et un tissu choisit les hôtes d'après une balise publique. Ni l'un ni l'autre n'est fait pour ces machines.",
+  "The checks above are run by `test/offline.sh` in a network namespace with nothing in it, as root. Running without root was not tried there.": "Les vérifications ci-dessus sont exécutées par `test/offline.sh` dans un espace de noms réseau où il n'y a rien, avec root. L'exécution sans root n'y a pas été essayée.",
+  "capsule has one author and has had no independent review.": "capsule a un seul auteur et n'a fait l'objet d'aucune revue indépendante.",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs): approvals, permits, dates and hosts.": "[Des conditions avant l'exécution](/docs/guide/#6-conditions-before-it-runs) : approbations, permis, dates et hôtes.",
+  "[Installing](/docs/install/): the packages, and how to check a download.": "[Installation](/docs/install/) : les paquets, et comment vérifier un téléchargement.",
+  "[Post-quantum signing](/post-quantum-signing/): what the seal is made of.": "[La signature post-quantique](/post-quantum-signing/) : ce dont le sceau est fait."
+ }
+}

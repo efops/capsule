@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Software for machines with no network": "Программы для машин без сети",
+  "How capsule seals software on one machine and runs it on another that has no network, with every check done on the host itself and nothing to call.": "Как capsule запечатывает программу на одной машине и запускает её на другой, у которой нет сети: каждая проверка выполняется на самом хосте, и обращаться никуда не нужно.",
+  "Some machines are kept off every network on purpose: in a plant, on a ship, in a room with a locked door. Software still has to reach them, and whoever carries it in has to be able to show what it is.": "Некоторые машины намеренно держат вне любых сетей: на заводе, на судне, в комнате с запертой дверью. Программы всё равно должны на них попадать, и тот, кто их приносит, должен уметь показать, что это такое.",
+  "capsule needs nobody to call. **Every check before a run is done on the host, with what is on the host.** There is no daemon, no registry and no licence server, and the program reports to nobody.": "capsule никуда не обращается. **Каждая проверка перед запуском выполняется на хосте, тем, что есть на хосте.** Нет ни демона, ни реестра, ни сервера лицензий, и программа никому ничего не сообщает.",
+  "What is carried, and what is checked": "Что переносится и что проверяется",
+  "A capsule is a plain folder: a manifest, a root filesystem and a seal. It travels as an archive on whatever you already carry things on. The host needs the public key once, in `/etc/capsule/trust.d/`.": "Капсула — это обычная папка: манифест, корневая файловая система и печать. Она путешествует в виде архива на том, на чём вы и так переносите данные. Открытый ключ нужен хосту один раз, в `/etc/capsule/trust.d/`.",
+  "| On the host, with no network | What happens |": "| На хосте, без сети | Что происходит |",
+  "| A capsule sealed by a trusted key | It runs |": "| Капсула, запечатанная доверенным ключом | Запускается |",
+  "| One file changed on the way | Refused |": "| Один файл изменён по пути | Отклонена |",
+  "| A key this host does not trust | Refused |": "| Ключ, которому этот хост не доверяет | Отклонена |",
+  "| Past its `expires` date | Refused, by the host's own clock |": "| После даты `expires` | Отклонена, по собственным часам хоста |",
+  "| Two approvals required, one given | Refused until the second is carried in |": "| Требуются два одобрения, дано одно | Отклонена, пока не принесут второе |",
+  "| A permit for this host and one run | Runs once, then refused |": "| Разрешение для этого хоста на один запуск | Запускается один раз, затем отклоняется |",
+  "| Sealed for one host only | Unreadable on the way, opened by that host alone |": "| Запечатана только для одного хоста | Нечитаема по пути, открывается только этим хостом |",
+  "| A revocation notice, carried in | The capsule no longer runs |": "| Принесённое уведомление об отзыве | Капсула больше не запускается |",
+  "Each run and each refusal goes into the host's signed, chained log. A run's receipt can be carried back out and checked with the host's key id alone.": "Каждый запуск и каждый отказ попадают в подписанный, сцепленный журнал хоста. Квитанцию о запуске можно вынести и проверить, зная только идентификатор ключа хоста.",
+  "Where two machines share a folder, that folder is the store: `capsule publish` on one and `capsule fetch` on the other.": "Там, где у двух машин есть общая папка, эта папка и есть хранилище: `capsule publish` на одной и `capsule fetch` на другой.",
+  "Installing without a network": "Установка без сети",
+  "Each release has its packages attached, for Debian, Red Hat, Alpine and Arch, to be carried in and installed with the host's own package manager. capsule itself is one static file.": "К каждому релизу приложены его пакеты, для Debian, Red Hat, Alpine и Arch: их приносят и ставят собственным менеджером пакетов хоста. Сам capsule — это один статический файл.",
+  "What is not claimed": "Что не утверждается",
+  "`timelock` needs the internet when sealing and at the first run, and a tissue chooses hosts by a public beacon. Neither is for these machines.": "`timelock` требует интернета при запечатывании и при первом запуске, а ткань выбирает хосты по публичному маяку. Ни то ни другое не для таких машин.",
+  "The checks above are run by `test/offline.sh` in a network namespace with nothing in it, as root. Running without root was not tried there.": "Проверки выше выполняет `test/offline.sh` в сетевом пространстве имён, в котором ничего нет, от root. Запуск без root там не опробован.",
+  "capsule has one author and has had no independent review.": "У capsule один автор, и независимой проверки у неё не было.",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs): approvals, permits, dates and hosts.": "[Условия перед запуском](/docs/guide/#6-conditions-before-it-runs): одобрения, разрешения, даты и хосты.",
+  "[Installing](/docs/install/): the packages, and how to check a download.": "[Установка](/docs/install/): пакеты и как проверить загруженное.",
+  "[Post-quantum signing](/post-quantum-signing/): what the seal is made of.": "[Постквантовая подпись](/post-quantum-signing/): из чего состоит печать."
+ }
+}

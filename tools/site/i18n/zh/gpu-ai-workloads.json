@@ -1,0 +1,27 @@
+{
+ "reviewed": "",
+ "texts": {
+  "AI workloads on GPUs, sealed with their weights": "GPU 上的 AI 工作负载，与权重一同封印",
+  "How capsule runs a model on the host's NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.": "capsule 如何在主机的 NVIDIA GPU 上运行模型，把权重、运行时和服务程序一起签名，以及有一个字节变化时它会显示什么。",
+  "A model that answers questions is three things: a program, a runtime such as PyTorch, and gigabytes of weights. If any of them is swapped, the answers change and nothing else looks different.": "一个回答问题的模型由三样东西组成：一个程序、一个像 PyTorch 这样的运行时，以及以 GB 计的权重。其中任何一样被替换，回答就会变，而其他一切看起来毫无不同。",
+  "capsule seals all three in one signed folder. **The model that answers is the one that was signed**: change one byte of the weights and it does not start.": "capsule 把这三样封印在一个已签名的文件夹里。**作答的模型就是被签名的那个模型**：改动权重的一个字节，它就不会启动。",
+  "What a capsule is given": "胶囊得到什么",
+  "The manifest asks for GPUs, and the request is part of what is signed. A release cannot take a GPU it was not signed for, and a host that cannot give what was sealed refuses, with the reason, in its log.": "清单请求 GPU，而这个请求是被签名内容的一部分。一个发布版本不能占用它没有为之签名的 GPU；给不出已封印内容的主机会拒绝，并把原因记入日志。",
+  "| In the manifest | What it means |": "| 清单中 | 含义 |",
+  "| `gpus: count: 1` | One of the host's GPUs |": "| `gpus: count: 1` | 主机的一个 GPU |",
+  "| `gpus: {count: 1, own: true}` | A GPU that no other capsule is given while this one runs |": "| `gpus: {count: 1, own: true}` | 在这个胶囊运行期间不会给其他任何胶囊的 GPU |",
+  "| `gpus: {count: 1, memory: \"8G\"}` | At most that much of the GPU's memory, kept by the kernel |": "| `gpus: {count: 1, memory: \"8G\"}` | 最多使用这么多 GPU 内存，由内核强制执行 |",
+  "| `scale: {min: 1, max: 4, gpu: 70}` | More replicas while its GPUs are busy |": "| `scale: {min: 1, max: 4, gpu: 70}` | 它的 GPU 繁忙时增加副本 |",
+  "The capsule gets the device files of its own GPUs and the driver's libraries from the host, read-only. The driver stays the host's, so one sealed capsule runs on hosts with different driver versions. Nothing of the maker's has to be installed beside the driver, and it works with root and without.": "胶囊得到它自己那些 GPU 的设备文件，以及来自主机的驱动库，均为只读。驱动仍是主机的驱动，因此同一个已封印的胶囊可以在驱动版本不同的主机上运行。除驱动之外无需安装厂商的任何东西，使用 root 或不使用 root 都可以。",
+  "What it was run on": "它在什么上运行过",
+  "A language model of 1.7 billion parameters, built with PyTorch into a capsule of 9 GB, answered at 35 tokens a second on an NVIDIA RTX 5090 under Red Hat Enterprise Linux 9.5, without root. [The recording](/demo/#gpu) shows it, with the refusal after one byte of the weights was changed. It was also run on an RTX 6000 Ada and on two L4.": "一个 1.7 billion（十七亿）参数的语言模型，用 PyTorch 构建成 9 GB 的胶囊，在 Red Hat Enterprise Linux 9.5 下、不使用 root，在一块 NVIDIA RTX 5090 上以每秒 35 个 token 的速度作答。[录像](/demo/#gpu)展示了这一过程，以及权重被改动一个字节后的拒绝。它还在一块 RTX 6000 Ada 和两块 L4 上运行过。",
+  "`capsule metrics` shows the GPU time and memory each capsule used.": "`capsule metrics` 显示每个胶囊使用的 GPU 时间和内存。",
+  "What is not claimed": "没有声称什么",
+  "NVIDIA only, and only programs built against the GNU C library.": "仅限 NVIDIA，并且仅限针对 GNU C 库构建的程序。",
+  "A share of a GPU's time cannot be held for a capsule. A part of its memory can, on Linux 6.14 or newer with driver 620, and so can a whole GPU.": "无法为胶囊保留 GPU 时间的一个份额。可以保留它的一部分内存（需要 Linux 6.14 或更新版本以及 620 版驱动），也可以保留整块 GPU。",
+  "capsule has one author and has had no independent review.": "capsule 只有一位作者，也没有经过独立审查。",
+  "[GPUs, in full](/docs/gpu/): asking, what the host needs, every refusal and every limit.": "[GPU 完整说明](/docs/gpu/)：如何请求、主机需要什么、每一种拒绝和每一项限制。",
+  "[Scaling](/docs/scaling/): replicas by GPU load, and limits changed while a capsule runs.": "[伸缩](/docs/scaling/)：按 GPU 负载增加副本，以及在胶囊运行时更改限制。",
+  "[Watch the recording](/demo/#gpu), or [install capsule](/docs/install/) in one line.": "[观看录像](/demo/#gpu)，或用一行命令[安装 capsule](/docs/install/)。"
+ }
+}

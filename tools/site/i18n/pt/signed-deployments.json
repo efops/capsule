@@ -1,0 +1,32 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Knowing what runs: signed and approved deployments": "Saber o que é executado: implantações assinadas e aprovadas",
+  "How capsule lets a host run only what a trusted key has sealed and the right people have approved, and keeps a signed record of every run and refusal.": "Como o capsule faz um host executar apenas o que uma chave confiável selou e as pessoas certas aprovaram, e mantém um registro assinado de cada execução e de cada recusa.",
+  "After an incident the first question is what was running, and who allowed it. Most systems answer from logs that the same machine could have rewritten, about software that was only checked when it was downloaded.": "Depois de um incidente, a primeira pergunta é o que estava em execução e quem permitiu. A maioria dos sistemas responde a partir de logs que a mesma máquina poderia ter reescrito, sobre software que só foi verificado quando foi baixado.",
+  "capsule checks at the moment of running, every time. **A host runs only what a key it trusts has sealed**, with the conditions the seal carries, and writes each run and each refusal into a log it signs.": "O capsule verifica no momento da execução, todas as vezes. **Um host executa apenas o que uma chave em que confia selou**, com as condições que o selo traz, e escreve cada execução e cada recusa em um log que ele assina.",
+  "Before it runs": "Antes de executar",
+  "The conditions are part of what is signed, so nobody can relax them later.": "As condições fazem parte do que é assinado, de modo que ninguém pode afrouxá-las depois.",
+  "| In the manifest | What the host demands |": "| No manifesto | O que o host exige |",
+  "| `approvals: {required: 2, signers: [...]}` | Two of the named people have signed this exact release |": "| `approvals: {required: 2, signers: [...]}` | Duas das pessoas nomeadas assinaram exatamente esta versão |",
+  "| `permits: [...]` | A permit that names this host, for a number of runs |": "| `permits: [...]` | Uma permissão que nomeia este host, para um número de execuções |",
+  "| `hosts: [...]` | It is one of the listed hosts; the capsule is encrypted for them |": "| `hosts: [...]` | Ele é um dos hosts listados; a cápsula é criptografada para eles |",
+  "| `not_before`, `expires` | The date is inside the window |": "| `not_before`, `expires` | A data está dentro da janela |",
+  "| `max_runs: 3` | It has not run three times already |": "| `max_runs: 3` | Ela ainda não foi executada três vezes |",
+  "A host can add rules of its own, in `/etc/capsule/policy.d/`, that every capsule there must satisfy. `capsule revoke` stops one exact release, on a host or across a fleet.": "Um host pode acrescentar regras próprias, em `/etc/capsule/policy.d/`, que toda cápsula ali precisa satisfazer. `capsule revoke` para uma versão exata, em um host ou em toda uma frota.",
+  "Afterwards": "Depois",
+  "| Question | Answer |": "| Pergunta | Resposta |",
+  "| What ran here, and what was refused? | `capsule log`: signed by the host, each entry chained to the one before |": "| O que foi executado aqui, e o que foi recusado? | `capsule log`: assinado pelo host, cada entrada encadeada à anterior |",
+  "| Could the host have rewritten it? | `capsule witness`: hosts publish their logs and co-sign each other's |": "| O host poderia tê-lo reescrito? | `capsule witness`: os hosts publicam os seus logs e coassinam os dos outros |",
+  "| Can I prove one run to someone else? | `capsule run -receipt`: the seal, the time, the exit status and a hash of the output, signed |": "| Posso provar uma execução a outra pessoa? | `capsule run -receipt`: o selo, a hora, o estado de saída e um hash da saída, assinados |",
+  "Every release carries two signatures, Ed25519 and ML-DSA-87, and both must verify.": "Cada versão traz duas assinaturas, Ed25519 e ML-DSA-87, e ambas precisam ser válidas.",
+  "What is not claimed": "O que não se afirma",
+  "A seal says who signed a release, not that what they signed is good. Reviewing it is still your work.": "Um selo diz quem assinou uma versão, não que o que foi assinado é bom. Revisá-lo continua sendo trabalho seu.",
+  "Root on a host can read a running capsule's memory.": "O root em um host pode ler a memória de uma cápsula em execução.",
+  "`expires` trusts the host's clock.": "`expires` confia no relógio do host.",
+  "capsule has one author and has had no independent review.": "O capsule tem um único autor e não teve nenhuma revisão independente.",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs), step by step.": "[Condições antes de executar](/docs/guide/#6-conditions-before-it-runs), passo a passo.",
+  "[Post-quantum signing](/post-quantum-signing/): the schemes behind the seal.": "[Assinatura pós-quântica](/post-quantum-signing/): os esquemas por trás do selo.",
+  "[Machines with no network](/air-gapped/): the same checks, with nothing to call.": "[Máquinas sem rede](/air-gapped/): as mesmas verificações, sem ninguém a quem recorrer."
+ }
+}

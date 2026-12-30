@@ -70,7 +70,8 @@ DOCS = [
      "What runcapsule.io and capsule do with your data: no cookies, no analytics, nothing loaded from other companies, and a program that reports to nobody."),
 ]
 MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
-TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane"]
+TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane",
+          "gpu-ai-workloads", "air-gapped", "signed-deployments", "agent-tools"]
 # These grow with every release; they are in English in every language, and the menus say so.
 ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]
 

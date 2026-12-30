@@ -7,7 +7,7 @@
   "Related documents:": "相关文档：",
   "[INSTALL.md](INSTALL.md): requirements, installing, upgrading and removing, in detail.": "[INSTALL.md](INSTALL.md)：要求、安装、升级和卸载的详细说明。",
   "[CLI.md](CLI.md): every command and every option.": "[CLI.md](CLI.md)：每条命令和每个选项。",
-  "[AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.": "[AGENT.md](AGENT.md)：让代理在已封装的胶囊中运行代码。",
+  "[AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.": "[AGENT.md](AGENT.md)：让代理在已封印的胶囊中运行代码。",
   "[../examples/](../examples/README.md): Python and Java applications to build and run.": "[../examples/](../examples/README.md)：可以构建并运行的 Python 和 Java 应用。",
   "Contents": "目录",
   "[What a capsule is](#1-what-a-capsule-is)": "[胶囊是什么](#1-what-a-capsule-is)",

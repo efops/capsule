@@ -1197,6 +1197,8 @@ refuses every program that names it, and `prune` leaves it while one runs.
 
 `test/mcp.sh`, as root and without: the tool server answers the protocol's handshake and lists its one tool, a call runs the sealed capsule and returns its output, status and log entry, the workspace is kept between calls, a call past the time limit is ended and the next one runs, output beyond the limit is dropped and counted, a secret reaches the calls and the server's own environment does not, it runs when started with a bare environment, and it ends when its input is closed.
 
+`test/offline.sh`, as root, in a network namespace with nothing in it: a capsule is sealed, carried as an archive and run; it is refused when changed on the way, by a host that does not trust the key, past its date, without its approvals and without its permit; one sealed for a host is unreadable on the way and opened by that host alone; a folder serves as the store for publish and fetch; a revocation notice carried in stops a capsule; a receipt carried out verifies; and the log has all of it.
+
 `test/tissue.sh` plays three hosts on one machine, as root and without:
 growth from needs, placement on different hosts, the draw, a warm and a hot
 standby, takeover with a new term and the old holder standing down, rolling

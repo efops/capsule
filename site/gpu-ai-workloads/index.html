@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI workloads on GPUs, sealed with their weights · capsule</title>
+<meta name="description" content="How capsule runs a model on the host&#x27;s NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.">
+<link rel="canonical" href="https://runcapsule.io/gpu-ai-workloads/">
+<link rel="alternate" hreflang="en" href="https://runcapsule.io/gpu-ai-workloads/">
+<link rel="alternate" hreflang="ru" href="https://runcapsule.io/ru/gpu-ai-workloads/">
+<link rel="alternate" hreflang="zh-Hans" href="https://runcapsule.io/zh/gpu-ai-workloads/">
+<link rel="alternate" hreflang="tr" href="https://runcapsule.io/tr/gpu-ai-workloads/">
+<link rel="alternate" hreflang="fr" href="https://runcapsule.io/fr/gpu-ai-workloads/">
+<link rel="alternate" hreflang="pt-BR" href="https://runcapsule.io/pt/gpu-ai-workloads/">
+<link rel="alternate" hreflang="es" href="https://runcapsule.io/es/gpu-ai-workloads/">
+<link rel="alternate" hreflang="de" href="https://runcapsule.io/de/gpu-ai-workloads/">
+<link rel="alternate" hreflang="it" href="https://runcapsule.io/it/gpu-ai-workloads/">
+<link rel="alternate" hreflang="x-default" href="https://runcapsule.io/gpu-ai-workloads/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:title" content="AI workloads on GPUs, sealed with their weights · capsule">
+<meta property="og:description" content="How capsule runs a model on the host&#x27;s NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://runcapsule.io/gpu-ai-workloads/">
+<meta property="og:site_name" content="capsule">
+<meta property="og:image" content="https://runcapsule.io/art/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/docs.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "AI workloads on GPUs, sealed with their weights · capsule", "description": "How capsule runs a model on the host's NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.", "url": "https://runcapsule.io/gpu-ai-workloads/", "dateModified": "2026-12-30", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "capsule", "url": "https://runcapsule.io/"}, "about": {"@type": "SoftwareApplication", "name": "capsule", "operatingSystem": "Linux", "applicationCategory": "DeveloperApplication", "url": "https://runcapsule.io/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "capsule", "item": "https://runcapsule.io/"}, {"@type": "ListItem", "position": 2, "name": "AI workloads on GPUs, sealed with their weights", "item": "https://runcapsule.io/gpu-ai-workloads/"}]}]</script>
+<link rel="alternate" type="application/atom+xml" title="capsule blog" href="/blog/feed.xml">
+<script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/" aria-label="capsule, the project page">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
+      <span>capsule</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/#why">Why</a>
+      <a href="/docs/">Docs</a>
+      <a href="/demo/">Demos</a>
+      <a href="/blog/">Blog</a>
+      <a href="/#start">Install</a>
+      <a href="https://github.com/efops/capsule">GitHub</a>
+    </nav>
+    <div class="tools" hidden>
+      <button type="button" class="find" aria-haspopup="dialog" aria-label="Search"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg><span class="word">Search</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" class="theme" data-mode="system" aria-label="Colours: as the system"><svg class="i-system" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="i-dark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7z"/></svg></button>
+      <div hidden data-say="system" aria-label="Colours: as the system"></div>
+      <div hidden data-say="light" aria-label="Colours: light"></div>
+      <div hidden data-say="dark" aria-label="Colours: dark"></div>
+      <div hidden data-say="copy" aria-label="Copy"></div>
+      <div hidden data-say="copied" aria-label="Copied"></div>
+      <dialog class="search" aria-label="Search">
+        <form role="search"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg><input type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" aria-label="Search the documentation" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="close" aria-label="Close">Esc</button></form>
+        <p class="hint">Type a command, an option or a word. The arrow keys move, Enter opens.</p>
+        <p class="meant" role="status" hidden>Showing results for <b></b></p>
+        <ul id="found" role="listbox" aria-label="Results" hidden></ul>
+        <p class="none" role="status" hidden>Nothing found for <b></b></p>
+        <p class="failed" role="status" hidden>The search could not be loaded.</p>
+      </dialog>
+    </div>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 1.9 2.9 4 2.9 6.4S10 12.5 8 14.4C6 12.5 5.1 10.4 5.1 8S6 3.5 8 1.6z"/></svg><span class="sr">Language:</span> <span lang="en">English</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.75 5 6.75 8 3.75"/></svg></summary>
+      <ul>
+        <li><a href="/gpu-ai-workloads/" lang="en" hreflang="en" aria-current="page">English</a></li>
+        <li><a href="/ru/gpu-ai-workloads/" lang="ru" hreflang="ru">Русский</a></li>
+        <li><a href="/zh/gpu-ai-workloads/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+        <li><a href="/tr/gpu-ai-workloads/" lang="tr" hreflang="tr">Türkçe</a></li>
+        <li><a href="/fr/gpu-ai-workloads/" lang="fr" hreflang="fr">Français</a></li>
+        <li><a href="/pt/gpu-ai-workloads/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
+        <li><a href="/es/gpu-ai-workloads/" lang="es" hreflang="es">Español</a></li>
+        <li><a href="/de/gpu-ai-workloads/" lang="de" hreflang="de">Deutsch</a></li>
+        <li><a href="/it/gpu-ai-workloads/" lang="it" hreflang="it">Italiano</a></li>
+      </ul>
+    </details>
+  </header>
+  <div class="layout">
+    <nav class="side" aria-label="Documentation">
+      <p>Documentation</p>
+      <ul><li><a href="/docs/guide/">Guide</a></li><li><a href="/docs/install/">Installing</a></li><li><a href="/docs/scaling/">Scaling</a></li><li><a href="/docs/gpu/">GPUs</a></li><li><a href="/docs/agent/">Agents</a></li><li><a href="/docs/cli/">Commands</a></li><li><a href="/docs/design/">Design reference</a></li><li><a href="/docs/cipher/">The cipher</a></li><li><a href="/versions/">Versions</a></li><li><a href="/docs/releases/">Releases</a></li><li><a href="/changelog/">Changelog</a></li></ul>
+      <p>Learn</p>
+      <ul><li><a href="/daemonless-runtime/">A Linux runtime without a daemon</a></li><li><a href="/post-quantum-signing/">Post-quantum signing for what you deploy</a></li><li><a href="/orchestration-without-a-control-plane/">Orchestration without a control plane</a></li><li><a href="/gpu-ai-workloads/" aria-current="page">AI workloads on GPUs, sealed with their weights</a></li><li><a href="/air-gapped/">Software for machines with no network</a></li><li><a href="/signed-deployments/">Knowing what runs: signed and approved deployments</a></li><li><a href="/agent-tools/">A sealed place for an agent&#x27;s code</a></li></ul>
+      <p>On this page</p><ul><li><a href="#what-a-capsule-is-given">What a capsule is given</a></li><li><a href="#what-it-was-run-on">What it was run on</a></li><li><a href="#what-is-not-claimed">What is not claimed</a></li><li><a href="#next">Next</a></li></ul>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="crumbs"><a href="/">capsule</a> <span aria-hidden="true">/</span> AI workloads on GPUs, sealed with their weights</p>
+      <article class="doc">
+<h1>AI workloads on GPUs, sealed with their weights</h1>
+<p>A model that answers questions is three things: a program, a runtime such as
+PyTorch, and gigabytes of weights. If any of them is swapped, the answers
+change and nothing else looks different.</p>
+<p>capsule seals all three in one signed folder. <strong>The model that answers is
+the one that was signed</strong>: change one byte of the weights and it does not
+start.</p>
+<pre><code class="language-cue">capsule: {
+	name: &quot;llm&quot;
+	command: [&quot;/opt/python/bin/python3&quot;, &quot;/app/serve.py&quot;]
+	publish: [8080]
+	gpus: count: 1
+	limits: {memory: &quot;16G&quot;, pids: 512}
+}
+</code></pre>
+<h2 id="what-a-capsule-is-given">What a capsule is given</h2>
+<p>The manifest asks for GPUs, and the request is part of what is signed. A
+release cannot take a GPU it was not signed for, and a host that cannot give
+what was sealed refuses, with the reason, in its log.</p>
+<div class="tablewrap" tabindex="0" role="group" aria-label="Table: scroll sideways on a narrow screen"><table>
+<thead>
+<tr>
+<th scope="col">In the manifest</th>
+<th scope="col">What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gpus: count: 1</code></td>
+<td>One of the host's GPUs</td>
+</tr>
+<tr>
+<td><code>gpus: {count: 1, own: true}</code></td>
+<td>A GPU that no other capsule is given while this one runs</td>
+</tr>
+<tr>
+<td><code>gpus: {count: 1, memory: &quot;8G&quot;}</code></td>
+<td>At most that much of the GPU's memory, kept by the kernel</td>
+</tr>
+<tr>
+<td><code>scale: {min: 1, max: 4, gpu: 70}</code></td>
+<td>More replicas while its GPUs are busy</td>
+</tr>
+</tbody>
+</table></div>
+<p>The capsule gets the device files of its own GPUs and the driver's libraries
+from the host, read-only. The driver stays the host's, so one sealed capsule
+runs on hosts with different driver versions. Nothing of the maker's has to
+be installed beside the driver, and it works with root and without.</p>
+<h2 id="what-it-was-run-on">What it was run on</h2>
+<p>A language model of 1.7 billion parameters, built with PyTorch into a
+capsule of 9 GB, answered at 35 tokens a second on an NVIDIA RTX 5090 under
+Red Hat Enterprise Linux 9.5, without root.
+<a href="/demo/#gpu">The recording</a> shows it, with the refusal after one byte of
+the weights was changed. It was also run on an RTX 6000 Ada and on two L4.</p>
+<p><code>capsule metrics</code> shows the GPU time and memory each capsule used.</p>
+<h2 id="what-is-not-claimed">What is not claimed</h2>
+<ul>
+<li>NVIDIA only, and only programs built against the GNU C library.</li>
+<li>A share of a GPU's time cannot be held for a capsule. A part of its memory can, on Linux 6.14 or newer with driver 620, and so can a whole GPU.</li>
+<li>capsule has one author and has had no independent review.</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="/docs/gpu/">GPUs, in full</a>: asking, what the host needs, every refusal and every limit.</li>
+<li><a href="/docs/scaling/">Scaling</a>: replicas by GPU load, and limits changed while a capsule runs.</li>
+<li><a href="/demo/#gpu">Watch the recording</a>, or <a href="/docs/install/">install capsule</a> in one line.</li>
+</ul>
+
+      </article>
+      <p class="edit"><a href="https://github.com/efops/capsule/blob/main/tools/site/pages/gpu-ai-workloads.md">This page on GitHub</a>, where it can be corrected.</p>
+    </main>
+  </div>
+  <footer>
+    <span>capsule is source-available under the <a href="https://github.com/efops/capsule/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
+    <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="/contact/">Contact</a> · <a href="/companies/">For companies</a> · <a href="/accessibility/">Accessibility</a> · <a href="/privacy/">Privacy</a> · <a href="/security/">Security policy</a></span>
+  </footer>
+</div>
+<script>(function () { var l = document.querySelector(".langs"); if (!l) return; document.addEventListener("click", function (e) { if (!l.contains(e.target)) l.open = false; }); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && l.open) { l.open = false; l.querySelector("summary").focus(); } }); })();</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Knowing what runs: signed and approved deployments": "Neyin çalıştığını bilmek: imzalı ve onaylı dağıtımlar",
+  "How capsule lets a host run only what a trusted key has sealed and the right people have approved, and keeps a signed record of every run and refusal.": "capsule bir sunucunun yalnızca güvenilen bir anahtarın mühürlediği ve doğru kişilerin onayladığı şeyi çalıştırmasını nasıl sağlar ve her çalıştırmanın ve her reddin imzalı kaydını nasıl tutar.",
+  "After an incident the first question is what was running, and who allowed it. Most systems answer from logs that the same machine could have rewritten, about software that was only checked when it was downloaded.": "Bir olaydan sonra ilk soru neyin çalıştığı ve buna kimin izin verdiğidir. Çoğu sistem, aynı makinenin yeniden yazmış olabileceği günlüklerden, yalnızca indirilirken denetlenmiş yazılım hakkında yanıt verir.",
+  "capsule checks at the moment of running, every time. **A host runs only what a key it trusts has sealed**, with the conditions the seal carries, and writes each run and each refusal into a log it signs.": "capsule çalıştırma anında, her seferinde denetler. **Bir sunucu yalnızca güvendiği bir anahtarın mühürlediği şeyi çalıştırır**; mührün taşıdığı koşullarla birlikte, ve her çalıştırmayı ve her reddi imzaladığı bir günlüğe yazar.",
+  "Before it runs": "Çalışmadan önce",
+  "The conditions are part of what is signed, so nobody can relax them later.": "Koşullar imzalananın bir parçasıdır; bu yüzden sonradan kimse onları gevşetemez.",
+  "| In the manifest | What the host demands |": "| Manifestte | Sunucunun istediği |",
+  "| `approvals: {required: 2, signers: [...]}` | Two of the named people have signed this exact release |": "| `approvals: {required: 2, signers: [...]}` | Adı geçen kişilerden ikisi tam olarak bu sürümü imzalamıştır |",
+  "| `permits: [...]` | A permit that names this host, for a number of runs |": "| `permits: [...]` | Bu sunucunun adını anan, belirli sayıda çalıştırma için bir izin |",
+  "| `hosts: [...]` | It is one of the listed hosts; the capsule is encrypted for them |": "| `hosts: [...]` | Listelenen sunuculardan biridir; kapsül onlar için şifrelenmiştir |",
+  "| `not_before`, `expires` | The date is inside the window |": "| `not_before`, `expires` | Tarih aralığın içindedir |",
+  "| `max_runs: 3` | It has not run three times already |": "| `max_runs: 3` | Daha önce üç kez çalışmamıştır |",
+  "A host can add rules of its own, in `/etc/capsule/policy.d/`, that every capsule there must satisfy. `capsule revoke` stops one exact release, on a host or across a fleet.": "Bir sunucu, `/etc/capsule/policy.d/` içinde, oradaki her kapsülün uyması gereken kendi kurallarını ekleyebilir. `capsule revoke`, tek bir sunucuda ya da bütün bir filoda tam olarak bir sürümü durdurur.",
+  "Afterwards": "Sonrasında",
+  "| Question | Answer |": "| Soru | Yanıt |",
+  "| What ran here, and what was refused? | `capsule log`: signed by the host, each entry chained to the one before |": "| Burada ne çalıştı, ne reddedildi? | `capsule log`: sunucu tarafından imzalanır, her kayıt bir öncekine zincirlenir |",
+  "| Could the host have rewritten it? | `capsule witness`: hosts publish their logs and co-sign each other's |": "| Sunucu onu yeniden yazmış olabilir mi? | `capsule witness`: sunucular günlüklerini yayımlar ve birbirlerininkini birlikte imzalar |",
+  "| Can I prove one run to someone else? | `capsule run -receipt`: the seal, the time, the exit status and a hash of the output, signed |": "| Tek bir çalıştırmayı başkasına kanıtlayabilir miyim? | `capsule run -receipt`: mühür, zaman, çıkış durumu ve çıktının bir özeti, imzalı |",
+  "Every release carries two signatures, Ed25519 and ML-DSA-87, and both must verify.": "Her sürüm iki imza taşır, Ed25519 ve ML-DSA-87, ve ikisinin de doğrulanması gerekir.",
+  "What is not claimed": "Ne iddia edilmiyor",
+  "A seal says who signed a release, not that what they signed is good. Reviewing it is still your work.": "Mühür bir sürümü kimin imzaladığını söyler, imzalananın iyi olduğunu değil. Onu incelemek yine sizin işinizdir.",
+  "Root on a host can read a running capsule's memory.": "Bir sunucudaki root, çalışan bir kapsülün belleğini okuyabilir.",
+  "`expires` trusts the host's clock.": "`expires` sunucunun saatine güvenir.",
+  "capsule has one author and has had no independent review.": "capsule'ün tek bir yazarı vardır ve bağımsız bir incelemeden geçmemiştir.",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs), step by step.": "[Çalışmadan önceki koşullar](/docs/guide/#6-conditions-before-it-runs), adım adım.",
+  "[Post-quantum signing](/post-quantum-signing/): the schemes behind the seal.": "[Kuantum sonrası imzalama](/post-quantum-signing/): mührün ardındaki şemalar.",
+  "[Machines with no network](/air-gapped/): the same checks, with nothing to call.": "[Ağı olmayan makineler](/air-gapped/): aynı denetimler, aranacak kimse olmadan."
+ }
+}

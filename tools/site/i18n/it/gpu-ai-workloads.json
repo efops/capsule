@@ -1,0 +1,27 @@
+{
+ "reviewed": "",
+ "texts": {
+  "AI workloads on GPUs, sealed with their weights": "Carichi di IA su GPU, sigillati con i loro pesi",
+  "How capsule runs a model on the host's NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.": "Come capsule esegue un modello sulle GPU NVIDIA dell'host con i pesi, il runtime e il server firmati insieme, e che cosa mostra quando cambia un byte.",
+  "A model that answers questions is three things: a program, a runtime such as PyTorch, and gigabytes of weights. If any of them is swapped, the answers change and nothing else looks different.": "Un modello che risponde a domande è tre cose: un programma, un runtime come PyTorch e gigabyte di pesi. Se una di esse viene sostituita, le risposte cambiano e nient'altro sembra diverso.",
+  "capsule seals all three in one signed folder. **The model that answers is the one that was signed**: change one byte of the weights and it does not start.": "capsule sigilla tutte e tre in un'unica cartella firmata. **Il modello che risponde è quello che è stato firmato**: cambiate un byte dei pesi e non si avvia.",
+  "What a capsule is given": "Che cosa riceve una capsula",
+  "The manifest asks for GPUs, and the request is part of what is signed. A release cannot take a GPU it was not signed for, and a host that cannot give what was sealed refuses, with the reason, in its log.": "Il manifesto chiede GPU, e la richiesta fa parte di ciò che è firmato. Una release non può prendere una GPU per cui non è stata firmata, e un host che non può dare ciò che è stato sigillato rifiuta, con il motivo, nel suo registro.",
+  "| In the manifest | What it means |": "| Nel manifesto | Che cosa significa |",
+  "| `gpus: count: 1` | One of the host's GPUs |": "| `gpus: count: 1` | Una delle GPU dell'host |",
+  "| `gpus: {count: 1, own: true}` | A GPU that no other capsule is given while this one runs |": "| `gpus: {count: 1, own: true}` | Una GPU che non viene data a nessun'altra capsula finché questa è in esecuzione |",
+  "| `gpus: {count: 1, memory: \"8G\"}` | At most that much of the GPU's memory, kept by the kernel |": "| `gpus: {count: 1, memory: \"8G\"}` | Al massimo quella quantità della memoria della GPU, fatta rispettare dal kernel |",
+  "| `scale: {min: 1, max: 4, gpu: 70}` | More replicas while its GPUs are busy |": "| `scale: {min: 1, max: 4, gpu: 70}` | Più repliche finché le sue GPU sono occupate |",
+  "The capsule gets the device files of its own GPUs and the driver's libraries from the host, read-only. The driver stays the host's, so one sealed capsule runs on hosts with different driver versions. Nothing of the maker's has to be installed beside the driver, and it works with root and without.": "La capsula riceve i file di dispositivo delle proprie GPU e le librerie del driver dall'host, in sola lettura. Il driver resta quello dell'host, così una stessa capsula sigillata funziona su host con versioni diverse del driver. Non c'è nulla del produttore da installare oltre al driver, e funziona con root e senza.",
+  "What it was run on": "Su che cosa è stato eseguito",
+  "A language model of 1.7 billion parameters, built with PyTorch into a capsule of 9 GB, answered at 35 tokens a second on an NVIDIA RTX 5090 under Red Hat Enterprise Linux 9.5, without root. [The recording](/demo/#gpu) shows it, with the refusal after one byte of the weights was changed. It was also run on an RTX 6000 Ada and on two L4.": "Un modello linguistico da 1,7 miliardi di parametri, costruito con PyTorch in una capsula da 9 GB, ha risposto a 35 token al secondo su una NVIDIA RTX 5090 con Red Hat Enterprise Linux 9.5, senza root. [La registrazione](/demo/#gpu) lo mostra, con il rifiuto dopo che un byte dei pesi è stato cambiato. È stato eseguito anche su una RTX 6000 Ada e su due L4.",
+  "`capsule metrics` shows the GPU time and memory each capsule used.": "`capsule metrics` mostra il tempo e la memoria di GPU che ogni capsula ha usato.",
+  "What is not claimed": "Che cosa non si afferma",
+  "NVIDIA only, and only programs built against the GNU C library.": "Solo NVIDIA, e solo programmi costruiti con la libreria C di GNU.",
+  "A share of a GPU's time cannot be held for a capsule. A part of its memory can, on Linux 6.14 or newer with driver 620, and so can a whole GPU.": "Una quota del tempo di una GPU non può essere riservata a una capsula. Una parte della sua memoria sì, su Linux 6.14 o più recente con il driver 620, e così una GPU intera.",
+  "capsule has one author and has had no independent review.": "capsule ha un solo autore e non ha avuto alcuna revisione indipendente.",
+  "[GPUs, in full](/docs/gpu/): asking, what the host needs, every refusal and every limit.": "[Le GPU, per intero](/docs/gpu/): come chiederle, che cosa serve all'host, ogni rifiuto e ogni limite.",
+  "[Scaling](/docs/scaling/): replicas by GPU load, and limits changed while a capsule runs.": "[Scalare](/docs/scaling/): repliche in base al carico delle GPU, e limiti cambiati mentre una capsula è in esecuzione.",
+  "[Watch the recording](/demo/#gpu), or [install capsule](/docs/install/) in one line.": "[Guardate la registrazione](/demo/#gpu), oppure [installate capsule](/docs/install/) in una riga."
+ }
+}

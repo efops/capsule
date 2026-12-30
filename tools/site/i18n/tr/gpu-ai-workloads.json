@@ -1,0 +1,27 @@
+{
+ "reviewed": "",
+ "texts": {
+  "AI workloads on GPUs, sealed with their weights": "GPU'larda yapay zekâ iş yükleri, ağırlıklarıyla birlikte mühürlü",
+  "How capsule runs a model on the host's NVIDIA GPUs with the weights, the runtime and the server signed together, and what it shows when one byte changes.": "capsule bir modeli sunucunun NVIDIA GPU'larında, ağırlıkları, çalışma ortamı ve servisi birlikte imzalanmış olarak nasıl çalıştırır ve tek bir bayt değiştiğinde ne gösterir.",
+  "A model that answers questions is three things: a program, a runtime such as PyTorch, and gigabytes of weights. If any of them is swapped, the answers change and nothing else looks different.": "Soruları yanıtlayan bir model üç şeydir: bir program, PyTorch gibi bir çalışma ortamı ve gigabaytlarca ağırlık. Bunlardan biri değiştirilirse yanıtlar değişir ve başka hiçbir şey farklı görünmez.",
+  "capsule seals all three in one signed folder. **The model that answers is the one that was signed**: change one byte of the weights and it does not start.": "capsule üçünü de tek bir imzalı klasörde mühürler. **Yanıt veren model, imzalanmış olan modeldir**: ağırlıkların tek bir baytını değiştirin, başlamaz.",
+  "What a capsule is given": "Bir kapsüle ne verilir",
+  "The manifest asks for GPUs, and the request is part of what is signed. A release cannot take a GPU it was not signed for, and a host that cannot give what was sealed refuses, with the reason, in its log.": "Manifest GPU ister ve bu istek imzalananın bir parçasıdır. Bir sürüm, kendisi için imzalanmadığı bir GPU'yu alamaz; mühürleneni veremeyen bir sunucu da nedenini günlüğüne yazarak reddeder.",
+  "| In the manifest | What it means |": "| Manifestte | Ne anlama gelir |",
+  "| `gpus: count: 1` | One of the host's GPUs |": "| `gpus: count: 1` | Sunucunun GPU'larından biri |",
+  "| `gpus: {count: 1, own: true}` | A GPU that no other capsule is given while this one runs |": "| `gpus: {count: 1, own: true}` | Bu kapsül çalışırken başka hiçbir kapsüle verilmeyen bir GPU |",
+  "| `gpus: {count: 1, memory: \"8G\"}` | At most that much of the GPU's memory, kept by the kernel |": "| `gpus: {count: 1, memory: \"8G\"}` | GPU belleğinin en çok bu kadarı; çekirdek tarafından uygulanır |",
+  "| `scale: {min: 1, max: 4, gpu: 70}` | More replicas while its GPUs are busy |": "| `scale: {min: 1, max: 4, gpu: 70}` | GPU'ları meşgul olduğu sürece daha fazla kopya |",
+  "The capsule gets the device files of its own GPUs and the driver's libraries from the host, read-only. The driver stays the host's, so one sealed capsule runs on hosts with different driver versions. Nothing of the maker's has to be installed beside the driver, and it works with root and without.": "Kapsül, kendi GPU'larının aygıt dosyalarını ve sürücünün kitaplıklarını sunucudan salt okunur olarak alır. Sürücü sunucunun sürücüsü olarak kalır; böylece mühürlü tek bir kapsül farklı sürücü sürümlerine sahip sunucularda çalışır. Sürücünün yanında üreticiye ait başka hiçbir şey kurmak gerekmez ve root ile de root olmadan da çalışır.",
+  "What it was run on": "Nerede çalıştırıldı",
+  "A language model of 1.7 billion parameters, built with PyTorch into a capsule of 9 GB, answered at 35 tokens a second on an NVIDIA RTX 5090 under Red Hat Enterprise Linux 9.5, without root. [The recording](/demo/#gpu) shows it, with the refusal after one byte of the weights was changed. It was also run on an RTX 6000 Ada and on two L4.": "PyTorch ile 9 GB'lık bir kapsüle kurulan 1,7 milyar parametreli bir dil modeli, Red Hat Enterprise Linux 9.5 altında, root olmadan, bir NVIDIA RTX 5090 üzerinde saniyede 35 token ile yanıt verdi. [Kayıt](/demo/#gpu) bunu, ağırlıkların tek bir baytı değiştirildikten sonraki retle birlikte gösterir. Ayrıca bir RTX 6000 Ada ve iki L4 üzerinde de çalıştırıldı.",
+  "`capsule metrics` shows the GPU time and memory each capsule used.": "`capsule metrics`, her kapsülün kullandığı GPU süresini ve belleğini gösterir.",
+  "What is not claimed": "Ne iddia edilmiyor",
+  "NVIDIA only, and only programs built against the GNU C library.": "Yalnızca NVIDIA ve yalnızca GNU C kitaplığına göre derlenmiş programlar.",
+  "A share of a GPU's time cannot be held for a capsule. A part of its memory can, on Linux 6.14 or newer with driver 620, and so can a whole GPU.": "Bir GPU'nun süresinden bir pay bir kapsüle ayrılamaz. Belleğinin bir bölümü, sürücü 620 ile Linux 6.14 ya da daha yenisinde ayrılabilir; GPU'nun tamamı da ayrılabilir.",
+  "capsule has one author and has had no independent review.": "capsule'ün tek bir yazarı vardır ve bağımsız bir incelemeden geçmemiştir.",
+  "[GPUs, in full](/docs/gpu/): asking, what the host needs, every refusal and every limit.": "[GPU'lar, eksiksiz](/docs/gpu/): nasıl istenir, sunucunun neye ihtiyacı vardır, her ret ve her sınır.",
+  "[Scaling](/docs/scaling/): replicas by GPU load, and limits changed while a capsule runs.": "[Ölçekleme](/docs/scaling/): GPU yüküne göre kopyalar ve kapsül çalışırken değiştirilen sınırlar.",
+  "[Watch the recording](/demo/#gpu), or [install capsule](/docs/install/) in one line.": "[Kaydı izleyin](/demo/#gpu) ya da tek satırla [capsule'ü kurun](/docs/install/)."
+ }
+}
