@@ -1,0 +1,29 @@
+{
+ "reviewed": "",
+ "texts": {
+  "A sealed place for an agent's code": "Ein versiegelter Ort für den Code eines Agenten",
+  "How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.": "Wie capsule einem Agenten eine signierte Kapsel gibt, in der er Code ausführt, ohne Netzwerk, mit einem Zeitlimit und einem signierten Protokoll jedes Aufrufs, und wovor das nicht schützt.",
+  "An agent writes code and wants to run it. The code comes from a language model, out of text that anyone may have put in front of it, so it should run somewhere that was decided before the agent started.": "Ein Agent schreibt Code und will ihn ausführen. Der Code kommt von einem Sprachmodell, aus Text, den ihm jeder vorgelegt haben kann, also sollte er an einem Ort laufen, über den entschieden wurde, bevor der Agent startete.",
+  "capsule makes that place a signed folder. **What the code may reach and how long it may take are sealed, and the agent can change none of it.** Each call is a run of its own, checked by the host and written into its signed log.": "capsule macht diesen Ort zu einem signierten Ordner. **Was der Code erreichen darf und wie lange er brauchen darf, ist versiegelt, und der Agent kann nichts davon ändern.** Jeder Aufruf ist eine eigene Ausführung, vom Host geprüft und in sein signiertes Protokoll geschrieben.",
+  "This comes with capsule 0.24.0, which is not released yet.": "Das kommt mit capsule 0.24.0, das noch nicht veröffentlicht ist.",
+  "What a call is": "Was ein Aufruf ist",
+  "`capsule mcp <dir>` is a tool server for one sealed capsule. It speaks the Model Context Protocol on its standard input and output and offers one tool, `run`. It is a child of the agent's program, listens on no socket, and ends with it.": "`capsule mcp <dir>` ist ein Werkzeugserver für eine versiegelte Kapsel. Er spricht das Model Context Protocol auf seiner Standardeingabe und -ausgabe und bietet ein Werkzeug an, `run`. Er ist ein Kind des Programms des Agenten, lauscht auf keinem Socket und endet mit ihm.",
+  "| The agent's program | What it got |": "| Das Programm des Agenten | Was es bekam |",
+  "| Adds up a thousand squares | The sum, exit status 0 |": "| Addiert tausend Quadratzahlen | Die Summe, Exit-Status 0 |",
+  "| Writes a file in its workspace, reads it in a later call | The file is there: the workspace is kept |": "| Schreibt eine Datei in seinen Arbeitsbereich, liest sie in einem späteren Aufruf | Die Datei ist da: Der Arbeitsbereich bleibt erhalten |",
+  "| Opens a connection to the internet | `Network unreachable` |": "| Öffnet eine Verbindung ins Internet | `Network unreachable` |",
+  "| Opens a file of the host | `FileNotFoundError` |": "| Öffnet eine Datei des Hosts | `FileNotFoundError` |",
+  "| Writes outside its workspace | `Read-only file system` |": "| Schreibt außerhalb seines Arbeitsbereichs | `Read-only file system` |",
+  "| Loops for ever | Ended after ten seconds |": "| Läuft in einer Endlosschleife | Nach zehn Sekunden beendet |",
+  "[The recording](/demo/#agent) shows these on Ubuntu 26.04, without root, with the log afterwards. A key the tool needs is handed to one run as a file in memory, and is in no sealed folder and in no log.": "[Die Aufzeichnung](/demo/#agent) zeigt das auf Ubuntu 26.04, ohne root, mit dem Protokoll danach. Ein Schlüssel, den das Werkzeug braucht, wird einer Ausführung als Datei im Arbeitsspeicher mitgegeben und steht in keinem versiegelten Ordner und in keinem Protokoll.",
+  "What is not claimed": "Was nicht behauptet wird",
+  "capsule limits what the code can do, and not what the model decides.": "capsule begrenzt, was der Code tun kann, und nicht, was das Modell entscheidet.",
+  "The isolation is the kernel's, on the kernel the host itself runs. It is not a virtual machine.": "Die Isolation ist die des Kernels, auf dem Kernel, den der Host selbst ausführt. Es ist keine virtuelle Maschine.",
+  "No language model took part in the recording: its seven programs are fixed.": "An der Aufzeichnung war kein Sprachmodell beteiligt: Ihre sieben Programme stehen fest.",
+  "The tool server was tried with the protocol's own Python client library; other agent programs have not been tried.": "Der Werkzeugserver wurde mit der eigenen Python-Client-Bibliothek des Protokolls erprobt; andere Agentenprogramme wurden nicht erprobt.",
+  "capsule has one author and has had no independent review.": "capsule hat einen einzigen Autor und wurde nicht unabhängig geprüft.",
+  "[Tools for an agent](/docs/agent/): from a file to an agent that uses it, with a Python example.": "[Werkzeuge für einen Agenten](/docs/agent/): von einer Datei bis zu einem Agenten, der es benutzt, mit einem Beispiel in Python.",
+  "[Watch the recording](/demo/#agent).": "[Sehen Sie die Aufzeichnung](/demo/#agent).",
+  "[A runtime without a daemon](/daemonless-runtime/): why nothing has to stay running.": "[Eine Laufzeitumgebung ohne Daemon](/daemonless-runtime/): warum nichts weiterlaufen muss."
+ }
+}

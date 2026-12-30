@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Software for machines with no network": "Ağı olmayan makineler için yazılım",
+  "How capsule seals software on one machine and runs it on another that has no network, with every check done on the host itself and nothing to call.": "capsule yazılımı bir makinede nasıl mühürler ve ağı olmayan başka bir makinede nasıl çalıştırır: her denetim sunucunun kendisinde yapılır ve aranacak kimse yoktur.",
+  "Some machines are kept off every network on purpose: in a plant, on a ship, in a room with a locked door. Software still has to reach them, and whoever carries it in has to be able to show what it is.": "Bazı makineler bilerek her ağın dışında tutulur: bir tesiste, bir gemide, kapısı kilitli bir odada. Yazılımın yine de onlara ulaşması gerekir ve onu içeri taşıyan kişi ne olduğunu gösterebilmelidir.",
+  "capsule needs nobody to call. **Every check before a run is done on the host, with what is on the host.** There is no daemon, no registry and no licence server, and the program reports to nobody.": "capsule'ün arayacağı kimse yoktur. **Bir çalıştırmadan önceki her denetim sunucuda, sunucuda bulunanlarla yapılır.** Daemon yoktur, registry yoktur, lisans sunucusu yoktur ve program kimseye bilgi göndermez.",
+  "What is carried, and what is checked": "Ne taşınır, ne denetlenir",
+  "A capsule is a plain folder: a manifest, a root filesystem and a seal. It travels as an archive on whatever you already carry things on. The host needs the public key once, in `/etc/capsule/trust.d/`.": "Kapsül sıradan bir klasördür: bir manifest, bir kök dosya sistemi ve bir mühür. Zaten bir şeyler taşıdığınız araçla, arşiv olarak yolculuk eder. Sunucunun açık anahtara bir kez, `/etc/capsule/trust.d/` içinde ihtiyacı vardır.",
+  "| On the host, with no network | What happens |": "| Sunucuda, ağ olmadan | Ne olur |",
+  "| A capsule sealed by a trusted key | It runs |": "| Güvenilen bir anahtarla mühürlenmiş kapsül | Çalışır |",
+  "| One file changed on the way | Refused |": "| Yolda değiştirilmiş tek bir dosya | Reddedilir |",
+  "| A key this host does not trust | Refused |": "| Bu sunucunun güvenmediği bir anahtar | Reddedilir |",
+  "| Past its `expires` date | Refused, by the host's own clock |": "| `expires` tarihi geçmiş | Sunucunun kendi saatine göre reddedilir |",
+  "| Two approvals required, one given | Refused until the second is carried in |": "| İki onay gerekli, biri verilmiş | İkincisi içeri getirilene kadar reddedilir |",
+  "| A permit for this host and one run | Runs once, then refused |": "| Bu sunucu ve tek çalıştırma için bir izin | Bir kez çalışır, sonra reddedilir |",
+  "| Sealed for one host only | Unreadable on the way, opened by that host alone |": "| Yalnızca tek bir sunucu için mühürlenmiş | Yolda okunamaz, yalnızca o sunucu açar |",
+  "| A revocation notice, carried in | The capsule no longer runs |": "| İçeri getirilen bir iptal bildirimi | Kapsül artık çalışmaz |",
+  "Each run and each refusal goes into the host's signed, chained log. A run's receipt can be carried back out and checked with the host's key id alone.": "Her çalıştırma ve her ret, sunucunun imzalı, zincirli günlüğüne girer. Bir çalıştırmanın makbuzu dışarı çıkarılabilir ve yalnızca sunucunun anahtar kimliğiyle doğrulanabilir.",
+  "Where two machines share a folder, that folder is the store: `capsule publish` on one and `capsule fetch` on the other.": "İki makinenin bir klasörü paylaştığı yerde o klasör depodur: birinde `capsule publish`, ötekinde `capsule fetch`.",
+  "Installing without a network": "Ağ olmadan kurulum",
+  "Each release has its packages attached, for Debian, Red Hat, Alpine and Arch, to be carried in and installed with the host's own package manager. capsule itself is one static file.": "Her sürümün Debian, Red Hat, Alpine ve Arch paketleri sürüme eklidir; içeri taşınır ve sunucunun kendi paket yöneticisiyle kurulur. capsule'ün kendisi tek bir statik dosyadır.",
+  "What is not claimed": "Ne iddia edilmiyor",
+  "`timelock` needs the internet when sealing and at the first run, and a tissue chooses hosts by a public beacon. Neither is for these machines.": "`timelock`, mühürlerken ve ilk çalıştırmada internete ihtiyaç duyar; bir doku da sunucuları herkese açık bir işarete göre seçer. İkisi de bu makineler için değildir.",
+  "The checks above are run by `test/offline.sh` in a network namespace with nothing in it, as root. Running without root was not tried there.": "Yukarıdaki denetimleri `test/offline.sh`, içinde hiçbir şey olmayan bir ağ ad alanında, root olarak çalıştırır. Root olmadan çalıştırma orada denenmedi.",
+  "capsule has one author and has had no independent review.": "capsule'ün tek bir yazarı vardır ve bağımsız bir incelemeden geçmemiştir.",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs): approvals, permits, dates and hosts.": "[Çalışmadan önceki koşullar](/docs/guide/#6-conditions-before-it-runs): onaylar, izinler, tarihler ve sunucular.",
+  "[Installing](/docs/install/): the packages, and how to check a download.": "[Kurulum](/docs/install/): paketler ve bir indirmenin nasıl denetleneceği.",
+  "[Post-quantum signing](/post-quantum-signing/): what the seal is made of.": "[Kuantum sonrası imzalama](/post-quantum-signing/): mührün neyden yapıldığı."
+ }
+}

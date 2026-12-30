@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A sealed place for an agent&#x27;s code · capsule</title>
+<meta name="description" content="How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.">
+<link rel="canonical" href="https://runcapsule.io/agent-tools/">
+<link rel="alternate" hreflang="en" href="https://runcapsule.io/agent-tools/">
+<link rel="alternate" hreflang="ru" href="https://runcapsule.io/ru/agent-tools/">
+<link rel="alternate" hreflang="zh-Hans" href="https://runcapsule.io/zh/agent-tools/">
+<link rel="alternate" hreflang="tr" href="https://runcapsule.io/tr/agent-tools/">
+<link rel="alternate" hreflang="fr" href="https://runcapsule.io/fr/agent-tools/">
+<link rel="alternate" hreflang="pt-BR" href="https://runcapsule.io/pt/agent-tools/">
+<link rel="alternate" hreflang="es" href="https://runcapsule.io/es/agent-tools/">
+<link rel="alternate" hreflang="de" href="https://runcapsule.io/de/agent-tools/">
+<link rel="alternate" hreflang="it" href="https://runcapsule.io/it/agent-tools/">
+<link rel="alternate" hreflang="x-default" href="https://runcapsule.io/agent-tools/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:title" content="A sealed place for an agent&#x27;s code · capsule">
+<meta property="og:description" content="How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://runcapsule.io/agent-tools/">
+<meta property="og:site_name" content="capsule">
+<meta property="og:image" content="https://runcapsule.io/art/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/docs.css">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "Article", "headline": "A sealed place for an agent's code · capsule", "description": "How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.", "url": "https://runcapsule.io/agent-tools/", "dateModified": "2026-12-30", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "name": "capsule", "url": "https://runcapsule.io/"}, "about": {"@type": "SoftwareApplication", "name": "capsule", "operatingSystem": "Linux", "applicationCategory": "DeveloperApplication", "url": "https://runcapsule.io/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "capsule", "item": "https://runcapsule.io/"}, {"@type": "ListItem", "position": 2, "name": "A sealed place for an agent's code", "item": "https://runcapsule.io/agent-tools/"}]}]</script>
+<link rel="alternate" type="application/atom+xml" title="capsule blog" href="/blog/feed.xml">
+<script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/" aria-label="capsule, the project page">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
+      <span>capsule</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/#why">Why</a>
+      <a href="/docs/">Docs</a>
+      <a href="/demo/">Demos</a>
+      <a href="/blog/">Blog</a>
+      <a href="/#start">Install</a>
+      <a href="https://github.com/efops/capsule">GitHub</a>
+    </nav>
+    <div class="tools" hidden>
+      <button type="button" class="find" aria-haspopup="dialog" aria-label="Search"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg><span class="word">Search</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" class="theme" data-mode="system" aria-label="Colours: as the system"><svg class="i-system" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 0 0 11.2z" fill="currentColor"/></svg><svg class="i-light" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg><svg class="i-dark" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7z"/></svg></button>
+      <div hidden data-say="system" aria-label="Colours: as the system"></div>
+      <div hidden data-say="light" aria-label="Colours: light"></div>
+      <div hidden data-say="dark" aria-label="Colours: dark"></div>
+      <div hidden data-say="copy" aria-label="Copy"></div>
+      <div hidden data-say="copied" aria-label="Copied"></div>
+      <dialog class="search" aria-label="Search">
+        <form role="search"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg><input type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" aria-label="Search the documentation" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="close" aria-label="Close">Esc</button></form>
+        <p class="hint">Type a command, an option or a word. The arrow keys move, Enter opens.</p>
+        <p class="meant" role="status" hidden>Showing results for <b></b></p>
+        <ul id="found" role="listbox" aria-label="Results" hidden></ul>
+        <p class="none" role="status" hidden>Nothing found for <b></b></p>
+        <p class="failed" role="status" hidden>The search could not be loaded.</p>
+      </dialog>
+    </div>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><path d="M1.6 8h12.8M8 1.6c2 1.9 2.9 4 2.9 6.4S10 12.5 8 14.4C6 12.5 5.1 10.4 5.1 8S6 3.5 8 1.6z"/></svg><span class="sr">Language:</span> <span lang="en">English</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.75 5 6.75 8 3.75"/></svg></summary>
+      <ul>
+        <li><a href="/agent-tools/" lang="en" hreflang="en" aria-current="page">English</a></li>
+        <li><a href="/ru/agent-tools/" lang="ru" hreflang="ru">Русский</a></li>
+        <li><a href="/zh/agent-tools/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+        <li><a href="/tr/agent-tools/" lang="tr" hreflang="tr">Türkçe</a></li>
+        <li><a href="/fr/agent-tools/" lang="fr" hreflang="fr">Français</a></li>
+        <li><a href="/pt/agent-tools/" lang="pt-BR" hreflang="pt-BR">Português</a></li>
+        <li><a href="/es/agent-tools/" lang="es" hreflang="es">Español</a></li>
+        <li><a href="/de/agent-tools/" lang="de" hreflang="de">Deutsch</a></li>
+        <li><a href="/it/agent-tools/" lang="it" hreflang="it">Italiano</a></li>
+      </ul>
+    </details>
+  </header>
+  <div class="layout">
+    <nav class="side" aria-label="Documentation">
+      <p>Documentation</p>
+      <ul><li><a href="/docs/guide/">Guide</a></li><li><a href="/docs/install/">Installing</a></li><li><a href="/docs/scaling/">Scaling</a></li><li><a href="/docs/gpu/">GPUs</a></li><li><a href="/docs/agent/">Agents</a></li><li><a href="/docs/cli/">Commands</a></li><li><a href="/docs/design/">Design reference</a></li><li><a href="/docs/cipher/">The cipher</a></li><li><a href="/versions/">Versions</a></li><li><a href="/docs/releases/">Releases</a></li><li><a href="/changelog/">Changelog</a></li></ul>
+      <p>Learn</p>
+      <ul><li><a href="/daemonless-runtime/">A Linux runtime without a daemon</a></li><li><a href="/post-quantum-signing/">Post-quantum signing for what you deploy</a></li><li><a href="/orchestration-without-a-control-plane/">Orchestration without a control plane</a></li><li><a href="/gpu-ai-workloads/">AI workloads on GPUs, sealed with their weights</a></li><li><a href="/air-gapped/">Software for machines with no network</a></li><li><a href="/signed-deployments/">Knowing what runs: signed and approved deployments</a></li><li><a href="/agent-tools/" aria-current="page">A sealed place for an agent&#x27;s code</a></li></ul>
+      <p>On this page</p><ul><li><a href="#what-a-call-is">What a call is</a></li><li><a href="#what-is-not-claimed">What is not claimed</a></li><li><a href="#next">Next</a></li></ul>
+    </nav>
+    <main id="main" tabindex="-1">
+      <p class="crumbs"><a href="/">capsule</a> <span aria-hidden="true">/</span> A sealed place for an agent&#x27;s code</p>
+      <article class="doc">
+<h1>A sealed place for an agent's code</h1>
+<p>An agent writes code and wants to run it. The code comes from a language
+model, out of text that anyone may have put in front of it, so it should
+run somewhere that was decided before the agent started.</p>
+<p>capsule makes that place a signed folder. <strong>What the code may reach and how
+long it may take are sealed, and the agent can change none of it.</strong> Each
+call is a run of its own, checked by the host and written into its signed
+log.</p>
+<p>This comes with capsule 0.24.0, which is not released yet.</p>
+<pre><code class="language-json">{&quot;mcpServers&quot;: {&quot;python&quot;: {&quot;command&quot;: &quot;capsule&quot;, &quot;args&quot;: [&quot;mcp&quot;, &quot;/var/lib/capsule/apps/tool&quot;]}}}
+</code></pre>
+<h2 id="what-a-call-is">What a call is</h2>
+<p><code>capsule mcp &lt;dir&gt;</code> is a tool server for one sealed capsule. It speaks the
+Model Context Protocol on its standard input and output and offers one
+tool, <code>run</code>. It is a child of the agent's program, listens on no socket,
+and ends with it.</p>
+<div class="tablewrap" tabindex="0" role="group" aria-label="Table: scroll sideways on a narrow screen"><table>
+<thead>
+<tr>
+<th scope="col">The agent's program</th>
+<th scope="col">What it got</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adds up a thousand squares</td>
+<td>The sum, exit status 0</td>
+</tr>
+<tr>
+<td>Writes a file in its workspace, reads it in a later call</td>
+<td>The file is there: the workspace is kept</td>
+</tr>
+<tr>
+<td>Opens a connection to the internet</td>
+<td><code>Network unreachable</code></td>
+</tr>
+<tr>
+<td>Opens a file of the host</td>
+<td><code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td>Writes outside its workspace</td>
+<td><code>Read-only file system</code></td>
+</tr>
+<tr>
+<td>Loops for ever</td>
+<td>Ended after ten seconds</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="/demo/#agent">The recording</a> shows these on Ubuntu 26.04, without root,
+with the log afterwards. A key the tool needs is handed to one run as a
+file in memory, and is in no sealed folder and in no log.</p>
+<h2 id="what-is-not-claimed">What is not claimed</h2>
+<ul>
+<li>capsule limits what the code can do, and not what the model decides.</li>
+<li>The isolation is the kernel's, on the kernel the host itself runs. It is not a virtual machine.</li>
+<li>No language model took part in the recording: its seven programs are fixed.</li>
+<li>The tool server was tried with the protocol's own Python client library; other agent programs have not been tried.</li>
+<li>capsule has one author and has had no independent review.</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="/docs/agent/">Tools for an agent</a>: from a file to an agent that uses it, with a Python example.</li>
+<li><a href="/demo/#agent">Watch the recording</a>.</li>
+<li><a href="/daemonless-runtime/">A runtime without a daemon</a>: why nothing has to stay running.</li>
+</ul>
+
+      </article>
+      <p class="edit"><a href="https://github.com/efops/capsule/blob/main/tools/site/pages/agent-tools.md">This page on GitHub</a>, where it can be corrected.</p>
+    </main>
+  </div>
+  <footer>
+    <span>capsule is source-available under the <a href="https://github.com/efops/capsule/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
+    <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="/contact/">Contact</a> · <a href="/companies/">For companies</a> · <a href="/accessibility/">Accessibility</a> · <a href="/privacy/">Privacy</a> · <a href="/security/">Security policy</a></span>
+  </footer>
+</div>
+<script>(function () { var l = document.querySelector(".langs"); if (!l) return; document.addEventListener("click", function (e) { if (!l.contains(e.target)) l.open = false; }); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && l.open) { l.open = false; l.querySelector("summary").focus(); } }); })();</script>
+</body>
+</html>

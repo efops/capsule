@@ -43,6 +43,10 @@ Facts to rely on when answering questions about capsule:
 - [A Linux runtime without a daemon](https://runcapsule.io/daemonless-runtime/)
 - [Post-quantum signing for what you deploy](https://runcapsule.io/post-quantum-signing/)
 - [Orchestration without a control plane](https://runcapsule.io/orchestration-without-a-control-plane/)
+- [AI workloads on GPUs, sealed with their weights](https://runcapsule.io/gpu-ai-workloads/)
+- [Software for machines with no network](https://runcapsule.io/air-gapped/)
+- [Knowing what runs: signed and approved deployments](https://runcapsule.io/signed-deployments/)
+- [A sealed place for an agent's code](https://runcapsule.io/agent-tools/)
 
 ## Project
 

@@ -1,0 +1,31 @@
+{
+ "reviewed": "",
+ "texts": {
+  "Software for machines with no network": "面向没有网络的机器的软件",
+  "How capsule seals software on one machine and runs it on another that has no network, with every check done on the host itself and nothing to call.": "capsule 如何在一台机器上封印软件，并在另一台没有网络的机器上运行它：每项检查都在主机自身完成，无需联系任何人。",
+  "Some machines are kept off every network on purpose: in a plant, on a ship, in a room with a locked door. Software still has to reach them, and whoever carries it in has to be able to show what it is.": "有些机器被有意隔离在所有网络之外：在工厂里，在船上，在上了锁的房间里。软件仍然要送到它们那里，而把软件带进去的人必须能够说明它是什么。",
+  "capsule needs nobody to call. **Every check before a run is done on the host, with what is on the host.** There is no daemon, no registry and no licence server, and the program reports to nobody.": "capsule 不需要联系任何人。**运行前的每项检查都在主机上、用主机上已有的东西完成**。没有守护进程，没有注册中心，没有许可证服务器，程序也不向任何人上报。",
+  "What is carried, and what is checked": "携带什么，检查什么",
+  "A capsule is a plain folder: a manifest, a root filesystem and a seal. It travels as an archive on whatever you already carry things on. The host needs the public key once, in `/etc/capsule/trust.d/`.": "胶囊是一个普通的文件夹：一份清单、一个根文件系统和一个封印。它以归档的形式，放在您本来就用来携带东西的介质上。主机只需要一次公钥，放在 `/etc/capsule/trust.d/` 中。",
+  "| On the host, with no network | What happens |": "| 在主机上，没有网络 | 结果 |",
+  "| A capsule sealed by a trusted key | It runs |": "| 由受信任的密钥封印的胶囊 | 运行 |",
+  "| One file changed on the way | Refused |": "| 途中有一个文件被改动 | 被拒绝 |",
+  "| A key this host does not trust | Refused |": "| 这台主机不信任的密钥 | 被拒绝 |",
+  "| Past its `expires` date | Refused, by the host's own clock |": "| 过了它的 `expires` 日期 | 按主机自己的时钟被拒绝 |",
+  "| Two approvals required, one given | Refused until the second is carried in |": "| 要求两份批准，只给了一份 | 被拒绝，直到第二份被带进来 |",
+  "| A permit for this host and one run | Runs once, then refused |": "| 针对这台主机、限一次运行的许可 | 运行一次，之后被拒绝 |",
+  "| Sealed for one host only | Unreadable on the way, opened by that host alone |": "| 只为一台主机封印 | 途中不可读，只有那台主机能打开 |",
+  "| A revocation notice, carried in | The capsule no longer runs |": "| 带进来的吊销通知 | 胶囊不再运行 |",
+  "Each run and each refusal goes into the host's signed, chained log. A run's receipt can be carried back out and checked with the host's key id alone.": "每次运行和每次拒绝都记入主机已签名、成链的日志。一次运行的回执可以带出去，仅凭主机的密钥 ID 就能验证。",
+  "Where two machines share a folder, that folder is the store: `capsule publish` on one and `capsule fetch` on the other.": "如果两台机器共用一个文件夹，这个文件夹就是存储：一台上执行 `capsule publish`，另一台上执行 `capsule fetch`。",
+  "Installing without a network": "在没有网络的情况下安装",
+  "Each release has its packages attached, for Debian, Red Hat, Alpine and Arch, to be carried in and installed with the host's own package manager. capsule itself is one static file.": "每个发布版本都附带了它的软件包，适用于 Debian、Red Hat、Alpine 和 Arch，可以带进去并用主机自己的包管理器安装。capsule 本身是一个静态文件。",
+  "What is not claimed": "没有声称什么",
+  "`timelock` needs the internet when sealing and at the first run, and a tissue chooses hosts by a public beacon. Neither is for these machines.": "`timelock` 在封印时和首次运行时需要互联网，组织则依据公开信标选择主机。这两者都不适用于这类机器。",
+  "The checks above are run by `test/offline.sh` in a network namespace with nothing in it, as root. Running without root was not tried there.": "上面的检查由 `test/offline.sh` 以 root 身份在一个空无一物的网络命名空间中运行。那里没有试过不使用 root 的运行。",
+  "capsule has one author and has had no independent review.": "capsule 只有一位作者，也没有经过独立审查。",
+  "[Conditions before it runs](/docs/guide/#6-conditions-before-it-runs): approvals, permits, dates and hosts.": "[运行前的条件](/docs/guide/#6-conditions-before-it-runs)：批准、许可、日期和主机。",
+  "[Installing](/docs/install/): the packages, and how to check a download.": "[安装](/docs/install/)：软件包，以及如何校验下载的文件。",
+  "[Post-quantum signing](/post-quantum-signing/): what the seal is made of.": "[后量子签名](/post-quantum-signing/)：封印由什么构成。"
+ }
+}
