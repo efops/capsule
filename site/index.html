@@ -349,8 +349,9 @@
   .links b { display: block; margin-bottom: 4px; }
   .links span { color: var(--soft); font-size: 14.5px; }
 
-  footer .member { display: flex; align-items: center; gap: 14px; flex-basis: 100%; }
-  footer .member img { flex: none; }
+  .member { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px 24px; margin: 0 0 56px; padding: 22px 26px; border: 1px solid var(--rule); border-radius: 14px; color: var(--soft); font-size: 16.5px; text-align: center; }
+  .member img { flex: none; }
+  .member p { margin: 0; }
   footer .legal { flex-basis: 100%; font-size: 12.5px; color: var(--faint); }
   footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between; }
 
@@ -485,6 +486,11 @@
         <div><b>Little to operate</b><span>One static binary, installed in one line, with or without root. Nothing runs in the background between your programs.</span></div>
       </div>
     </section>
+
+    <div class="member">
+      <img src="art/nvidia-inception-program-badge.svg" alt="NVIDIA Inception Program" width="160" height="69">
+      <p>capsule is a member of the NVIDIA Inception program.</p>
+    </div>
 
     <section aria-labelledby="h-not">
       <h2 id="h-not">What it leaves out</h2>
@@ -946,7 +952,6 @@ nix profile install github:efops/capsule</pre></div>
     <span>capsule is source-available under the <a href="https://github.com/efops/capsule/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
     <span>On this page: <a href="#choose">Why</a> · <a href="#scale">Scaling</a> · <a href="#try">Try it</a> · <a href="#measured">Measured</a> · <a href="#systems">Systems</a> · <a href="#start">Install</a>. Elsewhere: <a href="demo/">Demos</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></span>
     <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="/contact/">Contact</a> · <a href="/companies/">For companies</a> · <a href="/accessibility/">Accessibility</a> · <a href="/privacy/">Privacy</a> · <a href="/security/">Security policy</a></span>
-    <span class="member"><img src="art/nvidia-inception-program-badge.svg" alt="NVIDIA Inception Program" width="120" height="52" loading="lazy"> capsule is a member of the NVIDIA Inception program.</span>
     <span class="legal">© 2025 NVIDIA and the NVIDIA logo are trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.</span>
   </footer>
 </div>
