@@ -25,7 +25,7 @@ type logEntry struct {
 	Seq       int      `json:"seq"`
 	Time      string   `json:"time"`
 	Latest    string   `json:"latest,omitempty"` // the latest time anywhere earlier in the log, on an entry written when the clock read earlier than that
-	Event     string   `json:"event"` // run, exit, refused
+	Event     string   `json:"event"`            // run, exit, refused
 	Capsule   string   `json:"capsule,omitempty"`
 	Seal      string   `json:"seal,omitempty"`
 	Rootfs    string   `json:"rootfs,omitempty"`
