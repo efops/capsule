@@ -37,6 +37,7 @@ pass() { echo "ok   $1"; }
 for k in dev op rogue; do "$CAPSULE" keygen $k >/dev/null; done
 mkdir -p ledger oper/conf
 echo "file://$W/ledger" > oper/conf/ledger
+oper ledger init >/dev/null
 for h in a b c; do
   mkdir -p $h/conf/trust.d $h/conf/operators.d
   cp dev.pub $h/conf/trust.d/; cp op.pub $h/conf/operators.d/

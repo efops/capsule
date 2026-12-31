@@ -44,6 +44,7 @@ host() { # $1 = host name, $2 = ledger URL, $3 = credentials line
 scenario() { # $1 = backend name, $2 = ledger URL, $3 = credentials line
   rm -rf a b c
   host a "$2" "${3:-}"; host b "$2" "${3:-}"
+  on a ledger init | grep -q "the ledger is new" || fail "$1: capsule ledger init did not set the ledger up: $(on a ledger init)"
 
   capsule "limited-$1" '{"max_runs":2,"fleet":true}'
   [ "$(on a run -trust dev.pub "limited-$1")" = ran ] || fail "$1: first fleet run refused: $(on a run -trust dev.pub "limited-$1")"
@@ -94,6 +95,26 @@ wait_for() { # $1 = URL that answers once the server is up
 
 mkdir -p shared
 scenario directory "file://$W/shared"
+
+# A shared folder that is not mounted leaves an empty folder in its place. That
+# is not the fleet's ledger, and must never be taken for a new one.
+mv shared shared.away; mkdir shared
+for attempt in 1 2 3; do
+  on b run -trust dev.pub recalled-directory | grep -q "has no id" || fail "a revoked capsule ran with the ledger's folder not mounted (attempt $attempt): $(on b run -trust dev.pub recalled-directory)"
+  on b run -trust dev.pub limited-directory | grep -q "has no id" || fail "a capsule with no runs left ran with the ledger's folder not mounted (attempt $attempt)"
+done
+on b run -trust dev.pub cover-directory | grep -qx ran || fail "an ordinary capsule should still run when the ledger's folder is not mounted"
+[ -z "$(ls -A shared)" ] || fail "something was written into the empty folder: $(ls -A shared)"
+on b ledger init | grep -q "it is not that ledger" || fail "capsule ledger init made a new ledger on a host that had one"
+rmdir shared
+on b run -trust dev.pub recalled-directory | grep -q "no such file" || fail "a revoked capsule ran with the ledger's folder gone"
+[ ! -e shared ] || fail "a run made the ledger's folder"
+mkdir shared; host c "file://$W/shared" ""; on c ledger init >/dev/null     # another ledger where the fleet's was
+on b run -trust dev.pub recalled-directory | grep -q "it is another ledger" || fail "a host took another ledger for the fleet's"
+rm -rf shared; mv shared.away shared
+on b run -trust dev.pub recalled-directory | grep -q "revoked for the whole fleet" || fail "the ledger was not believed again once its folder was back"
+on b run -trust dev.pub limited-directory | grep -q "all 2 fleet-wide runs have been used" || fail "the run limit did not hold once the folder was back"
+pass "directory: a folder that is not mounted, is gone, or is another ledger is refused, and nothing is written there"
 
 # An S3-compatible server: Versity Gateway, which serves a directory over the S3 API.
 case $ARCH in arm64) S3ARCH=arm64 ;; *) S3ARCH=x86_64 ;; esac

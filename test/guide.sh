@@ -30,7 +30,7 @@ cleanup() {
   sleep 1
   for v in notes vault web ask shop shop-r1 shop-r2; do capsule volumes -rm "$v" 2>/dev/null || true; done
   rm -rf /var/lib/capsule/apps/notes /var/lib/capsule/apps/hello /etc/capsule/apps/notes.env /etc/capsule/trust.d/dev.pub \
-    /etc/capsule/ledger /etc/capsule/delegation /etc/capsule/policy.d/team.cue /etc/capsule/peers.d/*.card /var/lib/capsule/guide-ledger
+    /etc/capsule/ledger /etc/capsule/ledger.id /etc/capsule/delegation /etc/capsule/policy.d/team.cue /etc/capsule/peers.d/*.card /var/lib/capsule/guide-ledger
   rm -rf "$W" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -158,6 +158,7 @@ pass "8. scale: two replicas behind one published port"
 
 # ---- 9. More than one host: the ledger, publish and fetch ----
 echo "file:///var/lib/capsule/guide-ledger" > /etc/capsule/ledger
+capsule ledger init | grep -q "the ledger is new" || fail "the ledger was not set up"
 capsule ledger check | grep -q "verdict: safe" || fail "the ledger check did not pass"
 capsule publish -key dev.key notes >/dev/null
 rm -rf /var/lib/capsule/apps/notes

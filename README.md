@@ -579,6 +579,14 @@ Everything put in it is signed, so it must stay available and keep what it is
 given, but it is never trusted to tell the truth. A run slot is a key that can
 be created once, which is why two hosts can never both take the same one.
 
+**Set a ledger up once.** A ledger has an id, a random name it is given once and keeps:
+
+```sh
+capsule ledger init
+```
+
+Run it on one host when the ledger is new. For a shared directory, this is also what makes the directory: no other command does. Each host records the id the first time it uses the ledger, in `/etc/capsule/ledger.id`, and from then on believes that ledger and no other. A store without an id, or with another id, is refused as a ledger that cannot be reached. This is what keeps an empty store at the same address from being taken for the fleet's ledger: a shared directory that is not mounted, a bucket named wrongly, a server set up afresh. Such a store holds no revocations and no claimed runs, so believing it would let through what the ledger is there to refuse. To move a fleet to a new ledger on purpose, remove `ledger.id` on each host.
+
 **Check a store before relying on it.** Not every S3-compatible store applies
 "create only if absent" atomically. One tested here told up to 9 of 12
 simultaneous writers that each had created the same key, and kept only the
@@ -640,6 +648,7 @@ still the only one that counts.
 
 **When the ledger is unreachable**, a capsule with `fleet` is refused, because
 the alternative is guessing. Every other capsule runs and prints a warning.
+A ledger that answers but is not the one this host has used counts as unreachable too.
 
 **Distributing capsules.** The same store carries capsules between machines.
 `capsule publish -key <key> <dir>` uploads a sealed capsule, named by its
@@ -1128,7 +1137,7 @@ which costs disk but not memory.
 ## What it does not protect against
 
 - **Root on the host.** Root can read a running capsule's memory and alter the host's own state. Closing that needs confidential-computing hardware.
-- **A wrong clock, for `expires`.** `not_before` can be made cryptographic with `timelock`. `expires` still uses the host's clock: a clock set back behind the host's own log is refused, but a host cannot prove what time it is.
+- **A wrong clock, for `expires`.** `not_before` can be made cryptographic with `timelock`. `expires` still uses the host's clock: a clock set back behind the host's own log is refused, on every attempt until the clock has caught up with the latest time the log holds, but a host cannot prove what time it is.
 - **A stored copy altered without changing any file's size, time or inode, on a host without fs-verity.** There the stored copy is re-read in full once a day, not on every run. The store is writable only by its owner, so this is the same boundary as root on the host. Under fs-verity the kernel refuses the write (see [above](#the-kernel-guards-what-was-sealed)).
 - **A stored file replaced by root while a capsule runs.** fs-verity holds a file's contents, not its place in a folder. The next start notices; the running capsule does not.
 - **A rewritten log, unless it is published or forwarded.** Whoever holds the host secret can rewrite the local log. With a ledger, other hosts co-sign it and a rewrite is caught; without one, forward it or keep the head hash `capsule log` prints somewhere else.

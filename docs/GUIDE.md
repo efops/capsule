@@ -541,8 +541,11 @@ to tell the truth; it only has to stay available.
 
 ```sh
 echo "file:///var/lib/capsule/guide-ledger" | sudo tee /etc/capsule/ledger
+sudo capsule ledger init
 sudo capsule ledger check
 ```
+
+`ledger init` is run once, on one host, when the ledger is new. It gives the ledger an id, and for a folder it is what makes the folder. Every host records that id the first time it uses the ledger and refuses any other store from then on, so a shared folder that is not mounted is never taken for an empty ledger.
 
 It ends with a verdict. Some stores do not handle two hosts writing at the
 same instant correctly; this tells you, and what setting makes them safe.
@@ -1132,6 +1135,7 @@ are often one group.
 | `capsule card ...` | Sign one card by hand |
 | `capsule guard`, `capsule guard on` | Whether the kernel guards stored files (fs-verity); turn it on |
 | `capsule identity <name>` | An instance's mesh key and address on this host |
+| `capsule ledger init` | Set a new shared store up, once |
 | `capsule ledger check` | Test the shared store |
 | `capsule publish -key <key> <dir>` | Upload a release |
 | `capsule fetch <name>` | Install the current release |

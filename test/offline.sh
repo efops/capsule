@@ -96,6 +96,7 @@ pass "sealed for one host: unreadable on the way, opened by that host, refused b
 # ---- a shared folder as the store ----
 mkdir store
 echo "file://$W/store" > sealer/conf/ledger; echo "file://$W/store" > host/conf/ledger
+sealer ledger init >/dev/null
 make notes 'echo release one'
 sealer seal -key dev.key notes >/dev/null
 sealer publish -key dev.key -trust dev.pub notes >/dev/null || fail "publish to a folder: $(sealer publish -key dev.key -trust dev.pub notes)"

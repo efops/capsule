@@ -234,6 +234,7 @@ func TestLedgerRealStore(t *testing.T) {
 	must(t, err)
 	u.Path = strings.TrimRight(u.Path, "/") + "/capsule-test-" + hex.EncodeToString(suffix)
 	must(t, os.WriteFile(filepath.Join(configDir(), "ledger"), []byte(u.String()+"\n"), 0o644))
+	must(t, ledgerInit())
 	l, err := openLedger()
 	must(t, err)
 	if r, ok := l.(interface{ remove(string) error }); ok {
@@ -384,7 +385,117 @@ func twoHosts(t *testing.T) (asA, asB func()) {
 		must(t, os.WriteFile(filepath.Join(config, "ledger"), []byte("file://"+shared+"\n"), 0o644))
 		return func() { t.Setenv("CAPSULE_CONFIG", config); t.Setenv("CAPSULE_DATA", data) }
 	}
-	return host(), host()
+	asA, asB = host(), host()
+	asA()
+	must(t, ledgerInit())
+	return asA, asB
+}
+
+// A fleet capsule must be refused when the ledger is not the one the fleet
+// uses: a folder that is not there, an empty folder in its place (a share
+// that is not mounted), or another ledger altogether.
+func TestLedgerMustBeTheFleets(t *testing.T) {
+	base := t.TempDir()
+	shared := filepath.Join(base, "mnt", "ledger")
+	host := func() func() {
+		config, data := t.TempDir(), t.TempDir()
+		must(t, os.WriteFile(filepath.Join(config, "ledger"), []byte("file://"+shared+"\n"), 0o644))
+		return func() { t.Setenv("CAPSULE_CONFIG", config); t.Setenv("CAPSULE_DATA", data) }
+	}
+	asA, asB, asC := host(), host(), host()
+	keys := t.TempDir()
+	key, id := newKey(t, keys, "dev")
+	trusted := trustSet{id: true}
+	seal := func(manifest string) (string, sealedCapsule) {
+		dir := newCapsule(t, manifest)
+		_, err := sealCapsule(dir, key, nil)
+		must(t, err)
+		sc, err := openCapsule(dir, trusted)
+		must(t, err)
+		return dir, sc
+	}
+	rv, rvSC := seal(`{"name":"rv","command":["/x"],"policy":{"fleet":true}}`)
+	once, onceSC := seal(`{"name":"once","command":["/x"],"policy":{"max_runs":1,"fleet":true}}`)
+	absent := func(when string) {
+		t.Helper()
+		if _, err := os.Stat(shared); !os.IsNotExist(err) {
+			t.Fatalf("%s: the ledger's folder was made by a run", when)
+		}
+	}
+	empty := func(when string) {
+		t.Helper()
+		if left, _ := os.ReadDir(shared); len(left) != 0 {
+			t.Fatalf("%s: a run wrote %d entries into the empty folder", when, len(left))
+		}
+	}
+
+	// No folder at all: refused, and nothing is made.
+	asA()
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "no such file")
+	wantErr(t, countRun(once, onceSC, time.Now()), "no such file")
+	absent("before init")
+
+	// A folder that was never set up as a ledger: refused, and nothing is written.
+	must(t, os.MkdirAll(shared, 0o755))
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "has no id")
+	wantErr(t, countRun(once, onceSC, time.Now()), "has no id")
+	empty("before init")
+
+	// Set up once, it works from every host, and each host records its id.
+	must(t, ledgerInit())
+	must(t, ledgerInit()) // again is harmless
+	must(t, checkPolicy(rv, rvSC, trusted, time.Now()))
+	must(t, countRun(once, onceSC, time.Now()))
+	must(t, cmdRevoke([]string{"-key", key, "-publish", rv}))
+	asB()
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "revoked for the whole fleet")
+	wantErr(t, countRun(once, onceSC, time.Now()), "all 1 fleet-wide runs have been used")
+	pin, err := os.ReadFile(ledgerPinPath())
+	must(t, err)
+	kept, err := os.ReadFile(filepath.Join(shared, ledgerIDKey))
+	must(t, err)
+	if string(pin) != string(kept) || len(strings.TrimSpace(string(pin))) != 32 {
+		t.Fatalf("host recorded %q, the ledger holds %q", pin, kept)
+	}
+
+	// The share goes away and leaves its empty mount point: still refused, on
+	// every attempt, and no new ledger appears there.
+	away := filepath.Join(base, "unmounted")
+	must(t, os.Rename(shared, away))
+	must(t, os.MkdirAll(shared, 0o755))
+	for i := 0; i < 3; i++ {
+		knownLedgers = map[string]bool{} // each attempt as a new process
+		wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "has no id")
+		wantErr(t, countRun(once, onceSC, time.Now()), "has no id")
+		_, err := appendLog(logEntry{Event: "refused", Capsule: "rv"})
+		must(t, err) // the log itself goes on; only the publishing is skipped
+	}
+	empty("share not mounted")
+	wantErr(t, ledgerInit(), "it is not that ledger") // nor does init make a new one on a host that had one
+
+	// The mount point itself is gone: the same.
+	must(t, os.Remove(shared))
+	knownLedgers = map[string]bool{}
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "no such file")
+	wantErr(t, ledgerInit(), "no such file")
+	absent("mount point gone")
+
+	// Another ledger in its place, set up by a host that never saw the first: refused.
+	asC()
+	knownLedgers = map[string]bool{}
+	must(t, ledgerInit())
+	must(t, checkPolicy(rv, rvSC, trusted, time.Now())) // C knows no better, and has no revocation
+	asB()
+	knownLedgers = map[string]bool{}
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "it is another ledger")
+	wantErr(t, countRun(once, onceSC, time.Now()), "it is another ledger")
+
+	// The share comes back: B believes it again, and the revocation holds.
+	must(t, os.RemoveAll(shared))
+	must(t, os.Rename(away, shared))
+	knownLedgers = map[string]bool{}
+	wantErr(t, checkPolicy(rv, rvSC, trusted, time.Now()), "revoked for the whole fleet")
+	wantErr(t, countRun(once, onceSC, time.Now()), "all 1 fleet-wide runs have been used")
 }
 
 func TestFleetRunLimitAndRevocation(t *testing.T) {

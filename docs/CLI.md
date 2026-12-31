@@ -30,7 +30,7 @@ for the manifest's fields, see section 13 there.
 | [`build`](#build) | [`kill`](#kill) | [`delegate`](#delegate) |
 | [`seal`](#seal) | [`resize`](#resize) | [`card`](#card) |
 | [`verify`](#verify) | [`volumes`](#volumes) | [`identity`](#identity) |
-| [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics), [`dashboard`](#dashboard) | [`ledger check`](#ledger-check) |
+| [`inspect`](#inspect) | [`log`](#log), [`metrics`](#metrics), [`dashboard`](#dashboard) | [`ledger init`](#ledger-init), [`ledger check`](#ledger-check) |
 | [`approve`](#approve) | [`receipt`](#receipt) | [`publish`](#publish) |
 | [`permit`](#permit) | [`prune`](#prune) | [`fetch`](#fetch) |
 | [`render`](#render) | [`data`](#data), [`guard`](#guard), [`version`](#version) | [`witness`](#witness) |
@@ -748,6 +748,25 @@ this host.
 | Option | Meaning |
 |---|---|
 | `-instance <label>` | For an instance started with `run -instance` |
+
+### ledger init
+
+```
+capsule ledger init
+```
+
+Gives the store named in `/etc/capsule/ledger` its id, if it has none, and
+records the id on this host in `/etc/capsule/ledger.id`. Run it once, on one
+host, when a ledger is new. For a shared directory it is also the only
+command that makes the directory.
+
+Every other host records the id by itself the first time it uses the ledger.
+From then on a host refuses a store that has no id or another one: a shared
+directory that is not mounted, a bucket named wrongly, a server set up
+afresh. Run on a host that has already used a ledger, `ledger init` does not
+give an id to a store that lacks one; it says that this is not that ledger.
+To move a fleet to a new ledger on purpose, remove `ledger.id` on each host
+first.
 
 ### ledger check
 

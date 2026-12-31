@@ -42,7 +42,7 @@ cleanup() {
   [ -n "${KEEP:-}" ] && return # leave everything as it is, to look at
   for t in $T1 $T2 $T3; do
     R $t "systemctl disable --now capsule-orders.timer; pkill -CONT -f 'capsule run -tissue'; systemctl stop 'capsule-cell-*' 'capsule-run-*'; for id in \$(capsule ps | tail -n +2 | cut -d' ' -f1); do capsule kill \$id; done
-      rm -rf /etc/capsule/operators.d/fleet.pub /etc/capsule/trust.d/fleet.pub /etc/capsule/ledger /etc/capsule/ledger.env /etc/capsule/advertise /etc/capsule/delegation /etc/capsule/orders /var/lib/capsule/tissue /var/lib/capsule/orders /var/lib/capsule/apps/fleet-* /var/lib/capsule/volumes/fleet-* /root/fleet-oper
+      rm -rf /etc/capsule/operators.d/fleet.pub /etc/capsule/trust.d/fleet.pub /etc/capsule/ledger /etc/capsule/ledger.id /etc/capsule/ledger.env /etc/capsule/advertise /etc/capsule/delegation /etc/capsule/orders /var/lib/capsule/tissue /var/lib/capsule/orders /var/lib/capsule/apps/fleet-* /var/lib/capsule/volumes/fleet-* /root/fleet-oper
       [ -L /etc/capsule/peers.d ] && rm /etc/capsule/peers.d && { mv /etc/capsule/peers.d.before-fleet /etc/capsule/peers.d 2>/dev/null || mkdir /etc/capsule/peers.d; }; umount -l $SHARE" >/dev/null 2>&1
   done
   R $T1 "exportfs -u '*:$SHARE'; rm -rf /srv/capsule-fleet" >/dev/null 2>&1
@@ -69,6 +69,7 @@ for t in $T1 $T2 $T3; do
   if [ -n "${AWS_ACCESS_KEY_ID:-}" ]; then
     R $t "umask 077; printf 'AWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' '$AWS_ACCESS_KEY_ID' '$AWS_SECRET_ACCESS_KEY' > /etc/capsule/ledger.env"
   fi
+  R $t "rm -f /etc/capsule/ledger.id; capsule ledger init" >/dev/null || fail "capsule ledger init failed on $t"
   sign=$(R $t "capsule host | sed -n 's/^sign *//p'")
   R $T1 "cd /root/fleet-oper && capsule delegate -key dev.key -host '$sign' fleet-web fleet-cli fleet-feed" | R $t "cat > /etc/capsule/delegation"
   R $t "capsule host -export" | R $T1 "cat > /root/fleet-oper/h$i.host"

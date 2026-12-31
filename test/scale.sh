@@ -128,6 +128,7 @@ for h in east west; do
   # West is a host from before 0.8.0, with level 3 keys; east is a new one. Their tunnels must still agree on a secret.
   [ $h = east ] || { head -c 32 /dev/urandom | base64 > "$h/conf/host.key"; chmod 600 "$h/conf/host.key"; }
   echo "file://$W/shared-ledger" > "$h/conf/ledger"
+  on $h ledger init >/dev/null
   "$CAPSULE" delegate -key dev.key -host "$(on $h host | grep ^sign | tr -s ' ' | cut -d' ' -f2)" pool > "$h/conf/delegation"
 done
 LONGBURN='cat /proc/sys/kernel/random/uuid > /tmp/id; nc -ll -p 8080 -e /bin/reply & end=$(( $(date +%s) + 50 )); while [ $(date +%s) -lt $end ]; do :; done; sleep 600'

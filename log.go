@@ -24,7 +24,8 @@ import (
 type logEntry struct {
 	Seq       int      `json:"seq"`
 	Time      string   `json:"time"`
-	Event     string   `json:"event"` // run, exit, refused
+	Latest    string   `json:"latest,omitempty"` // the latest time anywhere earlier in the log, on an entry written when the clock read earlier than that
+	Event     string   `json:"event"`            // run, exit, refused
 	Capsule   string   `json:"capsule,omitempty"`
 	Seal      string   `json:"seal,omitempty"`
 	Rootfs    string   `json:"rootfs,omitempty"`
@@ -51,6 +52,9 @@ func (e logEntry) signedBytes() []byte {
 func (e logEntry) verify(key string) bool {
 	return keyID(key) == e.Host && verifySig(key, e.Signature, e.signedBytes())
 }
+
+// logClock is the clock entries are stamped by. Tests set it back.
+var logClock = time.Now
 
 func logPath() string { return filepath.Join(dataDir(), "log.jsonl") }
 
@@ -113,7 +117,14 @@ func appendLog(e logEntry) (logEntry, error) {
 	if carryKey {
 		e.Key = key.pub
 	}
-	e.Time = time.Now().UTC().Format(time.RFC3339)
+	now := logClock().UTC()
+	e.Time = now.Format(time.RFC3339)
+	// The log remembers the latest time it has seen. An entry written by a
+	// clock that reads earlier carries that time on, so a clock set back
+	// cannot make the log forget what it recorded by writing one more entry.
+	if high := latestLogTime(last); now.Before(high) {
+		e.Latest = high.UTC().Format(time.RFC3339)
+	}
 	e.Signature = key.sign(e.signedBytes())
 	line, _ := json.Marshal(e)
 	// Send it off the host before keeping it: a copy this host cannot reach
@@ -132,7 +143,9 @@ func appendLog(e logEntry) (logEntry, error) {
 	if err == nil {
 		// Publish what the log now looks like. This is best effort here: an
 		// entry missed during an outage is published by the next one.
-		if l, lerr := openLedger(); lerr == nil && l != nil {
+		if l, lerr := openLedger(); lerr != nil {
+			fmt.Fprintln(os.Stderr, "capsule: could not publish to the ledger:", lerr)
+		} else if l != nil {
 			if perr := publishHeads(l); perr != nil {
 				fmt.Fprintln(os.Stderr, "capsule: could not publish to the ledger:", perr)
 			}
@@ -191,12 +204,23 @@ func lastLogLine() ([]byte, error) {
 	}
 }
 
-// lastLogTime is when this host last recorded anything, or zero.
+// lastLogTime is the latest time this host has recorded anything at, or zero.
+// That is not always the time of the last entry: see latestLogTime.
 func lastLogTime() time.Time {
 	last, _ := lastLogLine()
+	return latestLogTime(last)
+}
+
+// latestLogTime is the latest time the log has seen up to and including the
+// given entry: its own time, or the time it carries on from earlier entries
+// if its clock read earlier than they did.
+func latestLogTime(line []byte) time.Time {
 	var e logEntry
-	json.Unmarshal(last, &e)
+	json.Unmarshal(line, &e)
 	t, _ := time.Parse(time.RFC3339, e.Time)
+	if carried, err := time.Parse(time.RFC3339, e.Latest); err == nil && carried.After(t) {
+		t = carried
+	}
 	return t
 }
 
