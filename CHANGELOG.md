@@ -33,7 +33,7 @@ This release changes what the hosts of a fleet write to the ledger and how a tis
 
 ### Security
 
-Two faults reported privately by [@jansytzeh](https://github.com/jansytzeh), both also fixed in 0.23.1.
+Two faults reported privately by [@jansytzeh](https://github.com/jansytzeh). Both are in 0.23.0 and earlier; the fix is this version.
 
 - **A store that is not the fleet's ledger is no longer taken for it** ([GHSA-mp64-qmpp-m42p](https://github.com/efops/capsule/security/advisories/GHSA-mp64-qmpp-m42p)). With a ledger in a shared folder, a host on which the folder was not mounted made a new, empty ledger in the same place and believed it: a capsule revoked for the whole fleet ran there, and so did one whose fleet-wide `max_runs` were used up. A ledger now has an id, given once by the new `capsule ledger init`; each host records it the first time it uses the ledger and refuses a store without an id or with another one. Nothing but `ledger init` makes a ledger's folder. This holds for every kind of store, so a bucket named wrongly or a server set up afresh is refused the same way.
 - **A clock set back stays refused** ([GHSA-q45m-w33m-r522](https://github.com/efops/capsule/security/advisories/GHSA-q45m-w33m-r522)). A host whose clock is behind its own log refuses a capsule with `expires` or `not_before`. The refusal was itself written to the log with the wrong time, and the next attempt was measured against that entry, so the second attempt ran an expired capsule. The log now carries the latest time it has seen: an entry written by a clock that reads earlier holds that time in a new field, `latest`, signed with the rest, and the check goes by it.
