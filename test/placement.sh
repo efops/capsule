@@ -61,6 +61,7 @@ for d in nvidiactl nvidia-uvm nvidia0 nvidia1; do $AS mknod -m 666 "$W/gpus/dev/
 for k in dev op other; do "$CAPSULE" keygen $k >/dev/null; done
 mkdir -p ledger oper/conf
 echo "file://$W/ledger" > oper/conf/ledger
+oper ledger init >/dev/null
 for h in a b c d; do
   mkdir -p $h/conf/trust.d $h/conf/operators.d
   cp dev.pub $h/conf/trust.d/; cp op.pub $h/conf/operators.d/

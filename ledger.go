@@ -51,7 +51,99 @@ type ledger interface {
 // AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, VAULT_TOKEN, ARTIFACTORY_TOKEN or
 // ARTIFACTORY_USER and ARTIFACTORY_PASSWORD) or, failing that, from KEY=VALUE
 // lines in <config>/ledger.env.
+//
+// A ledger is only used once it is known to be the fleet's: see knownLedger.
 func openLedger() (ledger, error) {
+	l, err := openLedgerUnchecked()
+	if err != nil || l == nil {
+		return l, err
+	}
+	if err := knownLedger(l, false); err != nil {
+		return nil, err
+	}
+	return l, nil
+}
+
+// ledgerIDKey holds the ledger's id: a random name it is given once, by
+// `capsule ledger init`, and keeps for good.
+const ledgerIDKey = "ledger.id"
+
+func ledgerPinPath() string { return filepath.Join(configDir(), "ledger.id") }
+
+var (
+	knownLedgers   = map[string]bool{} // config directory and ledger URL, once checked in this process
+	knownLedgersMu sync.Mutex
+)
+
+// knownLedger makes sure l is the ledger this host has used before, and not
+// an empty store that happens to answer at the same address: a shared folder
+// that is not mounted, a bucket named wrongly, a server set up afresh. Such a
+// store holds no revocations and no claimed runs, so believing it would let
+// through exactly what the ledger exists to refuse.
+//
+// The ledger carries an id, written once by `capsule ledger init`. A host
+// records the id the first time it uses the ledger and from then on refuses a
+// ledger without an id or with another one. With setup, a ledger without an
+// id is given one: only `capsule ledger init` asks for that.
+func knownLedger(l ledger, setup bool) error {
+	where, _ := os.ReadFile(filepath.Join(configDir(), "ledger"))
+	cacheKey := configDir() + "\x00" + strings.TrimSpace(string(where))
+	knownLedgersMu.Lock()
+	defer knownLedgersMu.Unlock()
+	if knownLedgers[cacheKey] && !setup {
+		return nil
+	}
+	pinned := ""
+	if raw, err := os.ReadFile(ledgerPinPath()); err == nil {
+		pinned = strings.TrimSpace(string(raw))
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("ledger: %w", err)
+	}
+	raw, found, err := l.get(ledgerIDKey)
+	if err != nil {
+		return err
+	}
+	if !found && setup {
+		if pinned != "" {
+			return fmt.Errorf("ledger: this host has used a ledger with id %s, and the one configured now has no id: it is not that ledger. For a shared folder, check that it is mounted. To start over with a new ledger on purpose, remove %s first", pinned, ledgerPinPath())
+		}
+		fresh := make([]byte, 16)
+		if _, err := rand.Read(fresh); err != nil {
+			return err
+		}
+		if _, err := createOnce(l, ledgerIDKey, []byte(hex.EncodeToString(fresh)+"\n")); err != nil {
+			return err
+		}
+		// Whoever created it, ours or another host's a moment earlier: read what is kept.
+		if raw, found, err = l.get(ledgerIDKey); err != nil {
+			return err
+		}
+	}
+	if !found {
+		return errors.New("ledger: it has no id, so it is not known to be the fleet's ledger: it may be empty or another store at the same address. For a shared folder, check that it is mounted. A ledger is given its id once, with `capsule ledger init`")
+	}
+	id := strings.TrimSpace(string(raw))
+	if len(id) != 32 || strings.Trim(id, "0123456789abcdef") != "" {
+		return errors.New("ledger: what it holds as its id is not one")
+	}
+	switch pinned {
+	case id:
+	case "":
+		if err := os.MkdirAll(configDir(), 0o755); err != nil {
+			return fmt.Errorf("ledger: %w", err)
+		}
+		if err := os.WriteFile(ledgerPinPath(), []byte(id+"\n"), 0o644); err != nil {
+			return fmt.Errorf("ledger: could not record the ledger's id on this host: %w", err)
+		}
+	default:
+		return fmt.Errorf("ledger: its id is %s, and this host has used the ledger with id %s: it is another ledger. If the fleet moved to it on purpose, remove %s", id, pinned, ledgerPinPath())
+	}
+	knownLedgers[cacheKey] = true
+	return nil
+}
+
+// openLedgerUnchecked opens the store without asking whether it is the fleet's ledger.
+func openLedgerUnchecked() (ledger, error) {
 	raw, err := os.ReadFile(filepath.Join(configDir(), "ledger"))
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -158,7 +250,22 @@ func join(prefix, key string) string {
 // dirLedger keeps the ledger in a directory, typically one shared between hosts.
 type dirLedger struct{ root string }
 
+// present refuses a root that is not there. Nothing but `capsule ledger init`
+// makes it: a shared folder that is not mounted must read as a ledger that
+// cannot be reached, never as a new and empty one.
+func (d dirLedger) present() error {
+	if info, err := os.Stat(d.root); err != nil {
+		return fmt.Errorf("ledger: %w (if it is a shared folder, is it mounted?)", err)
+	} else if !info.IsDir() {
+		return fmt.Errorf("ledger: %s is not a folder", d.root)
+	}
+	return nil
+}
+
 func (d dirLedger) create(key string, value []byte) (bool, error) {
+	if err := d.present(); err != nil {
+		return false, err
+	}
 	path := filepath.Join(d.root, filepath.FromSlash(key))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return false, err
@@ -191,6 +298,9 @@ func (d dirLedger) create(key string, value []byte) (bool, error) {
 }
 
 func (d dirLedger) put(key string, value []byte) error {
+	if err := d.present(); err != nil {
+		return err
+	}
 	path := filepath.Join(d.root, filepath.FromSlash(key))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -218,6 +328,9 @@ func (d dirLedger) remove(key string) error {
 }
 
 func (d dirLedger) get(key string) ([]byte, bool, error) {
+	if err := d.present(); err != nil {
+		return nil, false, err
+	}
 	value, err := os.ReadFile(filepath.Join(d.root, filepath.FromSlash(key)))
 	if os.IsNotExist(err) {
 		return nil, false, nil
@@ -226,6 +339,9 @@ func (d dirLedger) get(key string) ([]byte, bool, error) {
 }
 
 func (d dirLedger) list(prefix string) ([]string, error) {
+	if err := d.present(); err != nil {
+		return nil, err
+	}
 	var keys []string
 	start := filepath.Join(d.root, filepath.FromSlash(prefix))
 	err := filepath.WalkDir(start, func(p string, e os.DirEntry, err error) error {
@@ -702,14 +818,55 @@ func createOnce(l ledger, key string, value []byte) (bool, error) {
 	return found && bytes.Equal(stored, value), nil
 }
 
-// cmdLedger checks whether the configured ledger can be trusted with fleet-wide run limits.
+// ledgerInit gives the configured ledger its id if it has none, and records
+// the id on this host. It is the one place a ledger is brought into being:
+// for a folder, the one place the folder is made.
+func ledgerInit() error {
+	l, err := openLedgerUnchecked()
+	if err != nil {
+		return err
+	}
+	if l == nil {
+		return errors.New("this host has no ledger configured (see <config>/ledger)")
+	}
+	if d, ok := l.(dirLedger); ok {
+		if _, err := os.Stat(ledgerPinPath()); err == nil {
+			// This host has used a ledger before: its folder is not made anew here,
+			// so that a share that is not mounted is not mistaken for a new ledger.
+			if err := d.present(); err != nil {
+				return err
+			}
+		} else if err := os.MkdirAll(d.root, 0o755); err != nil {
+			return fmt.Errorf("ledger: %w", err)
+		}
+	}
+	_, had, err := l.get(ledgerIDKey)
+	if err != nil {
+		return err
+	}
+	if err := knownLedger(l, true); err != nil {
+		return err
+	}
+	id, _ := os.ReadFile(ledgerPinPath())
+	if had {
+		fmt.Printf("ledger id %s\nthis host uses that ledger and no other\n", strings.TrimSpace(string(id)))
+	} else {
+		fmt.Printf("ledger id %s\nthe ledger is new: it was given this id now\nthis host uses that ledger and no other\n", strings.TrimSpace(string(id)))
+	}
+	return nil
+}
+
+// cmdLedger sets a ledger up, and checks whether it can be trusted with fleet-wide run limits.
 func cmdLedger(args []string) error {
 	fl := flag.NewFlagSet("ledger", flag.ExitOnError)
 	writers := fl.Int("writers", 12, "how many writers race for each key")
 	rounds := fl.Int("rounds", 5, "how many keys to race for")
 	fl.Parse(args)
+	if fl.Arg(0) == "init" && fl.NArg() == 1 {
+		return ledgerInit()
+	}
 	if fl.Arg(0) != "check" || fl.NArg() != 1 || *writers < 2 || *rounds < 1 {
-		return errors.New("usage: capsule ledger [-writers N] [-rounds N] check")
+		return errors.New("usage: capsule ledger init\n       capsule ledger [-writers N] [-rounds N] check")
 	}
 	l, err := openLedger()
 	if err != nil {
@@ -971,6 +1128,9 @@ func (s *stalledBody) Close() error {
 }
 
 func (d dirLedger) putFile(key, path string) error {
+	if err := d.present(); err != nil {
+		return err
+	}
 	target := filepath.Join(d.root, filepath.FromSlash(key))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err

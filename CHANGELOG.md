@@ -31,6 +31,17 @@ This release changes what the hosts of a fleet write to the ledger and how a tis
 - **`capsule inspect` says when "would run it" ends** (#174): a line `until` with the first moment the host no longer would, and what ends then: the policy's window closing, an approval lapsing that the capsule cannot do without, or the last of the host's permits. With `-fleet` it is said for each host.
 - **`test/placement.sh`** (#121, #174): one machine plays three hosts that share a ledger, one of them with two stand-in GPUs. It checks what a host says of itself, that the GPU cell runs on the host with the GPUs and waits when that host is gone, what `status` says of the waiting, that `inspect -fleet` says of each host what the host says of itself, and `inspect -against`.
 
+### Security
+
+Two faults reported privately by [@jansytzeh](https://github.com/jansytzeh), both also fixed in 0.23.1.
+
+- **A store that is not the fleet's ledger is no longer taken for it** ([GHSA-mp64-qmpp-m42p](https://github.com/efops/capsule/security/advisories/GHSA-mp64-qmpp-m42p)). With a ledger in a shared folder, a host on which the folder was not mounted made a new, empty ledger in the same place and believed it: a capsule revoked for the whole fleet ran there, and so did one whose fleet-wide `max_runs` were used up. A ledger now has an id, given once by the new `capsule ledger init`; each host records it the first time it uses the ledger and refuses a store without an id or with another one. Nothing but `ledger init` makes a ledger's folder. This holds for every kind of store, so a bucket named wrongly or a server set up afresh is refused the same way.
+- **A clock set back stays refused** ([GHSA-q45m-w33m-r522](https://github.com/efops/capsule/security/advisories/GHSA-q45m-w33m-r522)). A host whose clock is behind its own log refuses a capsule with `expires` or `not_before`. The refusal was itself written to the log with the wrong time, and the next attempt was measured against that entry, so the second attempt ran an expired capsule. The log now carries the latest time it has seen: an entry written by a clock that reads earlier holds that time in a new field, `latest`, signed with the rest, and the check goes by it.
+
+**Run `capsule ledger init` once on one host after upgrading a fleet.** A ledger from before this version has no id, and until it has one every host refuses it: capsules marked `fleet` do not run, and the others run with a warning. The command gives the existing ledger its id and changes nothing else in it.
+
+A log written from this version on is read by this version and later ones. An entry with `latest`, which is only written while a clock is behind, does not verify with an older capsule.
+
 ### Changed
 
 - **Said when something is not checked.** `capsule seal -host` on a manifest without `policy.hosts` is now an error: it sealed as usual, and the capsule was neither encrypted nor held to that host. `capsule approve` refuses a key that is not one of the capsule's approvers, and any key when the capsule asks for no approvals: it printed `approved` and the approval never counted. After an approval it prints how many of the required ones the capsule has. `capsule seal` warns when the manifest sets no limit on memory or on the number of processes, and `inspect` says so. `capsule log` says that entries removed from the end are not something the chain can show, and the guide explains what does show it.

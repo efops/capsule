@@ -416,6 +416,9 @@ mkdir -p "$W/otherhost"; echo "file://$W/store" > "$W/otherhost/ledger"
 elsewhere() { CAPSULE_CONFIG="$W/otherhost" CAPSULE_DATA="$W/otherdata" "$CAPSULE" "$@" 2>&1; }
 manifest "echo release-one" ',"hostname":"dist"'
 seal
+"$CAPSULE" publish -key dev.key app 2>&1 | grep -q "no such file" || fail "a ledger folder that is not there was used"
+[ ! -e "$W/store" ] || fail "a ledger folder was made without capsule ledger init"
+"$CAPSULE" ledger init | grep -q "the ledger is new" || fail "capsule ledger init did not set up the new ledger"
 "$CAPSULE" publish -key dev.key app >/dev/null || fail "could not publish"
 cp "$W/store/capsules/smoke/current" pointer.one
 elsewhere fetch -trust "$W/dev.pub" smoke | grep -q "installed smoke" || fail "another host could not fetch the published capsule: $(elsewhere fetch -trust "$W/dev.pub" smoke)"
@@ -433,7 +436,7 @@ elsewhere fetch -trust "$W/dev.pub" smoke | grep -q "refusing to go back" || fai
 "$CAPSULE" publish -key other.key -trust dev.pub app >/dev/null # a release signed by a key the other host does not trust
 elsewhere fetch -trust "$W/dev.pub" smoke | grep -q "not signed by a key this host trusts" || fail "fetch accepted a release from an untrusted key"
 pass "fetch: refuses an older release, and one signed by an untrusted key"
-rm "$CAPSULE_CONFIG/ledger" "$W/otherhost/ledger"
+rm "$CAPSULE_CONFIG/ledger" "$CAPSULE_CONFIG/ledger.id" "$W/otherhost/ledger" "$W/otherhost/ledger.id"
 
 # ---- CUE: build file, host rules, fleet layout ----
 cat > built.cue <<CUE

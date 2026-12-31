@@ -53,6 +53,7 @@ cp op1.pub op2.pub host/conf/operators.d/
 echo "file://$W/ledger" > host/conf/ledger
 echo "file://$W/ledger" > oper/conf/ledger
 echo "file://$W/ledger" > other/conf/ledger
+oper ledger init >/dev/null
 host host -export > host.json
 env CAPSULE_CONFIG="$W/other/conf" "$CAPSULE" host -export > other.json
 # If the operator's workstation is level 7, the host needs the secret it shares, to answer it.

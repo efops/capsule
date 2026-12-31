@@ -90,6 +90,8 @@ const usage = `usage:
     capsule log [-host <signing key id>] [-file <copy>] [-ledger]
                                              print the run record and check it is intact; with
                                              -ledger, also against what was published to the fleet
+    capsule ledger init                      give the configured ledger its id, once for a new
+                                             ledger, and have this host use that ledger and no other
     capsule ledger check                     test whether the configured ledger can be trusted
                                              with fleet-wide run limits
     capsule witness                          publish this host's record to the fleet ledger and
