@@ -93,7 +93,7 @@
   "The same sealed directory and the same three checks, whatever is inside. Four kinds of work, and what capsule does for each of them today.": "无论里面是什么，都是同一个已封印的目录和同样的三道检查。四类工作，以及 capsule 如今为每一类所做的事。",
   "An agent": "智能体",
   "Run the agent as the capsule's program. It has the files that were sealed and one folder to work in, reaches the hosts its manifest names and no others, and stays inside its memory and process limits. Your keys and the rest of the host are not there to be read, and every run is in the signed log.": "把智能体作为胶囊的程序来运行。它拥有被封印的文件和一个用于工作的文件夹，只能访问其清单中写明的主机，不能访问别的，并且始终处在内存和进程的限额之内。你的密钥和主机的其余部分并不在那里，无从读取，每一次运行都记在已签名的日志中。",
-  "A tool server that runs each of an agent's calls in a sealed capsule comes with version 0.24.0, which is not released yet.": "把代理的每次调用都放在已封印的胶囊中运行的工具服务器，将随 0.24.0 版本提供，该版本尚未发布。",
+  "A tool server that runs each of an agent's calls in a sealed capsule comes with version 0.24.0.": "把代理的每次调用都放在已封印的胶囊中运行的工具服务器，随 0.24.0 版本提供。",
   "Watch an agent's code run in a capsule": "观看代理的代码在胶囊中运行",
   "A capsule named agent holds the agent's program and a work folder. A line to api.example.com on port 443 carries traffic; the lines to every other address and to the host's key folders are cut. Below, the run is in the log and the chain is intact.": "名为 agent 的胶囊包含智能体的程序和一个工作文件夹。通往 api.example.com 的 443 端口的线路承载着流量；通往其他任何地址以及主机密钥文件夹的线路都被切断。下方，这次运行已记入日志，链条完好。",
   "A model on a GPU": "GPU 上的模型",
