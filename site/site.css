@@ -100,3 +100,30 @@ html.still body::before { display: none; }
   .btn:hover, .pillars > div:hover, .fits > div:hover, .not > div:hover, .cards a:hover, .walls > div:hover, header.top .mark:hover svg { transform: none; }
 }
 @media print { main > section, main > figure.art { animation: none !important; } body::before { display: none; } }
+
+/* The menu. On a phone it is one button, which the script puts there; without the script it is the row of links it always was. */
+header.top .menu { display: none; font: inherit; align-items: center; justify-content: center; height: 34px; width: 38px; padding: 0; cursor: pointer; color: var(--ink); background: var(--panel); border: 1px solid var(--faint); border-radius: 999px; }
+header.top .menu:hover { border-color: var(--soft); }
+header.top .menu:focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
+header.top .menu svg { width: 16px; height: 16px; }
+header.top .menu .x, header.top .menu[aria-expanded="true"] .bars3 { display: none; }
+header.top .menu[aria-expanded="true"] .x { display: block; }
+header.top nav a[aria-current="page"] { color: var(--ink); }
+@media (max-width: 720px) {
+  .js header.top { flex-wrap: wrap; gap: 8px; }
+  .js header.top .menu { display: flex; order: 9; flex: none; }
+  .js header.top .tools { margin-inline-start: auto; }
+  .js header.top .langs { margin-inline-start: 0; }
+  .js header.top .langs summary > span[lang] { display: none; }
+  .js header.top nav[aria-label] { display: none; }
+  .js header.top nav[aria-label].open { display: flex; order: 10; flex: none; width: 100%; flex-direction: column; gap: 0; margin-top: 8px; border-top: 1px solid var(--rule); }
+  .js header.top nav[aria-label].open a { padding: 13px 2px; border-bottom: 1px solid var(--rule); background: none; font-size: 16px; color: var(--ink); }
+}
+/* A page's own list of what is on it: under its introduction, not in the header. */
+nav.onpage { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 22px; font-size: 14.5px; }
+nav.onpage a { border: 1px solid var(--faint); border-radius: 999px; padding: 5px 13px; color: var(--ink); text-decoration: none; background: var(--panel); white-space: nowrap; }
+nav.onpage a:hover, nav.onpage a:focus-visible { border-color: var(--seal); }
+/* A picture wider than the screen says so, in the words the script also gives to a screen reader. */
+.art.wide::before { content: attr(aria-label); display: block; position: sticky; inset-inline-start: 0; width: max-content; max-width: 90vw; font-size: 13.5px; color: var(--soft); margin: 0 0 8px; }
+/* The reading line follows the scroll badly where the page's height changes as the address bar comes and goes: not on a phone. */
+@media (max-width: 860px), (pointer: coarse) { body::before { display: none !important; } }

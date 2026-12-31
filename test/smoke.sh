@@ -35,7 +35,10 @@ run() {
   [ -z "$_o" ] || printf '%s\n' "$_o" | grep -v '^capsule: keeping the decrypted capsule in memory' || true
   return $_c
 }
-seal() { "$CAPSULE" seal -key dev.key -host self.host -host other.host app >/dev/null; }
+seal() { # host files only for a manifest that names hosts: without policy.hosts, -host is an error
+  if grep -q '"hosts"' app/capsule.json; then "$CAPSULE" seal -key dev.key -host self.host -host other.host app >/dev/null 2>&1
+  else "$CAPSULE" seal -key dev.key app >/dev/null 2>&1; fi
+}
 
 "$CAPSULE" keygen dev
 "$CAPSULE" keygen other
@@ -166,12 +169,27 @@ seal
 [ "$(run)" = hello ] || fail "first of one permitted run did not happen"
 run | grep -q "already ran 1 of 1" || fail "second run was not refused by max_runs"
 pass "max_runs: one run allowed, the second refused"
+"$CAPSULE" inspect -trust "$W/dev.pub" app | grep -q "this host  *would refuse: already ran 1 of 1" || fail "inspect said a capsule with no runs left would run: $("$CAPSULE" inspect -trust "$W/dev.pub" app | tail -1)"
+run | grep -q "already ran 1 of 1" || fail "asking inspect changed the count"
+pass "inspect gives the answer run gives for a capsule with no runs left, and counts nothing by asking"
+[ "$("$CAPSULE" inspect -trust "$W/dev.pub" app | sed -n 's/^signer  *//p')" = "$(cat dev.id)" ] || fail "inspect does not name the signer by its key id: $("$CAPSULE" inspect -trust "$W/dev.pub" app | grep ^signer | cut -c1-120)"
+pass "inspect names the signer by its key id"
+
+manifest "echo hello"
+"$CAPSULE" seal -key dev.key -host self.host app 2>&1 | grep -q "names no hosts" || fail "seal -host on a manifest without policy.hosts did not say that nothing is held to a host"
+pass "seal -host without policy.hosts is an error, not a seal that looks held to a host"
+echo '{"name":"smoke","command":["/bin/sh","-c","echo hello"]}' > app/capsule.json
+"$CAPSULE" seal -key dev.key app 2>&1 | grep -q "warning: the manifest sets no limit on memory or processes" || fail "sealing without limits gave no warning: $("$CAPSULE" seal -key dev.key app 2>&1)"
+"$CAPSULE" inspect -trust "$W/dev.pub" app | grep -q "no limit on memory or processes" || fail "inspect does not say that the capsule has no limits"
+manifest "echo hello"
+"$CAPSULE" seal -key dev.key app 2>&1 | grep -q warning && fail "a manifest with limits was warned about"
+pass "a manifest without limits is sealed with a warning, and inspect says so"
 
 "$CAPSULE" keygen alice; "$CAPSULE" keygen bob
 APPROVERS="{\"approvals\":{\"required\":2,\"signers\":[\"$(cat alice.id)\",\"$(cat bob.id)\",\"$(cat dev.id)\"]}}"
 refused "approvals: refused with none" "$APPROVERS" "has 0 of 2 required approvals"
 "$CAPSULE" approve -key alice.key app >/dev/null
-"$CAPSULE" approve -key other.key app >/dev/null # not one of the listed signers
+"$CAPSULE" approve -key other.key app 2>&1 | grep -q "not one of the capsule's approvers" || fail "an approval by a key that is not listed was accepted as if it counted" # not one of the listed signers
 "$CAPSULE" approve -key alice.key app >/dev/null # the same signer twice counts once
 run | grep -q "has 1 of 2 required approvals" || fail "an unlisted or repeated approval was counted"
 pass "approvals: unlisted and repeated signers do not count"
@@ -473,6 +491,7 @@ sed -i 's/"exit": 0/"exit": 1/' receipt.json
 pass "receipt: proves which seal ran and what it output; edits are detected"
 
 "$CAPSULE" log | tail -1 | grep -q "chain intact" || fail "log does not verify: $("$CAPSULE" log | tail -1)"
+"$CAPSULE" log | grep -q "not checked: whether entries are missing from the end" || fail "the log does not say that its end is not checked"
 "$CAPSULE" log | grep -q "refused.*time-locked" || fail "refusals are not in the log"
 cp "$CAPSULE_DATA/log.jsonl" log.bak
 awk '!done && sub(/"event":"refused"/, "\"event\":\"allowed\"") { done = 1 } { print }' log.bak > "$CAPSULE_DATA/log.jsonl" # the first refusal only

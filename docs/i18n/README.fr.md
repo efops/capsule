@@ -6,9 +6,9 @@
 
 > Ceci est une traduction. Le texte anglais fait foi. Elle n'a pas encore été relue par une personne de langue maternelle. [Les corrections sont bienvenues](https://github.com/efops/capsule/blob/main/tools/site/i18n/fr/home.json). [La même page en anglais](https://runcapsule.io/).
 
-**N'exécute que ce qui est scellé, de confiance et autorisé.**
+**Seul ce que vous avez approuvé s'exécute. Chaque exécution est consignée.**
 
-Une capsule est un simple répertoire : un manifeste, un système de fichiers racine et une signature sur les deux. L'hôte vérifie les trois avant tout démarrage, puis confine le programme dans un bac à sable du noyau.
+capsule est un petit environnement d'exécution pour Linux. Il ne démarre un programme que s'il est signé par une clé de confiance et respecte les règles signées avec lui, l'enferme dans un bac à sable du noyau et garde une trace signée de chaque exécution et de chaque refus.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

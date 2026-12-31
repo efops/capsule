@@ -722,8 +722,8 @@ func TestPolicy(t *testing.T) {
 	wantErr(t, check(approvals, nil), "has 0 of 2")
 	wantErr(t, check(approvals, func(dir string) {
 		must(t, cmdApprove([]string{"-key", aliceKey, dir}))
-		must(t, cmdApprove([]string{"-key", aliceKey, dir}))   // twice by one signer
-		must(t, cmdApprove([]string{"-key", malloryKey, dir})) // not a listed signer
+		must(t, cmdApprove([]string{"-key", aliceKey, dir}))                                               // twice by one signer
+		wantErr(t, cmdApprove([]string{"-key", malloryKey, dir}), "is not one of the capsule's approvers") // not a listed signer
 	}), "has 1 of 2")
 	must(t, check(approvals, func(dir string) {
 		must(t, cmdApprove([]string{"-key", aliceKey, dir}))

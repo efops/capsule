@@ -6,9 +6,9 @@
 
 > Dies ist eine Übersetzung. Maßgeblich ist der englische Text. Sie wurde noch nicht von einer Person mit Deutsch als Muttersprache geprüft. [Korrekturen sind willkommen](https://github.com/efops/capsule/blob/main/tools/site/i18n/de/home.json). [Dieselbe Seite auf Englisch](https://runcapsule.io/).
 
-**Führt nur aus, was versiegelt, vertrauenswürdig und erlaubt ist.**
+**Es läuft nur, was Sie freigegeben haben. Jede Ausführung ist belegt.**
 
-Eine Kapsel ist ein einfaches Verzeichnis: ein Manifest, ein Root-Dateisystem und eine Signatur über beides. Der Host prüft alle drei, bevor irgendetwas startet, und sperrt das Programm dann in eine Kernel-Sandbox.
+capsule ist eine kleine Laufzeitumgebung für Linux. Sie startet ein Programm nur, wenn es mit einem Schlüssel signiert ist, dem Sie vertrauen, und die mitsignierten Regeln erfüllt, sperrt es in eine Kernel-Sandbox und führt einen signierten Nachweis über jede Ausführung und jede Ablehnung.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

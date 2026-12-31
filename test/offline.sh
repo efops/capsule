@@ -79,6 +79,9 @@ pass "a permit for this host and one run: refused without, runs once, refused ag
 
 # ---- for one host's eyes ----
 host host -export > carried/host.json # the host's public file is carried to the sealer once
+# A host of level 7 or 9 also shares a secret, carried by a way that is trusted: without it nothing is sealed for that host.
+mkdir -p sealer/conf/shared.d
+host host -secret > sealer/conf/shared.d/host.secret 2>/dev/null || rm -f sealer/conf/shared.d/host.secret
 make secret 'cat /etc/word' ",\"policy\":{\"hosts\":[\"$HOSTID\"]}"
 mkdir -p secret/rootfs/etc && echo "only this host reads this" > secret/rootfs/etc/word
 sealer seal -key dev.key -host carried/host.json secret >/dev/null || fail "seal for a host: $(sealer seal -key dev.key -host carried/host.json secret)"

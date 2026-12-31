@@ -2,6 +2,8 @@
 
 A runtime that runs nothing unless it is sealed, trusted and allowed.
 
+capsule makes sure your Linux servers run only software you have approved, and keeps a signed record of every run.
+
 **English** · [Русский](docs/i18n/README.ru.md) · [简体中文](docs/i18n/README.zh.md) · [Türkçe](docs/i18n/README.tr.md) · [Français](docs/i18n/README.fr.md) · [Português](docs/i18n/README.pt.md) · [Español](docs/i18n/README.es.md) · [Deutsch](docs/i18n/README.de.md) · [Italiano](docs/i18n/README.it.md)
 
 [![Tests](https://github.com/efops/capsule/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/efops/capsule/actions/workflows/tests.yml)
@@ -538,6 +540,8 @@ All of it is inside the signed manifest, so it cannot be edited after sealing.
 | `max_runs` | Refused after N runs on a host; with `fleet`, after N runs across all hosts. |
 | `permits` | Key ids allowed to issue run permits. A host then needs a permit naming it: `capsule permit -key <key> -host <host id> -runs 2 <dir>`. Checked offline. |
 | `fleet` | Run count and revocation go through the fleet ledger; the capsule is refused if the ledger cannot be reached. |
+
+Without `fleet`, the count of runs is kept in the host's data folder: `/var/lib/capsule` for root, and for another user a folder of that user's own, or wherever `CAPSULE_DATA` points. A user who can choose that folder can start the count again, so a `max_runs` that has to hold against the people who run the capsule belongs on a host where they run it through root's service, or in the fleet ledger with `fleet`.
 
 `capsule revoke <dir>` stops one exact seal on this host.
 `capsule revoke -key <key> <dir>` prints a signed notice that stops it on every

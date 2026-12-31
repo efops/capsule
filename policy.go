@@ -110,6 +110,18 @@ func cmdApprove(args []string) error {
 	if err != nil {
 		return err
 	}
+	// An approval counts only from a key the sealed manifest names. One from
+	// any other key would be written, shown as approved, and never counted.
+	m, _, err := loadManifest(dir)
+	if err != nil {
+		return err
+	}
+	if m.Policy == nil || m.Policy.Approvals == nil {
+		return errors.New("this capsule asks for no approvals (policy.approvals in its manifest), so there is nothing to approve")
+	}
+	if !slices.Contains(m.Policy.Approvals.Signers, key.id()) {
+		return fmt.Errorf("this key (%s) is not one of the capsule's approvers, so its approval would not count; nothing was recorded. The approvers are the key ids in policy.approvals.signers, and changing them means sealing again", key.id())
+	}
 	ap := approval{Signer: key.pub}
 	if *days > 0 {
 		ap.Expires = time.Now().AddDate(0, 0, *days).Unix()
@@ -122,6 +134,7 @@ func cmdApprove(args []string) error {
 		return err
 	}
 	fmt.Println("approved", seal.id())
+	fmt.Printf("%d of %d required approvals\n", countApprovals(dir, seal.id(), m.Policy.Approvals, time.Now()), m.Policy.Approvals.Required)
 	return nil
 }
 
@@ -283,6 +296,60 @@ func checkPolicy(dir string, sc sealedCapsule, trusted trustSet, now time.Time) 
 	return nil
 }
 
+// runLimit is how many times this host may run the seal by its permits and
+// its per-host max_runs, or -1 if neither sets a limit. A fleet-wide max_runs
+// is counted in the ledger and is not part of it.
+func runLimit(dir string, sc sealedCapsule, now time.Time) (limit int, what string, err error) {
+	p := sc.Manifest.Policy
+	limit = -1
+	if len(p.Permits) > 0 {
+		allowed, err := permittedRuns(dir, sc, now)
+		if err != nil {
+			return 0, "", err
+		}
+		if allowed == 0 {
+			return 0, "", errors.New("this host holds no valid permit to run it")
+		}
+		limit, what = allowed, "permitted"
+	}
+	if p.MaxRuns > 0 && !p.Fleet && (limit < 0 || p.MaxRuns < limit) {
+		limit, what = p.MaxRuns, "permitted"
+	}
+	return limit, what, nil
+}
+
+// runsLeft says whether countRun would refuse, without counting a run:
+// `inspect` must give the answer `run` would, and use nothing up by asking.
+func runsLeft(dir string, sc sealedCapsule, now time.Time) error {
+	p := sc.Manifest.Policy
+	if p == nil || (p.MaxRuns == 0 && len(p.Permits) == 0) {
+		return nil
+	}
+	limit, what, err := runLimit(dir, sc, now)
+	if err != nil {
+		return err
+	}
+	raw, _ := os.ReadFile(filepath.Join(dataDir(), "runs", idHex(sc.ID)))
+	used, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
+	if limit >= 0 && used >= limit {
+		return fmt.Errorf("already ran %d of %d %s times on this host", used, limit, what)
+	}
+	if p.Fleet && p.MaxRuns > 0 {
+		l, err := fleetLedger(p)
+		if err != nil {
+			return err
+		}
+		taken, err := l.list("runs/" + idHex(sc.ID) + "/")
+		if err != nil {
+			return err
+		}
+		if len(taken) >= p.MaxRuns {
+			return fmt.Errorf("all %d fleet-wide runs have been used", p.MaxRuns)
+		}
+	}
+	return nil
+}
+
 // countRun records one more run of this seal, or refuses if it has none left.
 // Three limits can apply: permits issued to this host, a per-host max_runs,
 // and a fleet-wide max_runs counted in the ledger.
@@ -291,19 +358,9 @@ func countRun(dir string, sc sealedCapsule, now time.Time) error {
 	if p == nil || (p.MaxRuns == 0 && len(p.Permits) == 0) {
 		return nil
 	}
-	limit, what := -1, ""
-	if len(p.Permits) > 0 {
-		allowed, err := permittedRuns(dir, sc, now)
-		if err != nil {
-			return err
-		}
-		if allowed == 0 {
-			return errors.New("this host holds no valid permit to run it")
-		}
-		limit, what = allowed, "permitted"
-	}
-	if p.MaxRuns > 0 && !p.Fleet && (limit < 0 || p.MaxRuns < limit) {
-		limit, what = p.MaxRuns, "permitted"
+	limit, what, err := runLimit(dir, sc, now)
+	if err != nil {
+		return err
 	}
 
 	runs := filepath.Join(dataDir(), "runs")

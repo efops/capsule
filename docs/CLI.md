@@ -128,6 +128,11 @@ Hashes the root filesystem and the manifest and signs them, writing
 If the policy lists `hosts` or sets `timelock`, sealing also writes
 `rootfs.enc`, the encrypted root filesystem. `timelock` needs internet access.
 
+`-host` on a manifest without `policy.hosts` is an error: nothing would be
+encrypted or held to a host. A manifest that sets no limit on memory or on
+the number of processes is sealed with a warning, since such a capsule may
+use all the host has.
+
 ### verify
 
 ```
@@ -154,6 +159,11 @@ run it and that is known to end, a line `until` gives the first moment it no
 longer would, and what ends then: the policy's window closing, an approval
 lapsing that it cannot do without, or the last of this host's permits. It
 starts nothing.
+
+The answer is the one `run` would give, run limits included: a capsule that
+has used its `max_runs` or its permits is `would refuse`, and asking counts
+nothing. The `signer` line is the id of the key that sealed it, as
+`capsule keygen` prints it.
 
 With `-fleet` it says the same for other hosts, before the release goes
 anywhere: one line a host, `would run it`, `would refuse:` and why, or
@@ -195,6 +205,10 @@ capsule approve -key <file> [-days N] <dir>
 
 Adds this key's approval of the sealed capsule to `capsule.approvals`. It
 counts only if the key's id is listed in `policy.approvals.signers`.
+
+A key that is not listed there is refused and nothing is recorded, and so is
+any key when the capsule asks for no approvals. After an approval the command
+prints how many of the required approvals the capsule now has.
 
 | Option | Meaning |
 |---|---|
@@ -459,6 +473,10 @@ capsule log [-all] [-host <id>] [-file <path>] [-hostfile <file>] [-ledger]
 
 Prints this host's record of every run, exit and refusal, and checks that no
 entry has been changed, removed or reordered.
+
+Entries removed from the end leave a shorter chain that is still whole, so
+this check cannot see them, and the output says so in a line that starts
+`not checked`. `-ledger` does see them, as does a copy kept by a collector.
 
 | Option | Meaning |
 |---|---|

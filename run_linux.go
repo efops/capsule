@@ -609,6 +609,11 @@ func cmdRun(args []string) error {
 	}
 	start.Write([]byte{1})
 	start.Close()
+	// From here the program itself runs. Whoever waits to see whether it came
+	// up counts from this mark, not from the setup before it, which takes as
+	// long as the host's keys and its ledger make it.
+	os.WriteFile(spec.Stage+".started", nil, 0o644)
+	defer os.Remove(spec.Stage + ".started")
 	// From here this process only waits. Everything it needed to check and
 	// start the capsule is garbage now: hand that memory back to the system.
 	debug.SetGCPercent(20)

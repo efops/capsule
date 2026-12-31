@@ -191,6 +191,8 @@ sudo capsule log                   # every run, exit and refusal on this host
 The log's last line says `chain intact`. Each entry is signed and linked to
 the one before, so an edited or deleted entry is detected.
 
+One thing the chain cannot show by itself: entries removed from the end. A log cut short is still a whole chain, only a shorter one, and `capsule log` says so in a line that starts `not checked`. Removing entries takes root on the host. What catches it is a copy the host cannot reach: with a fleet ledger, `capsule log -ledger` checks the log against what the host published as it went (section 9), and a log collector keeps every entry as it is written.
+
 ## 5. Run it as a system service
 
 Put the capsule where services live, say which flags to run it with, and
@@ -255,6 +257,8 @@ again.
 | `"max_runs": 3` | Refused after three runs on a host |
 | `"hosts": ["<host id>"]` | Only these hosts can decrypt and run it (see section 12) |
 | `"permits": ["<key id>"]` | A host needs a permit from one of these keys (see section 9) |
+
+The count for `max_runs` is kept in the host's data folder. Run without root, that folder is the user's own, and a user who points `CAPSULE_DATA` at another folder starts the count again. Where a run limit has to hold against the person running the capsule, count it in the fleet ledger (section 9) or run the capsule from root's service.
 
 **Take something back.** `sudo capsule revoke vault` stops that exact seal
 from ever running on this host again.

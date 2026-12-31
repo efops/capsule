@@ -219,22 +219,51 @@ func startCapsuleUnit(name, unit string, fetch bool, exactly string, runArgs ...
 	}
 	// Up means still up a moment later: a program that dies at once is seen
 	// for an instant each time systemd tries it again, and must not count.
-	seen := map[string]time.Time{}
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
-		ids := instancesNamed(name)
-		for _, id := range ids {
-			if first, known := seen[id]; !known {
+	//
+	// The moment counts from when the program itself was let go (the mark
+	// `run` leaves then), not from when the instance appeared: the setup
+	// before it, signing the record of the run among it, takes seconds on a
+	// host of level 9, and a program that cannot start would have counted as
+	// up for having been set up slowly. A start that is still being set up
+	// is waited for longer than one of which nothing is to be seen.
+	seen, known := map[string]time.Time{}, map[string]bool{}
+	wait := time.Now()
+	for deadline, longest := wait.Add(10*time.Second), wait.Add(90*time.Second); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
+		now := map[string]bool{}
+		for id, inst := range running() {
+			if inst.name != name {
+				continue
+			}
+			now[id], known[id] = true, true
+			if _, err := os.Stat(inst.stage + ".started"); err != nil {
+				// Being set up. It gets ten seconds more from now, within the longest wait.
+				if more := time.Now().Add(10 * time.Second); more.After(deadline) && more.Before(longest) {
+					deadline = more
+				}
+				continue
+			}
+			if first, was := seen[id]; !was {
 				seen[id] = time.Now()
 			} else if time.Since(first) >= 1500*time.Millisecond {
-				return strings.TrimSpace(note + "\nstarted " + strings.Join(ids, " ")), nil
+				return strings.TrimSpace(note + "\nstarted " + strings.Join(instancesNamed(name), " ")), nil
 			}
+		}
+		// Two that came and went are enough to know: systemd is trying a program that does not stay.
+		gone := 0
+		for id := range known {
+			if !now[id] {
+				gone++
+			}
+		}
+		if gone >= 2 {
+			break
 		}
 		if why := refusedSince(name, began); why != "" {
 			stopUnit(unit) // do not leave it trying again every two seconds
 			return note, errors.New(why)
 		}
 	}
-	if len(seen) > 0 {
+	if len(known) > 0 {
 		return note, fmt.Errorf("%s starts and stops again at once; its program is failing (unit %s)", name, unit)
 	}
 	return note, fmt.Errorf("%s was started as %s but is not running yet; look at the host's record with a log order", name, unit)

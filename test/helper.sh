@@ -36,7 +36,10 @@ chmod 755 app/rootfs/bin/reply
 "$CAPSULE" host -export > self.host
 HOSTID=$("$CAPSULE" host | sed -n 's/^id *//p')
 manifest() { printf '{"name":"help","command":["/bin/sh","-c","%s"],"limits":{"memory":"32M","pids":16}%s}\n' "$1" "${2:-}" > app/capsule.json; }
-seal() { "$CAPSULE" seal -key dev.key -host self.host app >/dev/null; }
+seal() { # the host file only for a manifest that names hosts
+  if grep -q '"hosts"' app/capsule.json; then "$CAPSULE" seal -key dev.key -host self.host app >/dev/null 2>&1
+  else "$CAPSULE" seal -key dev.key app >/dev/null 2>&1; fi
+}
 run() { "$CAPSULE" run -trust "$W/dev.pub" "$@" app 2>&1; }
 
 # ---- sized and encrypted volumes ----
