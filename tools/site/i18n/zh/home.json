@@ -277,6 +277,8 @@
   "<span>capsule is source-available under the <1>Functional Source License</1>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>": "<span>capsule 以 <1>Functional Source License</1> 提供源码：可免费使用和修改，不得转售。每个版本在两年后转为 Apache 2.0。</span>",
   "<span>On this page: <1>Why</1> · <2>Scaling</2> · <3>Try it</3> · <4>Measured</4> · <5>Systems</5> · <6>Install</6>. Elsewhere: <7>Demos</7> · <8>Docs</8> · <9>Blog</9></span>": "<span>本页内容：<1>为什么</1> · <2>扩缩</2> · <3>试一试</3> · <4>实测</4> · <5>系统</5> · <6>安装</6>。其他：<7>演示</7> · <8>文档</8> · <9>博客</9></span>",
   "<span><1>Report a problem</1> · <2>Contact</2> · <3>For companies</3> · <4>Accessibility</4> · <5>Privacy</5> · <6>Security policy</6></span>": "<span><1>报告问题</1> · <2>联系</2> · <3>面向企业</3> · <4>无障碍</4> · <5>隐私</5> · <6>安全政策</6></span>",
+  "NVIDIA Inception Program": "NVIDIA Inception Program",
+  "capsule is a member of the NVIDIA Inception program.": "capsule 是 NVIDIA Inception 计划的成员。",
   "Conditions are sealed into the manifest. Two named people must sign before this one runs, and any change undoes the seal.": "条件封印在清单之中。这个胶囊运行之前，必须有两位指名的人签名，而任何改动都会使封印失效。",
   "The seal covers the manifest too, so limits and conditions cannot be loosened after signing.": "封印也覆盖清单，因此签名之后无法放宽限制和条件。",
   "# raise its memory limit by editing the manifest": "# 编辑清单，提高内存限制",
