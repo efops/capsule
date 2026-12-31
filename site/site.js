@@ -3,6 +3,26 @@
 (function () {
   "use strict";
   var root = document.documentElement;
+  root.classList.add("js");
+
+  // ---------------------------------------------------------------- the menu, one button on a phone
+  (function () {
+    var nav = document.querySelector("header.top nav[aria-label]");
+    if (!nav) return;
+    if (!nav.id) nav.id = "site-menu";
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "menu";
+    b.setAttribute("aria-label", nav.getAttribute("aria-label"));
+    b.setAttribute("aria-controls", nav.id);
+    b.setAttribute("aria-expanded", "false");
+    b.innerHTML = '<svg class="bars3" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg><svg class="x" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m3.5 3.5 9 9M12.5 3.5l-9 9"/></svg>';
+    nav.parentNode.insertBefore(b, nav);
+    function set(open) { nav.classList.toggle("open", open); b.setAttribute("aria-expanded", open ? "true" : "false"); }
+    b.addEventListener("click", function () { set(!nav.classList.contains("open")); });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && nav.classList.contains("open")) { set(false); b.focus(); } });
+  })();
+
   var tools = document.querySelector(".tools");
   if (!tools) return;
   tools.hidden = false;

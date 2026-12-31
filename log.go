@@ -297,6 +297,11 @@ func cmdLog(args []string) error {
 	}
 	// Whoever holds the host secret can rewrite the whole log. A copy or this
 	// head value kept somewhere else is what makes a rewrite detectable.
+	if !*published {
+		// The chain proves nothing was changed or taken out before its last
+		// entry. It cannot show that entries after it are gone.
+		fmt.Println("not checked: whether entries are missing from the end. The chain shows a change or a gap, not a log cut short; `capsule log -ledger` or a copy kept off this host shows that")
+	}
 	fmt.Printf("%d entries, chain intact, head %s\n", count, prev)
 	if base > 0 {
 		fmt.Printf("this copy starts at entry %d; earlier entries are in files set aside by rotation (capsule log -all)\n", base)

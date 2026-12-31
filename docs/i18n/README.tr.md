@@ -6,9 +6,9 @@
 
 > Bu bir çeviridir. Geçerli olan İngilizce metindir. Henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi. [Düzeltmelerinizi bekliyoruz](https://github.com/efops/capsule/blob/main/tools/site/i18n/tr/home.json). [Bu sayfanın İngilizcesi](https://runcapsule.io/).
 
-**Yalnızca mühürlü, güvenilen ve izin verilen programları çalıştırır.**
+**Linux sunucularınız yalnızca onayladığınız şeyi çalıştırır ve her çalıştırmanın imzalı kaydını tutar.**
 
-Kapsül düz bir dizindir: bir manifest, bir kök dosya sistemi ve ikisini birden kapsayan bir imza. Sunucu, herhangi bir şey başlamadan önce üçünü de denetler, ardından programı çekirdeğin korumalı alanında (sandbox) çalıştırır.
+capsule, mühürlü, güvenilir ve izinli olmayan hiçbir şeyi çalıştırmaz. Bir kapsül sıradan bir dizindir: bir manifest, bir kök dosya sistemi ve ikisinin üzerinde bir imza. Sunucu, herhangi bir şey başlamadan önce üçünü de denetler, sonra programı bir çekirdek korumalı alanına kapatır.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

@@ -278,12 +278,45 @@ func cmdSeal(args []string) error {
 	if err := loadSharedSecrets(shared); err != nil {
 		return err
 	}
+	m, _, err := loadManifest(fl.Arg(0))
+	if err != nil {
+		return err
+	}
+	if len(hosts) > 0 {
+		// -host only gives the keys of the hosts the manifest names. Without
+		// policy.hosts nothing would be encrypted or held to a host, and the
+		// capsule would run anywhere while looking as if it could not.
+		if m.Policy == nil || len(m.Policy.Hosts) == 0 {
+			return errors.New("-host was given, but the manifest names no hosts, so the capsule would not be encrypted or held to any host. Put each host's id in policy.hosts (`capsule host` prints it) and seal again")
+		}
+	}
 	s, err := sealCapsule(fl.Arg(0), *keyPath, hosts)
 	if err != nil {
 		return err
 	}
 	fmt.Println("sealed", s.id()) // the name inspect, build and the log give it
+	if missing := noLimits(m); missing != "" {
+		fmt.Fprintf(os.Stderr, "capsule: warning: the manifest sets no limit on %s, so the capsule may use all the host has. Set limits (memory, pids) in the manifest and seal again\n", missing)
+	}
 	return nil
+}
+
+// noLimits names what a program's manifest leaves without a limit, of the two
+// a program can take a host down by: memory and the number of processes. CPU
+// time without a limit is shared out by the kernel, and is not warned about.
+// A data capsule runs nothing and has no limits.
+func noLimits(m Manifest) string {
+	if m.Kind == "data" {
+		return ""
+	}
+	var missing []string
+	if m.Limits.Memory == "" {
+		missing = append(missing, "memory")
+	}
+	if m.Limits.Pids == 0 {
+		missing = append(missing, "processes")
+	}
+	return strings.Join(missing, " or ")
 }
 
 // sealCapsule hashes and signs a capsule directory. A host list or a time

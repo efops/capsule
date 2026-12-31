@@ -185,15 +185,11 @@
   footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; }
 
   @media (max-width: 860px) { .walls, .lab { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .frame iframe { height: 620px; } }
-  @media (max-width: 1100px) {
+  @media (max-width: 860px) {
     header.top { flex-wrap: wrap; }
     .langs { margin-inline-start: auto; }
-    nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
+    header.top nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   }
-  /* The menu is longer in most other languages than the header is wide, so there it has a row of its own. */
-  html:not([lang="en"]) header.top { flex-wrap: wrap; }
-  html:not([lang="en"]) .langs { margin-inline-start: auto; }
-  html:not([lang="en"]) nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   @media (max-width: 480px) { body { font-size: 16px; } .wrap { padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .meter i { transition: none; } }
 </style>
@@ -213,15 +209,11 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="14" rx="7" fill="var(--seal)"/><rect x="15.25" y="9" width="1.5" height="14" fill="var(--paper)"/></svg>
       capsule
     </a>
-    <nav aria-label="Demos">
-      <a href="#real">A real application</a>
-      <a href="#scale">Scaling</a>
-      <a href="#gpu">GPUs</a>
-      <a href="#agent">Agents</a>
-      <a href="#dashboard">Dashboard</a>
-      <a href="#walls">Key levels</a>
-      <a href="#cipher">Own cipher</a>
-      <a href="#machine">On a machine</a>
+    <nav aria-label="Site">
+      <a href="../#choose">Why</a>
+      <a href="./" aria-current="page">Demos</a>
+      <a href="/docs/">Docs</a>
+      <a href="../#start">Install</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
     <div class="tools" hidden>
@@ -262,6 +254,16 @@
       <p class="eyebrow">Demos</p>
       <h1>Try three parts of capsule in this page.</h1>
       <p class="lede">Nothing here is a mock-up. The dashboard is the page capsule serves, the levels follow the code's own rules, and the cipher is computed in your browser and checked against the answers the Go code gives.</p>
+      <nav class="onpage" aria-label="Demos">
+        <a href="#real">A real application</a>
+        <a href="#scale">Scaling</a>
+        <a href="#gpu">GPUs</a>
+        <a href="#agent">Agents</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#walls">Key levels</a>
+        <a href="#cipher">Own cipher</a>
+        <a href="#machine">On a machine</a>
+      </nav>
     </div>
 
     <section id="real" aria-labelledby="h-real">

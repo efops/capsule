@@ -6,9 +6,9 @@
 
 > Esto es una traducción. El texto que vale es el inglés. Todavía no la ha revisado una persona nativa. [Se agradecen las correcciones](https://github.com/efops/capsule/blob/main/tools/site/i18n/es/home.json). [La misma página en inglés](https://runcapsule.io/).
 
-**Solo ejecuta lo que está sellado, es de confianza y está permitido.**
+**Sus servidores Linux solo ejecutan lo que usted ha aprobado, y guardan un registro firmado de cada ejecución.**
 
-Una cápsula es un directorio corriente: un manifiesto, un sistema de archivos raíz y una firma sobre ambos. El host comprueba las tres cosas antes de que arranque nada y después confina el programa en un sandbox del kernel.
+capsule no ejecuta nada que no esté sellado, sea de confianza y esté permitido. Una cápsula es un directorio corriente: un manifiesto, un sistema de archivos raíz y una firma sobre ambos. El host comprueba los tres antes de que nada arranque y luego confina el programa en un sandbox del kernel.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

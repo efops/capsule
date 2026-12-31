@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>capsule: a daemonless Linux runtime for sealed programs</title>
-<meta name="description" content="capsule is a daemonless Linux runtime: no daemon, no images, no registry. A host runs only what is sealed, trusted and allowed. Installs in one line.">
+<meta name="description" content="capsule makes sure your Linux servers run only software you have approved, and keeps a signed record of every run. No daemon, no images, no registry. Installs in one line.">
 <link rel="canonical" href="https://runcapsule.io/">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <link rel="alternate" type="text/markdown" href="https://runcapsule.io/llms.txt" title="capsule, for language models">
@@ -361,15 +361,11 @@
     .links.demos { grid-template-columns: 1fr; }
     nav { gap: 16px; }
   }
-  @media (max-width: 1100px) {
+  @media (max-width: 860px) {
     header.top { flex-wrap: wrap; }
     .langs { margin-inline-start: auto; }
-    nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
+    header.top nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   }
-  /* The menu is longer in most other languages than the header is wide, so there it has a row of its own. */
-  html:not([lang="en"]) header.top { flex-wrap: wrap; }
-  html:not([lang="en"]) .langs { margin-inline-start: auto; }
-  html:not([lang="en"]) nav { order: 3; flex: none; width: 100%; justify-content: flex-start; }
   @media (max-width: 480px) {
     body { font-size: 16px; }
     .wrap { padding: 0 16px; }
@@ -395,14 +391,9 @@
     </a>
     <nav aria-label="Site">
       <a href="#choose">Why</a>
-      <a href="#scale">Scaling</a>
-      <a href="#try">Try it</a>
       <a href="demo/">Demos</a>
-      <a href="#measured">Measured</a>
-      <a href="#systems">Systems</a>
-      <a href="#start">Install</a>
       <a href="/docs/">Docs</a>
-      <a href="/blog/">Blog</a>
+      <a href="#start">Install</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
     <div class="tools" hidden>
@@ -442,12 +433,10 @@
     <div class="hero">
       <div>
         <p class="eyebrow">A Linux runtime, without the daemon</p>
-        <h1>Runs nothing unless it is <em>sealed</em>, <em>trusted</em> and <em>allowed</em>.</h1>
-        <p class="lede">A capsule is a plain directory: a manifest, a root filesystem and a signature over both. The host checks all three before anything starts, then confines the program in a kernel sandbox.</p>
+        <h1>Your Linux servers run only what you have <em>approved</em>, and keep a <em>signed record</em> of every run.</h1>
+        <p class="lede">capsule runs nothing unless it is sealed, trusted and allowed. A capsule is a plain directory: a manifest, a root filesystem and a signature over both. The host checks all three before anything starts, then confines the program in a kernel sandbox.</p>
         <div class="actions">
           <a class="btn primary" href="#start">Install in one line</a>
-          <a class="btn" href="demo/">Try the demos</a>
-          <a class="btn" href="/docs/guide/">Read the guide</a>
         </div>
         <p class="version">Version 0.23.0 · source available (FSL) · one static binary</p>
         <p class="hunt"><a href="https://www.producthunt.com/products/capsule-21" rel="noopener noreferrer">capsule on Product Hunt</a></p>
@@ -942,6 +931,7 @@ nix profile install github:efops/capsule</pre></div>
 
   <footer>
     <span>capsule is source-available under the <a href="https://github.com/efops/capsule/blob/main/LICENSE">Functional Source License</a>: free to use and change, not to resell. Each version becomes Apache 2.0 after two years.</span>
+    <span>On this page: <a href="#choose">Why</a> · <a href="#scale">Scaling</a> · <a href="#try">Try it</a> · <a href="#measured">Measured</a> · <a href="#systems">Systems</a> · <a href="#start">Install</a>. Elsewhere: <a href="demo/">Demos</a> · <a href="/docs/">Docs</a> · <a href="/blog/">Blog</a></span>
     <span><a href="https://github.com/efops/capsule/issues/new/choose">Report a problem</a> · <a href="/contact/">Contact</a> · <a href="/companies/">For companies</a> · <a href="/accessibility/">Accessibility</a> · <a href="/privacy/">Privacy</a> · <a href="/security/">Security policy</a></span>
   </footer>
 </div>
@@ -1060,7 +1050,7 @@ nix profile install github:efops/capsule</pre></div>
     try { if (localStorage.getItem("capsule-still")) { setMotion(true); play(current); } } catch (e) {}
   }
   function scrollers() { [].forEach.call(document.querySelectorAll(".art"), function (f) {
-    if (f.scrollWidth > f.clientWidth) { f.tabIndex = 0; f.setAttribute("role", "group"); f.setAttribute("aria-label", T("A picture wider than the screen: scroll it sideways")); }
+    if (f.scrollWidth > f.clientWidth) { f.classList.add("wide"); f.tabIndex = 0; f.setAttribute("role", "group"); f.setAttribute("aria-label", T("A picture wider than the screen: scroll it sideways")); }
     else { f.removeAttribute("tabindex"); f.removeAttribute("role"); f.removeAttribute("aria-label"); }
   }); }
   scrollers(); window.addEventListener("resize", scrollers);

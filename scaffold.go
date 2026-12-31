@@ -195,6 +195,9 @@ func cmdInspect(args []string) error {
 			limits += "  time " + m.Limits.Time
 		}
 		row("limits", "%s", limits)
+		if missing := noLimits(m); missing != "" {
+			row("", "no limit on %s: the capsule may use all the host has", missing)
+		}
 	}
 	if len(m.Secrets) > 0 {
 		row("secrets", "%s  (handed in for one run with run -secret, as files under /run/secrets)", strings.Join(m.Secrets, " "))
@@ -243,7 +246,12 @@ func cmdInspect(args []string) error {
 		return nil
 	}
 	row("seal", "%s", seal.id())
-	row("signer", "%s", seal.PublicKey)
+	// The key's id, as `capsule keygen` prints it and policies name it: the key itself is thousands of characters.
+	if id := keyID(seal.PublicKey); id != "" {
+		row("signer", "%s", id)
+	} else {
+		row("signer", "not a signing key")
+	}
 	var changed error
 	if !seal.Encrypted {
 		got, err := hashRootfs(filepath.Join(dir, "rootfs"))
@@ -317,6 +325,9 @@ func cmdInspect(args []string) error {
 		}
 		if err := checkPolicy(dir, sc, keys, time.Now()); err != nil {
 			return err
+		}
+		if err := runsLeft(dir, sc, time.Now()); err != nil {
+			return err // a run would count itself and find none left
 		}
 		if changed != nil {
 			return changed // a run reads the rootfs against the seal as well
