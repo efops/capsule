@@ -293,7 +293,7 @@ func running() map[string]instance {
 			removeCgroup(cg)
 			releaseTunnel(base + ".netns")
 			removeTree(base + ".cell")
-			for _, suffix := range []string{".cg", ".rootfs", ".lock", ".label", ".manifest", ".cores", ".gpus", ""} {
+			for _, suffix := range []string{".cg", ".rootfs", ".lock", ".label", ".started", ".manifest", ".cores", ".gpus", ""} {
 				os.Remove(base + suffix)
 			}
 			continue

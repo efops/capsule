@@ -6,9 +6,9 @@
 
 > 本文为译文，以英文原文为准。尚未经母语者审阅，[欢迎指正](https://github.com/efops/capsule/blob/main/tools/site/i18n/zh/home.json)。[本页的英文版](https://runcapsule.io/)。
 
-**你的 Linux 服务器只运行你批准过的东西，并为每次运行保留一份签名记录。**
+**只有你批准过的才会运行。每次运行都记录在案。**
 
-capsule 不运行任何未封印、不受信任、未被允许的东西。胶囊是一个普通目录：一份清单、一个根文件系统，以及覆盖两者的签名。主机在任何东西启动之前检查这三项，然后把程序限制在内核沙箱中。
+capsule 是一个小型的 Linux 运行时。只有当程序由你信任的密钥签名，并且满足与它一同签名的规则时，它才会启动该程序，把它限制在内核沙箱中，并为每次运行和每次拒绝保留一份签名记录。
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

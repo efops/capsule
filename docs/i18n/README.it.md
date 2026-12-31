@@ -6,9 +6,9 @@
 
 > Questa è una traduzione. Fa fede il testo inglese. Non è ancora stata rivista da una persona madrelingua. [Le correzioni sono benvenute](https://github.com/efops/capsule/blob/main/tools/site/i18n/it/home.json). [La stessa pagina in inglese](https://runcapsule.io/).
 
-**I vostri server Linux eseguono solo ciò che avete approvato, e tengono una traccia firmata di ogni esecuzione.**
+**Si esegue solo ciò che avete approvato. Ogni esecuzione è registrata.**
 
-capsule non esegue nulla che non sia sigillato, fidato e permesso. Una capsula è una semplice directory: un manifest, un filesystem radice e una firma su entrambi. L'host controlla tutti e tre prima che qualcosa parta, poi confina il programma in una sandbox del kernel.
+capsule è un piccolo runtime per Linux. Avvia un programma solo se è firmato da una chiave di cui vi fidate e rispetta le regole firmate con esso, lo confina in una sandbox del kernel e tiene una traccia firmata di ogni esecuzione e di ogni rifiuto.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

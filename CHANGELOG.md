@@ -43,6 +43,7 @@ This release changes what the hosts of a fleet write to the ledger and how a tis
 
 ### Fixed
 
+- **A release that cannot start is held back on a host of level 7 or 9 too.** A tissue, and an order to start a capsule, took a program for up when its instance had been there for a moment. That moment counted from before the run's record was signed, which takes seconds with the keys of a level 9 host, so a release whose program could not start counted as up there: it replaced the working release on every slot and was not held back. The moment now counts from when the program itself is let go. Found by the level 7 and level 9 passes of the candidate's tests.
 - **`capsule inspect` gives the answer `run` gives for a capsule with no runs left.** It said `this host would run it` for a capsule that had used its `max_runs` or its permits, or whose fleet-wide runs were taken, because it did not look at the count. It now does, and counts nothing by asking.
 
 - **The scaler no longer names a "100% target" for a capsule scaled by GPU** (#197). With `scale.gpu` the load is given as a percent of the target, and the message said "load at 141% of the target …, above the 100% target", as if a target of 100% had been set. It now says "above it" and "well below it". With `scale.cpu` alone the message names the target that was set, as before.

@@ -199,6 +199,7 @@
   .not b { display: block; font: 600 15px var(--mono); margin-bottom: 8px; }
   .not b s { color: var(--faint); text-decoration-color: var(--seal); text-decoration-thickness: 2px; }
   .not span { color: var(--soft); font-size: 15.5px; }
+  .gets b { font: 600 17px var(--sans, inherit); color: var(--ink); }
 
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 44px; }
   .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -432,9 +433,9 @@
   <main id="top" tabindex="-1">
     <div class="hero">
       <div>
-        <p class="eyebrow">A Linux runtime, without the daemon</p>
-        <h1>Your Linux servers run only what you have <em>approved</em>, and keep a <em>signed record</em> of every run.</h1>
-        <p class="lede">capsule runs nothing unless it is sealed, trusted and allowed. A capsule is a plain directory: a manifest, a root filesystem and a signature over both. The host checks all three before anything starts, then confines the program in a kernel sandbox.</p>
+        <p class="eyebrow">For teams that run their own Linux servers</p>
+        <h1>Only what you <em>approved</em> runs. Every run is <em>on record</em>.</h1>
+        <p class="lede">capsule is a small runtime for Linux. It starts a program only if it is signed by a key you trust and meets the rules signed with it, confines it in a kernel sandbox, and keeps a signed record of every run and every refusal.</p>
         <div class="actions">
           <a class="btn primary" href="#start">Install in one line</a>
         </div>
@@ -472,6 +473,15 @@
       <img src="art/gate.svg" width="880" height="330" alt="A capsule moves through three checks, sealed, trusted and allowed, and then runs in a kernel sandbox. A second capsule, with one byte changed, is stopped at the first check: refusing to run, rootfs was changed after sealing.">
     </figure>
     <p class="motion"><button type="button" id="motion" aria-pressed="false" hidden>Pause the animations</button></p>
+
+    <section aria-labelledby="h-get">
+      <h2 id="h-get">What you get</h2>
+      <div class="not gets">
+        <div><b>Nothing unapproved starts</b><span>A changed file, an unknown signer or a missing approval is refused before anything runs, and the refusal says why.</span></div>
+        <div><b>Proof of what ran</b><span>Every run, exit and refusal goes into a signed log on the host. A run can hand back a signed receipt.</span></div>
+        <div><b>Little to operate</b><span>One static binary, installed in one line, with or without root. Nothing runs in the background between your programs.</span></div>
+      </div>
+    </section>
 
     <section aria-labelledby="h-not">
       <h2 id="h-not">What it leaves out</h2>
