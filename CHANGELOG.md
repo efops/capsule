@@ -61,6 +61,21 @@ A log written from this version on is read by this version and later ones. An en
 - **Orders without root never needed `dbus-user-session`: the test did** (#201). 0.23.0 said that on Debian 12 an order without root got no answer without that package. That was wrong about capsule. `test/order.sh` stood in for the timer with `systemd-run --user --wait`, and waiting that way needs the user's D-Bus session; capsule starts its units without waiting and does not. On a Debian 12 cloud image without the package, orders and the tissue without root work from the installed timer, and the test now starts `capsule orders` as capsule does. One thing stays as it was, with the package or without: `capsule orders` run by hand from a login shell obeys every order but `exec`, which it refuses with the reason, because a process cannot be put into a capsule's cgroup from outside the user's systemd.
 - **`test/mesh.sh` waits for both instances, not for two seconds** (#200). It started two instances, slept two seconds and counted how many twelve connections reached; on a slow start all twelve reached the first, which failed one run in the tests of 0.23.0. It now waits, with a limit, until both are running and both have answered, and counts after that. Nothing in capsule was at fault.
 
+### Tested on
+
+The files tested are the files of this release: the archives the Release workflow built and attested, taken from the draft.
+
+Every suite, as root and without root, on Debian 12, Ubuntu 22.04, 24.04 and 26.04, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6, Alpine 3.23 (OpenRC) and Arch Linux (x86-64): 46 runs of a suite on each. A second time with all keys and hosts at level 7 on Rocky Linux 9, and with every host at level 9 on Ubuntu 22.04. Of these 506 runs, four failed, and each passed when repeated. None was a fault of capsule; the tests are to be mended (#245).
+
+- On Ubuntu 24.04, the Python web example did not answer within the 20 seconds its test allows, once without root. Measured over 30 starts there, the example answers after 6 seconds, and after 10 to 11 on a first start, so a busy machine can miss the limit. Run again eight times, the test passed eight times; in five more runs after a run as root, it failed once more, as root.
+- On openSUSE Leap 15.6, an operator who waits for an answer with `order -wait 20s` got none in time, once without root. Run again six times, it passed six times.
+- On Alpine 3.23, the build of an example could not look up api.github.com, once. Run again, it passed.
+- On Ubuntu 26.04, the test that changes one byte of a stored model wrote an `X` over a random byte that already was one, which happens once in 256 runs, so nothing had changed and the model was rightly given. With a byte that is another one each time, 40 runs of 40 refused the model.
+
+The three files of the release were checked against `SHA256SUMS` and with `gh attestation verify`. The arm64 archive was built and attested, and not run in these tests.
+
+The GPU suites on real GPUs were not run for this release; what was run on real GPUs is said under 0.23.0.
+
 ### Known issues and limits
 
 - **The tool server: what it is not** (#176). It offers one tool, and its calls run one at a time. It speaks the revisions of the protocol that open with a handshake (2024-11-05, 2025-03-26, 2025-06-18) and answers a newer client with 2025-06-18; the 2026-07-28 revision's way of naming the version in each request is not implemented. It was run with one real client, the protocol's official Python library, and with no agent product. capsule limits what the code an agent writes can do; it does not judge what the agent is asked to do, and what a call returns to the agent is whatever the capsule printed.
