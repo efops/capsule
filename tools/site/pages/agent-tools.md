@@ -14,7 +14,7 @@ long it may take are sealed, and the agent can change none of it.** Each
 call is a run of its own, checked by the host and written into its signed
 log.
 
-This comes with capsule 0.24.0, which is not released yet.
+This comes with capsule 0.24.0.
 
 ```json
 {"mcpServers": {"python": {"command": "capsule", "args": ["mcp", "/var/lib/capsule/apps/tool"]}}}

@@ -5,7 +5,7 @@
   "How capsule gives an agent a signed capsule to run code in, with no network, a time limit and a signed log of every call, and what that does not protect against.": "capsule 如何给代理一个已签名的胶囊来运行代码：没有网络，有时间限制，每次调用都有签名日志；以及它防不住什么。",
   "An agent writes code and wants to run it. The code comes from a language model, out of text that anyone may have put in front of it, so it should run somewhere that was decided before the agent started.": "代理写出代码并想运行它。代码来自语言模型，依据的文本可能是任何人放到它面前的，所以它应当在代理启动之前就已定好的地方运行。",
   "capsule makes that place a signed folder. **What the code may reach and how long it may take are sealed, and the agent can change none of it.** Each call is a run of its own, checked by the host and written into its signed log.": "capsule 把这个地方做成一个已签名的文件夹。**代码可以触及什么、可以运行多久，都是封印好的，代理无法改变其中任何一项**。每次调用都是一次独立的运行，由主机检查并写入它的签名日志。",
-  "This comes with capsule 0.24.0, which is not released yet.": "这项功能随 capsule 0.24.0 提供，该版本尚未发布。",
+  "This comes with capsule 0.24.0.": "这项功能随 capsule 0.24.0 提供。",
   "What a call is": "一次调用是什么",
   "`capsule mcp <dir>` is a tool server for one sealed capsule. It speaks the Model Context Protocol on its standard input and output and offers one tool, `run`. It is a child of the agent's program, listens on no socket, and ends with it.": "`capsule mcp <dir>` 是为一个已封印胶囊提供的工具服务器。它在标准输入和标准输出上使用 Model Context Protocol，提供一个工具 `run`。它是代理程序的子进程，不在任何套接字上监听，并随代理程序一同结束。",
   "| The agent's program | What it got |": "| 代理的程序 | 得到的结果 |",
