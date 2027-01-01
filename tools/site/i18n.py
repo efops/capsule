@@ -64,8 +64,10 @@ DOCS = [
      "What was checked for accessibility on capsule's pages, what is not good enough yet, and how to report a problem."),
     ("CONTACT.md", "contact", "Contact", "Contact: where questions about capsule go",
      "Where to ask about capsule: problems and questions, vulnerabilities in private, ideas, corrections to translations, and business or press."),
-    ("COMPANIES.md", "companies", "For companies", "capsule for companies: commercial licence, paid support and sponsorship",
-     "What a company can get from capsule's author: a licence for uses the public one does not allow, paid support, and sponsorship of an audit or a feature."),
+    ("ABOUT.md", "about", "About", "About capsule: who makes it, why, and where it is going",
+     "Who writes capsule and where, why it exists, what is planned next, what has been released so far, and how to work with its author."),
+    ("COMPANIES.md", "companies", "For companies", "capsule for companies: pilots, commercial licence, paid support and sponsorship",
+     "What a company can get from capsule's author: a private pilot, a licence for uses the public one does not allow, paid support, and sponsorship of an audit or a feature."),
     ("PRIVACY.md", "privacy", "Privacy", "Privacy on runcapsule.io",
      "What runcapsule.io and capsule do with your data: no cookies, no analytics, nothing loaded from other companies, and a program that reports to nobody."),
 ]

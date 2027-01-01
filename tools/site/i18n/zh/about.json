@@ -1,0 +1,33 @@
+{
+ "reviewed": "",
+ "texts": {
+  "About": "关于",
+  "capsule is a runtime for Linux servers. It starts a program only when the program is sealed, signed by a key the host trusts and allowed by the host's rules, and it keeps a signed record of every run and every refusal. This page says who makes it, why, where it is going and how to work with its author.": "capsule 是面向 Linux 服务器的运行时。只有当一个程序已封印、由主机信任的密钥签名、并且为主机的规则所允许时，它才会启动该程序；每一次运行和每一次拒绝，它都留下签名的记录。本页说明是谁在做它、为什么做、它要去向哪里，以及如何与它的作者合作。",
+  "Who makes it": "谁在做它",
+  "capsule is written by Afgan Isazade, its one author, who is based in Portugal, in the European Union. Whoever opens an issue or writes an email is answered by the person who wrote the code.": "capsule 由 Afgan Isazade 编写，他是唯一的作者，居住在欧盟的葡萄牙。无论是提交 issue 还是写邮件，答复你的都是写下这些代码的人。",
+  "Why capsule exists": "为什么有 capsule",
+  "On most servers the decision about what may run is taken somewhere else: in a build pipeline, in a store of releases, in a service that admits or refuses. The server itself runs what reaches it, and a program that reaches it another way runs all the same.": "在大多数服务器上，什么可以运行是在别处决定的：在构建流水线里，在发布版本的存放处，在某个负责放行或拒绝的服务里。服务器本身只管运行送到它那里的东西，而从别的途径到达的程序同样会运行。",
+  "capsule puts the decision where the program starts. A release is a plain directory with a signature over all of it. The host checks that signature against the keys it trusts, checks the conditions signed with it, and only then starts the program in a kernel sandbox. There is nothing in between to operate or to break into: one small program on each host does the checking, and everything else is files. The signatures pair a classical scheme with a post-quantum one, so a record signed today still holds when the classical one no longer does.": "capsule 把这个决定放在程序启动的地方。一个发布版本就是一个普通目录，外加一个覆盖其全部内容的签名。主机用它信任的密钥检查这个签名，检查随之签名的条件，然后才在内核沙箱中启动程序。中间没有任何需要运维、也没有任何可以攻破的东西：每台主机上的一个小程序完成检查，其余的都是文件。签名把一种经典方案与一种后量子方案配在一起，所以今天签下的记录，在经典方案不再可靠时依然有效。",
+  "Where it is going": "它要去向哪里",
+  "The aim is that an organization can show, for any program on any of its hosts, who approved it, under which rules it ran and what it was given, without trusting anything central. The releases planned next, in this order:": "目标是让一个组织能够针对任何一台主机上的任何一个程序，说明是谁批准了它、它在哪些规则下运行、它得到了什么，而不必信任任何中心化的东西。接下来计划的版本，按此顺序：",
+  "**The first hour.** A capsule from one program, and a command that says what a host can run.": "**第一个小时**。由单个程序做成一个胶囊，以及一条说明主机能运行什么的命令。",
+  "**Proof and the wider view.** The evidence of a run as one file that is checked offline, and the whole fleet in the dashboard.": "**证明与更广的视野**。一次运行的证据合为一个可离线检查的文件，以及仪表板中的整个主机群。",
+  "**Small devices.** capsule on devices in the field: less memory, poor links, updates that can be put back.": "**小型设备**。在现场设备上运行 capsule：更少的内存、不稳定的链路、可以回退的更新。",
+  "What is planned is public, release by release, in the project's [milestones](https://github.com/efops/capsule/milestones).": "计划是公开的，逐个版本列在项目的[里程碑](https://github.com/efops/capsule/milestones)中。",
+  "So far": "到目前为止",
+  "**24 November 2026:** the first release, 0.1.0, with sealed capsules, the kernel sandbox, hybrid post-quantum signatures, fleets and signed orders in place of SSH.": "**2026 年十一月 24 日**：第一个版本 0.1.0，包括已封印的胶囊、内核沙箱、混合后量子签名、主机群，以及取代 SSH 的签名指令。",
+  "**4 December 2026:** version 2 of capsule's own cipher, with a [specification](docs/CIPHER.md) and an open challenge. It is only an outer layer over AES-256-GCM.": "**2026 年十二月 4 日**：capsule 自有密码算法的第 2 版，附有[规范](docs/CIPHER.md)和一项公开挑战。它只是 AES-256-GCM 之上的一个外层。",
+  "**24 December 2026:** 0.23.0, with NVIDIA GPUs for a capsule and the site in nine languages.": "**2026 年十二月 24 日**：0.23.0，胶囊可以使用 NVIDIA GPU，网站提供九种语言。",
+  "**31 December 2026:** 0.24.0, with a tool server that runs each call of an AI agent in a sealed capsule, models sealed apart from the programs that use them, and capsules that run only while they are used. Two vulnerabilities reported from outside were fixed in it and published as advisories.": "**2026 年十二月 31 日**：0.24.0，包括在已封印的胶囊中运行 AI 代理每一次调用的工具服务器、与使用它的程序分开封印的模型，以及只在被使用时才运行的胶囊。两个由外部报告的漏洞在这一版中修复，并作为安全公告发布。",
+  "Every release, with its date and what it changed, is on the [versions](https://runcapsule.io/versions/) page.": "每个版本及其日期和变更，都列在[版本](https://runcapsule.io/versions/)页面上。",
+  "NVIDIA Inception": "NVIDIA Inception",
+  "capsule is a member of the NVIDIA Inception program. A capsule can compute on a host's NVIDIA GPUs when its signed manifest asks for them; the [GPU chapter](docs/GPU.md) says how.": "capsule 是 NVIDIA Inception 计划的成员。当胶囊的已签名清单提出请求时，它可以在主机的 NVIDIA GPU 上进行计算；具体做法见 [GPU 一章](docs/GPU.md)。",
+  "What it has not had": "它还没有的",
+  "capsule has not had an independent security audit, and it has one author. Both are said wherever they matter, and an audit is the first thing a [sponsor](COMPANIES.md#sponsorship) can pay for. The [security policy](SECURITY.md) says how a vulnerability is reported and what happens next.": "capsule 尚未经过独立的安全审计，并且只有一位作者。凡是与此相关的地方都会说明这两点，而一次审计正是[赞助方](COMPANIES.md#sponsorship)可以资助的第一件事。[安全策略](SECURITY.md)说明了如何报告漏洞以及之后会发生什么。",
+  "Working together": "合作",
+  "**Design partners.** An organization that wants to test capsule against its own requirements can ask for a [private pilot](COMPANIES.md#a-pilot-as-a-design-partner).": "**设计伙伴**。想用自身的要求来检验 capsule 的组织，可以申请[私下试点](COMPANIES.md#a-pilot-as-a-design-partner)。",
+  "**Companies.** A commercial licence, paid support and sponsorship are described on the page [for companies](COMPANIES.md).": "**企业**。商业许可、付费支持和赞助，见[面向企业](COMPANIES.md)的页面。",
+  "**Investors and the press.** Write to [info@runcapsule.io](mailto:info@runcapsule.io).": "**投资者与媒体**。请写信至 [info@runcapsule.io](mailto:info@runcapsule.io)。",
+  "**Everyone else.** [Contact](CONTACT.md) says where each kind of question goes.": "**其他人**。[联系](CONTACT.md)页面说明了每类问题该去哪里。"
+ }
+}

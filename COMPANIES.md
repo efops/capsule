@@ -1,10 +1,22 @@
 # For companies
 
-What a company can get from capsule's author beyond the code itself: a licence for a use the public one does not allow, paid support, and a way to sponsor the work. capsule is written by one author, so each arrangement is made directly with the person who wrote the code.
+What a company can get from capsule's author beyond the code itself: a pilot with the author working alongside, a licence for a use the public one does not allow, paid support, and a way to sponsor the work. capsule is written by one author, so each arrangement is made directly with the person who wrote the code.
 
 ## You may not need any of this
 
 Using capsule inside your company costs nothing and needs no agreement. The [Functional Source License](LICENSE) lets you run it, change it and pass it on, in production and for profit, and each version becomes Apache 2.0 two years after its release. What it does not allow is one thing: offering capsule, or something that substitutes for it, to others as a commercial product or service.
+
+## A pilot as a design partner
+
+For an organization that wants to test capsule against its own requirements before it decides anything. A design partner runs capsule on its own servers, for work of its own, with the author working alongside:
+
+- a private evaluation of what matters to you: signed releases, AI workloads kept apart from each other, GPUs, or hosts with no connection to the outside;
+- a direct line to the author for as long as the pilot lasts;
+- a say in what is built next: what you find missing is weighed first when the coming releases are planned, and what is built for it goes into capsule for everyone.
+
+What is asked in return is plain feedback on what stood in your way. Nothing about a pilot is made public, your name included, unless you agree to it. How long it lasts and on what terms is agreed before it starts.
+
+[Ask for a private pilot](mailto:info@runcapsule.io?subject=A%20private%20pilot%20of%20capsule)
 
 ## A commercial licence
 
@@ -39,4 +51,4 @@ A sponsor is named on the project page and in the README, with a logo if it want
 
 ## How to start
 
-Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of the three you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.
+Write to [info@runcapsule.io](mailto:info@runcapsule.io) with what your company does with capsule, or wants to, and which of these you are asking about. There is no form and no sales team: the author answers, and the price and the way it is paid are agreed in that exchange.
