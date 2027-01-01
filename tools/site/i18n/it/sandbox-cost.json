@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "Il ritardo peggiore di un programma in una capsula con il profilo di latenza accanto a quello dello stesso programma direttamente sull'host, come è stato misurato e che cosa non è ancora stato misurato.",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "Con il profilo di latenza un programma ottiene core dedicati, memoria bloccata, pagine grandi e una propria scheda di rete. Ritardo peggiore in 120 secondi, su uno Xeon E3-1245 v5 fisico con tutti gli altri core occupati:",
+  "| Where the program ran | Busy polling | Wake-up |": "| Dove girava il programma | Polling attivo | Risveglio |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| Direttamente sull'host, core isolato | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| In una capsula, profilo di latenza | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| Sull'host, core condiviso | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| In una capsula, core condivisi | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "Misurato con `oslat` e `cyclictest`; `test/bench-latency.sh` lo ripete sul tuo hardware. Anche DPDK gira in una capsula, con il kernel fuori dal percorso di rete. Per ora una macchina e una scheda di rete, e ancora nulla di misurato attraverso un cavo: le [note di rilascio](https://github.com/efops/capsule/blob/main/CHANGELOG.md) elencano ogni limite."
+ }
+}

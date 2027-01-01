@@ -73,7 +73,8 @@ DOCS = [
 ]
 MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane",
-          "gpu-ai-workloads", "air-gapped", "signed-deployments", "agent-tools"]
+          "gpu-ai-workloads", "air-gapped", "signed-deployments", "agent-tools",
+          "compare", "sandbox-cost", "questions"]
 # These grow with every release; they are in English in every language, and the menus say so.
 ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]
 
@@ -635,9 +636,10 @@ def readme(code):
             out += ["### " + markdown(title), "\n".join("- " + markdown(i) for i in inner(r"<li>(.*?)</li>", items))]
         return out
     names = " · ".join(["[English](../../README.md)"] + [f"**{n}**" if c == code else f"[{n}](README.{c}.md)" for c, _, n, _ in LANGUAGES])
-    rows = [[markdown(c) for c in inner(r"<t[hd][^>]*>(.*?)</t[hd]>", r)] for r in inner(r"<tr>(.*?)</tr>", section("h-why"))]
-    rows[0][0] = ""
-    table = "\n".join("| " + " | ".join(r) + " |" for r in [rows[0], ["---"] * 4] + rows[1:])
+    def more(key):
+        """The link under a section of the page that leads to the page with the rest of it."""
+        address, text = inner(r'<p class="more"><a href="([^"]+)">(.*?)</a></p>', section(key))[0]
+        return f"[{markdown(text)}]({BASE}{address})"
     commands = html.unescape(re.sub(r"<[^>]+>", "", inner(r'<pre class="start" id="start-cmds">(.*?)</pre>')[0]))
     start = section("h-start")
     parts = ["<!-- Made by tools/site/i18n.py from tools/site/i18n/" + code + "/: change the text there. -->",
@@ -645,11 +647,12 @@ def readme(code):
              "**" + markdown(inner(r"<h1>(.*?)</h1>")[0]) + "**", markdown(inner(r'<p class="lede">(.*?)</p>')[0]),
              "```sh\ncurl -fsSL https://runcapsule.io/install.sh | sudo sh\n```", f"[{BASE.split('//')[1]}/{code}]({BASE}/{code}/)",
              h2("h-choose"), sub("h-choose"), *lists("h-choose"), markdown(inner(r'<p class="note">(.*?)</p>', section("h-choose"))[0]),
-             h2("h-why"), sub("h-why"), table, markdown(inner(r'<p class="note">(.*?)</p>', section("h-why"))[0]),
+             h2("h-why"), sub("h-why"), more("h-why"),
              h2("h-start"), sub("h-start"), "```sh\n" + commands + "\n```", markdown(inner(r'<p class="note">(.*?)</p>', start)[-1]),
              h2("h-qs")]
     for q, a in inner(r"<h3>(.*?)</h3><p>(.*?)</p>", section("h-qs")):
         parts += ["### " + markdown(q), markdown(a)]
+    parts.append(more("h-qs"))
     listed = [(name, url) for _, url, name, *_ in DOCS if url in MENU_DOCS or url == "security"]
     parts += ["## " + say("Documentation"),
               "\n".join(f"- [{say(name)}]({BASE}/{url}/) (English)" if url in ENGLISH_ONLY else f"- [{say(name)}]({BASE}/{code}/{url}/)" for name, url in listed)]

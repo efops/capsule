@@ -63,19 +63,9 @@ Ce qu'elle n'est pas : auditée par un tiers indépendant, ancienne ou l'œuvre 
 
 ## Pourquoi capsule, et pas la voie habituelle
 
-La plupart des façons d'exécuter des logiciels sous Linux ont l'une de deux formes : un moteur qui télécharge et exécute des images, ou un cluster avec un plan de contrôle. capsule n'est ni l'un ni l'autre. Les mêmes questions, posées aux trois :
+La plupart des façons d'exécuter des logiciels sous Linux ont l'une de deux formes : un moteur qui télécharge et exécute des images, ou un cluster avec un plan de contrôle. capsule n'est ni l'un ni l'autre.
 
-|  | Un moteur qui exécute des images | Un cluster avec un plan de contrôle | capsule |
-| --- | --- | --- | --- |
-| Qu'est-ce qui tourne quand rien ne tourne ? | Souvent un démon, en root. Là où il n'y en a pas, il reste des images et un registre. | Un plan de contrôle : un serveur d'API, un stockage, un ordonnanceur et un agent sur chaque machine. | Rien. `capsule run` est le parent du programme et se termine avec lui. |
-| Qu'est-ce qui décide qu'un programme peut démarrer ? | Quiconque a accès au moteur. Les signatures sont facultatives et vérifiées par des outils séparés. | Des règles d'accès dans le plan de contrôle, et des modules d'admission que vous installez et maintenez. | L'hôte lui-même : un sceau valide, un signataire auquel il fait confiance et les conditions scellées à l'intérieur. La vérification est la seule entrée. |
-| Où se trouvent les règles d'une version ? | En dehors d'elle : dans des pipelines et des habitudes. | En dehors d'elle : dans des politiques que quelqu'un peut changer plus tard. | Dans ce qui est signé : approbations de personnes nommées, fenêtres de temps, listes d'hôtes, nombre d'exécutions. Personne ne peut les assouplir ensuite. |
-| Qu'est-ce qu'une version ? | Des couches dans un format d'image, téléchargées par nom depuis un registre. | Les mêmes images, avec des documents qui décrivent comment les exécuter. | Un répertoire que vous pouvez ouvrir, comparer et copier, gardé là où vous gardez déjà vos fichiers. |
-| Qui répartit le travail entre les machines ? | Personne ; vous ajoutez un orchestrateur. | Un ordonnanceur et un leader, qui doivent rester en service et être défendus. | Chaque hôte, seul : tous calculent le même placement à partir d'un fichier signé et d'une balise d'aléa publique, et prennent le relais par bail. |
-| Que devez-vous exploiter ? | Le moteur, un registre et, si vous en voulez, des outils de signature. | Un cluster : ses mises à niveau, ses certificats et son stockage. | Un binaire statique et de simples fichiers. |
-| Qu'est-ce qui résiste à un ordinateur quantique ? | Des signatures classiques, là où les versions sont signées. | Des certificats classiques entre ses parties. | De l'hybride partout : Ed25519 avec ML-DSA-87, X25519 avec ML-KEM-1024, et davantage de murs aux niveaux de clé supérieurs. |
-
-**Quand autre chose convient mieux.** S'il vous faut un grand catalogue d'images prêtes à l'emploi, des hôtes qui ne sont pas sous Linux, un service géré par un cloud ou un logiciel que de nombreuses entreprises ont audité, gardez ce que vous avez. capsule est jeune, écrite par un seul auteur, et n'a pas fait l'objet d'un audit de sécurité indépendant. Elle convient là où vous préférez prouver ce qui tourne plutôt que de le croire correct : charges réglementées, versions qui exigent deux signatures, et hôtes qui doivent continuer de fonctionner quand rien de central n'est joignable.
+[Sept questions, posées aux trois](https://runcapsule.io/fr/compare/)
 
 ## Cinq minutes jusqu'à une capsule en marche
 
@@ -110,33 +100,9 @@ capsule est un environnement d'exécution Linux qui ne démarre un programme qu'
 
 Il confine les programmes avec les mêmes fonctions du noyau que les conteneurs : leurs propres espaces de noms de processus, de montage, de réseau, d'IPC et de nom d'hôte, un système de fichiers racine en lecture seule, aucune capability, une liste d'appels système autorisés et des limites cgroup. Ce qui diffère, c'est tout le reste : rien ne tourne en arrière-plan, une version est un répertoire signé et non une image, et un hôte refuse tout ce qui n'est pas scellé, de confiance et autorisé.
 
-### En quoi est-ce différent d'un moteur qui exécute des images, ou d'un orchestrateur de cluster ?
-
-Un moteur qui exécute des images démarre ce qu'on lui donne, et la signature est un supplément. Un orchestrateur de cluster a besoin d'un plan de contrôle qui doit rester en service et être protégé. capsule n'a ni l'un ni l'autre : la vérification est sur le seul chemin qui démarre un programme, les règles font partie de ce qui est signé, et les hôtes placent et reprennent le travail à partir d'un fichier signé et d'une balise d'aléa publique, sans ordonnanceur ni leader.
-
-### Comment installer capsule ?
-
-En une ligne sur l'hôte Linux : `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Sur Debian, Ubuntu, Fedora, la famille RHEL, openSUSE, Alpine et Arch Linux, elle ajoute le dépôt signé de capsule et installe le paquet avec apt, dnf, yum, zypper, apk ou pacman ; capsule est donc mise à niveau avec le reste du système. Sur les autres distributions, elle télécharge l'archive de la dernière version et la compare à sa liste SHA-256. Les dépôts peuvent aussi être [ajoutés à la main](https://runcapsule.io/fr/docs/install/#with-your-package-manager-by-hand).
-
-### Sur quelles distributions Linux fonctionne-t-elle ?
-
-Toutes les suites de tests sont exécutées sur Ubuntu 22.04, 24.04 et 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 et Alpine 3.23. Les versions sont construites pour x86-64 et arm64. Il faut Linux 5.11 ou plus récent avec cgroup v2.
-
 ### capsule a-t-elle besoin de root ?
 
 Non. Les capsules tournent dans un espace de noms utilisateur. Un petit assistant ajoute ce que seul root peut faire, comme des tunnels rapides, des volumes de taille fixée et les ports inférieurs à 1024, aux membres d'un seul groupe et dans la mesure où l'opérateur le permet. Cela vaut aussi pour les hôtes sans systemd, comme Alpine : l'assistant y donne également son cgroup à la capsule d'un utilisateur.
-
-### Le noyau Linux maintient-il lui-même une capsule conforme à son sceau ?
-
-Oui, là où le système de fichiers le permet. Chaque fichier de la copie qu'exécute un hôte est placé sous fs-verity, qui fait partie de Linux depuis la version 5.4 : le noyau refuse alors toute écriture dans ces fichiers, même de root, et compare chaque bloc lu sur le disque à un arbre de hachage. Un démarrage compare les empreintes que donne le noyau à celles notées quand la copie a été vérifiée par rapport au sceau. Sur btrfs, rien à faire ; sur ext4, `sudo capsule guard on` active la fonction ; sur XFS, qui n'a pas fs-verity, chaque capsule est gardée dans un petit système de fichiers ext4 à elle. Un hôte peut refuser d'exécuter tout ce que le noyau ne protège pas. fs-verity protège le contenu d'un fichier, pas le dossier où il se trouve : root peut toujours remplacer un fichier entier, ce que le démarrage suivant remarque.
-
-### Puis-je utiliser les logiciels que je publie déjà sous forme d'images ?
-
-capsule ne lit pas les formats d'image et ne télécharge rien depuis des registres. Une capsule se construit à partir de n'importe quel système de fichiers racine, en archive tar ou en répertoire, par exemple le système racine minimal d'une distribution auquel votre programme est ajouté, et peut être déclarée en CUE.
-
-### capsule est-elle prête pour la cryptographie post-quantique ?
-
-Oui. Tout est hybride, un schéma classique avec un schéma post-quantique, si bien qu'un attaquant doit casser les deux : Ed25519 avec ML-DSA-87 pour les signatures, et X25519 avec ML-KEM-1024 pour envelopper les clés et pour les tunnels. Les niveaux de clé supérieurs ajoutent SLH-DSA, un secret partagé et Classic McEliece.
 
 ### capsule est-elle open source ?
 
@@ -145,6 +111,8 @@ Son code source est disponible sous la Functional Source License : on peut libre
 ### capsule a-t-elle été auditée ?
 
 Non. capsule est jeune, écrite par un seul auteur, et n'a pas fait l'objet d'un audit de sécurité indépendant. Ses tests sont exécutés sur huit distributions Linux avant chaque version, et son propre chiffrement, qui n'est jamais qu'une seconde couche sur AES-256-GCM, fait l'objet d'un défi ouvert à quiconque veut le casser.
+
+[Les onze questions](https://runcapsule.io/fr/questions/)
 
 ## Documentation
 

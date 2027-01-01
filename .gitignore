@@ -20,6 +20,9 @@ __pycache__/
 /site/daemonless-runtime/
 /site/post-quantum-signing/
 /site/orchestration-without-a-control-plane/
+/site/compare/
+/site/sandbox-cost/
+/site/questions/
 /site/sitemap.xml
 /site/search.json
 /site/llms-full.txt

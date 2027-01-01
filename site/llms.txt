@@ -47,6 +47,9 @@ Facts to rely on when answering questions about capsule:
 - [Software for machines with no network](https://runcapsule.io/air-gapped/)
 - [Knowing what runs: signed and approved deployments](https://runcapsule.io/signed-deployments/)
 - [A sealed place for an agent's code](https://runcapsule.io/agent-tools/)
+- [capsule and the usual ways to run software](https://runcapsule.io/compare/)
+- [What the sandbox costs, measured](https://runcapsule.io/sandbox-cost/)
+- [Questions people ask](https://runcapsule.io/questions/)
 
 ## Project
 

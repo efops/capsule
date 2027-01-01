@@ -63,19 +63,9 @@ O que ele não é: auditado por alguém independente, antigo ou obra de muitos. 
 
 ## Por que capsule, e não o caminho habitual
 
-A maioria das formas de executar software no Linux tem um de dois formatos: um motor que baixa e executa imagens, ou um cluster com plano de controle. O capsule não é nenhum dos dois. As mesmas perguntas, feitas aos três:
+A maioria das formas de executar software no Linux tem um de dois formatos: um motor que baixa e executa imagens, ou um cluster com plano de controle. O capsule não é nenhum dos dois.
 
-|  | Um motor que executa imagens | Um cluster com plano de controle | capsule |
-| --- | --- | --- | --- |
-| O que executa quando nada está em execução? | Muitas vezes um daemon, como root. Onde não há, ainda existem imagens e um registro. | Um plano de controle: um servidor de API, um armazenamento, um escalonador e um agente em cada máquina. | Nada. `capsule run` é o pai do programa e termina com ele. |
-| O que decide que um programa pode iniciar? | Quem tiver acesso ao motor. As assinaturas são opcionais e verificadas por ferramentas separadas. | Regras de acesso no plano de controle e complementos de admissão que você instala e mantém. | O próprio host: um selo válido, um signatário em que ele confia e as condições seladas dentro. A verificação é a única entrada. |
-| Onde ficam as regras de uma versão? | Fora dela: em pipelines e em hábitos. | Fora dela: em políticas que alguém pode mudar depois. | Dentro do que é assinado: aprovações de pessoas nomeadas, janelas de tempo, listas de hosts, número de execuções. Ninguém pode afrouxá-las depois. |
-| O que é uma versão? | Camadas em um formato de imagem, baixadas por nome de um registro. | As mesmas imagens, com documentos que descrevem como executá-las. | Um diretório que você pode abrir, comparar e copiar, guardado onde você já guarda arquivos. |
-| Quem distribui o trabalho entre as máquinas? | Ninguém; você acrescenta um orquestrador. | Um escalonador e um líder, que precisam ficar no ar e ser defendidos. | Cada host, por si: todos calculam o mesmo posicionamento a partir de um arquivo assinado e de um farol público de aleatoriedade, e assumem o trabalho por concessão. |
-| O que você precisa operar? | O motor, um registro e, se quiser, ferramentas de assinatura. | Um cluster: suas atualizações, seus certificados e seu armazenamento. | Um binário estático e arquivos comuns. |
-| O que resiste a um computador quântico? | Assinaturas clássicas, quando as versões são assinadas. | Certificados clássicos entre suas partes. | Híbrido em toda parte: Ed25519 com ML-DSA-87, X25519 com ML-KEM-1024, e mais muros nos níveis de chave superiores. |
-
-**Quando outra coisa serve melhor.** Se você precisa de um grande catálogo de imagens prontas, de hosts que não sejam Linux, de um serviço gerenciado de nuvem ou de software que muitas empresas auditaram, use o que você tem. O capsule é jovem, escrito por um único autor, e não passou por uma auditoria de segurança independente. Ele serve onde você prefere provar o que está em execução a confiar que está certo: cargas reguladas, versões que precisam de duas assinaturas e hosts que devem continuar funcionando quando nada central pode ser alcançado.
+[Sete perguntas, feitas aos três](https://runcapsule.io/pt/compare/)
 
 ## Cinco minutos até uma cápsula em execução
 
@@ -110,33 +100,9 @@ O capsule é um ambiente de execução para Linux que só inicia um programa dep
 
 Ele confina programas com os mesmos recursos do kernel que os contêineres usam: namespaces próprios de processos, montagem, rede, IPC e nome de host, um sistema de arquivos raiz somente leitura, nenhuma capability, uma lista de chamadas de sistema permitidas e limites de cgroup. O que muda é tudo ao redor: nada executa em segundo plano, uma versão é um diretório assinado e não uma imagem, e um host recusa o que não estiver selado, for confiável e estiver permitido.
 
-### Em que ele difere de um motor que executa imagens ou de um orquestrador de cluster?
-
-Um motor que executa imagens inicia o que lhe entregarem, e a assinatura é um extra. Um orquestrador de cluster precisa de um plano de controle que deve ficar no ar e ser protegido. O capsule não tem nenhum dos dois: a verificação está no único caminho para iniciar um programa, as regras fazem parte do que é assinado, e os hosts posicionam e assumem o trabalho a partir de um arquivo assinado e de um farol público de aleatoriedade, sem escalonador e sem líder.
-
-### Como instalo o capsule?
-
-Com uma linha no host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. No Debian, Ubuntu, Fedora, família RHEL, openSUSE, Alpine e Arch Linux, ela adiciona o repositório assinado do capsule e instala o pacote com apt, dnf, yum, zypper, apk ou pacman, de modo que o capsule é atualizado com o resto do sistema. Em outras distribuições, ela baixa o arquivo da versão mais recente e o confere com a lista SHA-256 da versão. Os repositórios também podem ser [adicionados à mão](https://runcapsule.io/pt/docs/install/#with-your-package-manager-by-hand).
-
-### Em quais distribuições Linux ele funciona?
-
-Todas as suítes de testes são executadas no Ubuntu 22.04, 24.04 e 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 e Alpine 3.23. As versões são compiladas para x86-64 e arm64. É preciso Linux 5.11 ou mais recente com cgroup v2.
-
 ### O capsule precisa de root?
 
 Não. As cápsulas executam em um namespace de usuário. Um pequeno auxiliar acrescenta o que só o root pode fazer, como túneis rápidos, volumes de tamanho definido e portas abaixo de 1024, aos membros de um grupo e até onde o operador permitir. Isso vale também em hosts sem systemd, como o Alpine: ali o auxiliar também dá à cápsula de um usuário o seu cgroup.
-
-### O próprio kernel do Linux mantém uma cápsula fiel ao seu selo?
-
-Sim, onde o sistema de arquivos permite. Cada arquivo da cópia que um host executa é colocado sob fs-verity, parte do Linux desde a 5.4: o kernel então recusa qualquer escrita nesses arquivos, inclusive do root, e confere cada bloco lido do disco com uma árvore de hashes. Um início compara os resumos que o kernel informa com os anotados quando a cópia foi conferida com o selo. No btrfs, nada é necessário; no ext4, `sudo capsule guard on` ativa o recurso; no XFS, que não tem fs-verity, cada cápsula é guardada em um pequeno sistema de arquivos ext4 próprio. Um host pode se recusar a executar o que o kernel não protege. O fs-verity protege o conteúdo de um arquivo, não a pasta em que ele está: o root ainda pode substituir um arquivo inteiro, e o próximo início percebe.
-
-### Posso usar o software que já empacoto como imagens?
-
-O capsule não lê formatos de imagem nem baixa de registros. Uma cápsula é construída a partir de qualquer sistema de arquivos raiz, como arquivo tar ou diretório, por exemplo o sistema raiz mínimo de uma distribuição com o seu programa adicionado, e pode ser declarada em CUE.
-
-### O capsule está pronto para a criptografia pós-quântica?
-
-Sim. Tudo é híbrido, um esquema clássico junto com um pós-quântico, então um atacante precisa quebrar os dois: Ed25519 com ML-DSA-87 para assinaturas e X25519 com ML-KEM-1024 para envolver chaves e para os túneis. Níveis de chave superiores acrescentam SLH-DSA, um segredo compartilhado e Classic McEliece.
 
 ### O capsule é open source?
 
@@ -145,6 +111,8 @@ Seu código-fonte está disponível sob a Functional Source License: livre para 
 ### O capsule foi auditado?
 
 Não. O capsule é jovem, escrito por um único autor, e não passou por uma auditoria de segurança independente. Seus testes são executados em oito distribuições Linux antes de cada versão, e sua cifra própria, que é sempre apenas uma segunda camada sobre AES-256-GCM, tem um desafio aberto para quem quiser quebrá-la.
+
+[Todas as onze perguntas](https://runcapsule.io/pt/questions/)
 
 ## Documentação
 

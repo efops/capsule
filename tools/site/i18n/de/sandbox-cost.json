@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "Die größte Verzögerung eines Programms in einer Kapsel mit dem Latenzprofil neben demselben Programm direkt auf dem Host, wie gemessen wurde und was noch nicht gemessen ist.",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "Mit dem Latenzprofil bekommt ein Programm eigene Kerne, gesperrten Speicher, Huge Pages und eine eigene Netzwerkkarte. Größte Verzögerung über 120 Sekunden auf einem physischen Xeon E3-1245 v5, dessen übrige Kerne alle ausgelastet waren:",
+  "| Where the program ran | Busy polling | Wake-up |": "| Wo das Programm lief | Aktives Abfragen | Aufwachen |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| Direkt auf dem Host, isolierter Kern | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| In einer Kapsel, Latenzprofil | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| Auf dem Host, geteilter Kern | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| In einer Kapsel, geteilte Kerne | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "Gemessen mit `oslat` und `cyclictest`; `test/bench-latency.sh` wiederholt es auf Ihrer Hardware. Auch DPDK läuft in einer Kapsel, ohne den Kernel im Netzwerkpfad. Bisher eine Maschine und eine Netzwerkkarte, und noch nichts über eine Leitung gemessen: Die [Versionshinweise](https://github.com/efops/capsule/blob/main/CHANGELOG.md) nennen alle Grenzen."
+ }
+}
