@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "El peor retardo de un programa en una cápsula con el perfil de latencia junto al del mismo programa directamente en el host, cómo se midió y qué no se ha medido todavía.",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "Con el perfil de latencia, un programa obtiene núcleos dedicados, memoria bloqueada, páginas grandes y su propia tarjeta de red. Peor retardo en 120 segundos, en un Xeon E3-1245 v5 físico con todos los demás núcleos ocupados:",
+  "| Where the program ran | Busy polling | Wake-up |": "| Dónde se ejecutó el programa | Sondeo activo | Despertar |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| Directamente en el host, núcleo aislado | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| En una cápsula, perfil de latencia | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| En el host, núcleo compartido | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| En una cápsula, núcleos compartidos | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "Medido con `oslat` y `cyclictest`; `test/bench-latency.sh` lo repite en tu hardware. DPDK también funciona en una cápsula, con el kernel fuera de la ruta de red. Por ahora una máquina y una tarjeta de red, y nada medido aún a través de un cable: las [notas de la versión](https://github.com/efops/capsule/blob/main/CHANGELOG.md) enumeran todos los límites."
+ }
+}

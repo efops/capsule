@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "使用延迟配置的胶囊中程序的最坏延迟，与同一程序直接在主机上运行时的对比，测量方法，以及尚未测量的内容。",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "使用低延迟配置时，程序会获得专用核心、锁定的内存、大页和自己的网卡。下面是在一台 Xeon E3-1245 v5 物理机上、其余核心全部保持繁忙时，120 秒内的最坏延迟：",
+  "| Where the program ran | Busy polling | Wake-up |": "| 程序运行的位置 | 忙轮询 | 唤醒 |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| 直接在主机上，隔离核心 | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| 在胶囊中，低延迟配置 | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| 在主机上，共享核心 | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| 在胶囊中，共享核心 | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "使用 `oslat` 和 `cyclictest` 测得；`test/bench-latency.sh` 可在您的硬件上重复测量。DPDK 也能在胶囊中运行，网络路径不经过内核。目前只测过一台机器和一块网卡，还没有跨线缆的测量：[发布说明](https://github.com/efops/capsule/blob/main/CHANGELOG.md)列出了所有限制。"
+ }
+}

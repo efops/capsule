@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "Gecikme profiliyle bir kapsülde çalışan programın en kötü gecikmesi, aynı programın doğrudan sunucudaki gecikmesinin yanında; nasıl ölçüldüğü ve henüz neyin ölçülmediği.",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "Gecikme profiliyle program; ayrılmış çekirdekler, kilitli bellek, büyük sayfalar ve kendi ağ kartını alır. Diğer bütün çekirdekleri meşgul tutulan fiziksel bir Xeon E3-1245 v5 üzerinde, 120 saniye boyunca en kötü gecikme:",
+  "| Where the program ran | Busy polling | Wake-up |": "| Programın çalıştığı yer | Sürekli yoklama | Uyanma |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| Doğrudan sunucuda, yalıtılmış çekirdek | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| Kapsülde, gecikme profili | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| Sunucuda, paylaşılan çekirdek | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| Kapsülde, paylaşılan çekirdekler | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "`oslat` ve `cyclictest` ile ölçüldü; `test/bench-latency.sh` bunu sizin donanımınızda yineler. DPDK da, çekirdek ağ yolunun dışında kalacak biçimde, kapsülde çalışır. Şimdilik bir makine ve bir ağ kartı; kablo üzerinden henüz hiçbir şey ölçülmedi: [sürüm notları](https://github.com/efops/capsule/blob/main/CHANGELOG.md) bütün sınırları sıralar."
+ }
+}

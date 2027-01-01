@@ -63,19 +63,9 @@ Ne değildir: bağımsız biri tarafından denetlenmiş, eski ya da çok kişini
 
 ## Neden alışılmış yol değil de capsule
 
-Linux'ta yazılım çalıştırmanın çoğu yolu iki biçimden birindedir: imaj çekip çalıştıran bir motor ya da kontrol düzlemi olan bir küme. capsule ikisi de değildir. Aynı sorular, üçüne birden:
+Linux'ta yazılım çalıştırmanın çoğu yolu iki biçimden birindedir: imaj çekip çalıştıran bir motor ya da kontrol düzlemi olan bir küme. capsule ikisi de değildir.
 
-|  | İmaj çalıştıran bir motor | Kontrol düzlemi olan bir küme | capsule |
-| --- | --- | --- | --- |
-| Hiçbir şey çalışmıyorken ne çalışır? | Çoğu zaman root olarak çalışan bir daemon. Olmadığı yerde bile imajlar ve bir kayıt deposu vardır. | Bir kontrol düzlemi: API sunucusu, veri deposu, zamanlayıcı ve her makinede bir ajan. | Hiçbir şey. `capsule run` programın üst sürecidir ve onunla birlikte biter. |
-| Bir programın başlayabileceğine ne karar verir? | Motora erişebilen herkes. İmzalar isteğe bağlıdır ve ayrı araçlarla denetlenir. | Kontrol düzlemindeki erişim kuralları ve sizin kurup çalışır tuttuğunuz kabul denetimi eklentileri. | Sunucunun kendisi: geçerli bir mühür, güvendiği bir imzacı ve içine mühürlenmiş koşullar. Denetim tek giriş yoludur. |
-| Bir sürümün kuralları nerede durur? | Dışında: iş hatlarında ve alışkanlıklarda. | Dışında: birinin sonradan değiştirebileceği politikalarda. | İmzalanan şeyin içinde: adı belirtilmiş kişilerin onayları, zaman aralıkları, sunucu listeleri, çalıştırma sayıları. Sonradan kimse gevşetemez. |
-| Sürüm nedir? | Kayıt deposundan adıyla çekilen, imaj biçiminde katmanlar. | Aynı imajlar ve onların nasıl çalıştırılacağını anlatan belgeler. | Açabileceğiniz, karşılaştırabileceğiniz ve kopyalayabileceğiniz, dosyalarınızı zaten tuttuğunuz yerde duran bir dizin. |
-| İşi makinelere kim dağıtır? | Hiç kimse; bir orkestratör eklersiniz. | Ayakta kalması ve savunulması gereken bir zamanlayıcı ve bir lider. | Her sunucu kendi başına: hepsi imzalı tek dosyadan ve herkese açık bir rastgelelik işaretinden aynı yerleşimi hesaplar ve kira yoluyla işi devralır. |
-| Neyi işletmeniz gerekir? | Motoru, bir kayıt deposunu ve isterseniz imzalama araçlarını. | Bir kümeyi: yükseltmelerini, sertifikalarını ve veri deposunu. | Tek bir statik çalıştırılabilir dosya ve düz dosyalar. |
-| Kuantum bilgisayara karşı ne durur? | Sürümler imzalanıyorsa, klasik imzalar. | Parçaları arasındaki klasik sertifikalar. | Her yerde hibrit: ML-DSA-87 ile Ed25519, ML-KEM-1024 ile X25519 ve daha yüksek anahtar düzeylerinde daha çok duvar. |
-
-**Başka bir şey ne zaman daha uygundur.** Geniş bir hazır imaj kataloğuna, Linux olmayan sunuculara, buluttan yönetilen bir hizmete ya da birçok şirketin denetlediği bir yazılıma ihtiyacınız varsa elinizdekini kullanın. capsule gençtir, tek bir yazarı vardır ve bağımsız bir güvenlik denetiminden geçmemiştir. Çalışanın doğru olduğuna güvenmek yerine bunu kanıtlamak istediğiniz yere uyar: mevzuata tabi iş yükleri, iki imza gerektiren sürümler ve merkezdeki hiçbir şeye ulaşılamadığında da çalışması gereken sunucular.
+[Üçüne birden sorulan yedi soru](https://runcapsule.io/tr/compare/)
 
 ## Çalışan bir kapsüle beş dakika
 
@@ -110,33 +100,9 @@ capsule, bir programı ancak üç denetimden sonra başlatan bir Linux çalışm
 
 Programları, konteynerlerin kullandığı çekirdek özellikleriyle sınırlar: kendi süreç, bağlama, ağ, IPC ve makine adı ad alanları, salt okunur kök dosya sistemi, sıfır yetenek (capability), sistem çağrıları için izin listesi ve cgroup sınırları. Farklı olan, bunun çevresindeki her şeydir: arka planda hiçbir şey çalışmaz, sürüm bir imaj değil imzalı bir dizindir ve sunucu mühürlü, güvenilen ve izin verilen olmayan her şeyi reddeder.
 
-### İmaj çalıştıran bir motordan ya da bir küme orkestratöründen farkı ne?
-
-İmaj çalıştıran bir motor kendisine ne verilirse başlatır; imza bir eklentidir. Küme orkestratörü, ayakta kalması ve korunması gereken bir kontrol düzlemi ister. capsule'de ikisi de yoktur: denetim, program başlatmanın tek yolunun üzerindedir, kurallar imzalanan şeyin parçasıdır ve sunucular işi imzalı tek dosyadan ve herkese açık bir rastgelelik işaretinden, zamanlayıcı ve lider olmadan yerleştirip devralır.
-
-### capsule'ü nasıl kurarım?
-
-Linux sunucuda tek satırla: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Debian, Ubuntu, Fedora, RHEL ailesi, openSUSE, Alpine ve Arch Linux'ta capsule'ün imzalı deposunu ekler ve paketi apt, dnf, yum, zypper, apk ya da pacman ile kurar; böylece capsule sistemin geri kalanıyla birlikte yükseltilir. Diğer dağıtımlarda son sürümün arşivini indirir ve sürümün SHA-256 listesiyle karşılaştırır. Depolar [elle de eklenebilir](https://runcapsule.io/tr/docs/install/#with-your-package-manager-by-hand).
-
-### Hangi Linux dağıtımlarında çalışır?
-
-Bütün test takımları Ubuntu 22.04, 24.04 ve 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 ve Alpine 3.23 üzerinde çalıştırılır. Sürümler x86-64 ve arm64 için derlenir. cgroup v2 ile Linux 5.11 veya daha yenisi gerekir.
-
 ### capsule root gerektirir mi?
 
 Hayır. Kapsüller bir kullanıcı ad alanında çalışır. Küçük bir yardımcı; hızlı tüneller, boyutu belirli birimler ve 1024 altındaki portlar gibi yalnızca root'un yapabildiklerini, tek bir grubun üyelerine ve operatörün izin verdiği ölçüde ekler. Bu, Alpine gibi systemd olmayan sunucularda da geçerlidir: orada yardımcı, kullanıcının kapsülüne cgroup'unu da verir.
-
-### Linux çekirdeğinin kendisi kapsülü mührüne bağlı tutar mı?
-
-Evet, dosya sisteminin desteklediği yerde. Sunucunun çalıştırdığı kopyanın her dosyası, Linux'ta 5.4 sürümünden beri bulunan fs-verity altına alınır: çekirdek artık bu dosyalara yapılan her yazmayı, root'unkiler dahil, reddeder ve diskten okuduğu her bloğu bir özet ağacıyla karşılaştırır. Başlatma, çekirdeğin bildirdiği özetleri, kopya mühürle karşılaştırılırken kaydedilenlerle karşılaştırır. btrfs'te bunun için bir şey gerekmez; ext4'te özelliği `sudo capsule guard on` açar; fs-verity'si olmayan XFS'te her kapsül kendi küçük ext4 dosya sisteminde tutulur. Bir sunucu, çekirdeğin korumadığı hiçbir şeyi çalıştırmamaya ayarlanabilir. fs-verity dosyanın içeriğini korur, bulunduğu klasörü değil: root yine de bir dosyayı bütünüyle değiştirebilir ve bunu bir sonraki başlatma fark eder.
-
-### Zaten imaj olarak paketlediğim yazılımı kullanabilir miyim?
-
-capsule imaj biçimlerini okumaz ve kayıt depolarından bir şey çekmez. Kapsül, tar arşivi ya da dizin olarak herhangi bir kök dosya sisteminden oluşturulur; örneğin bir dağıtımın, programınız eklenmiş en küçük kök dosya sisteminden. CUE ile de tanımlanabilir.
-
-### capsule kuantum sonrası kriptografiye hazır mı?
-
-Evet. Her şey hibrittir; klasik bir yöntem kuantum sonrası bir yöntemle birliktedir, saldırganın ikisini de kırması gerekir: imzalar için ML-DSA-87 ile Ed25519, anahtar sarma ve tüneller için ML-KEM-1024 ile X25519. Daha yüksek anahtar düzeyleri SLH-DSA, paylaşılan bir sır ve Classic McEliece ekler.
 
 ### capsule açık kaynak mı?
 
@@ -145,6 +111,8 @@ Kaynağı, Functional Source License altında erişilebilirdir: kullanması, de�
 ### capsule denetlendi mi?
 
 Hayır. capsule gençtir, tek bir yazarı vardır ve bağımsız bir güvenlik denetiminden geçmemiştir. Testleri her sürümden önce sekiz Linux dağıtımında çalışır; her zaman yalnızca AES-256-GCM üzerinde ikinci bir katman olan kendi şifresinin de herkesin kırmayı deneyebileceği açık bir yarışması vardır.
+
+[On bir sorunun tamamı](https://runcapsule.io/tr/questions/)
 
 ## Belgeler
 

@@ -1,0 +1,13 @@
+{
+ "reviewed": "",
+ "texts": {
+  "The worst-case delay of a program in a capsule with the latency profile beside the same program directly on the host, how it was measured, and what has not been measured yet.": "Наибольшая задержка программы в капсуле с профилем задержки рядом с той же программой прямо на хосте, как она измерялась и что ещё не измерено.",
+  "With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:": "С профилем низкой задержки программа получает выделенные ядра, закреплённую память, большие страницы и собственную сетевую карту. Наихудшая задержка за 120 секунд на физическом сервере Xeon E3-1245 v5, где все остальные ядра загружены:",
+  "| Where the program ran | Busy polling | Wake-up |": "| Где работала программа | Активный опрос | Пробуждение |",
+  "| Directly on the host, isolated core | 23 µs | 20 µs |": "| Прямо на хосте, изолированное ядро | 23 µs | 20 µs |",
+  "| In a capsule, latency profile | 20 µs | 14 µs |": "| В капсуле, профиль низкой задержки | 20 µs | 14 µs |",
+  "| On the host, shared core | 11,686 µs | 1,930 µs |": "| На хосте, общее ядро | 11,686 µs | 1,930 µs |",
+  "| In a capsule, shared cores | 8,001 µs | 2,376 µs |": "| В капсуле, общие ядра | 8,001 µs | 2,376 µs |",
+  "Measured with `oslat` and `cyclictest`; `test/bench-latency.sh` repeats it on your hardware. DPDK also runs in a capsule, with the kernel out of the network path. One machine and one network card so far, and nothing yet measured across a wire: the [release notes](https://github.com/efops/capsule/blob/main/CHANGELOG.md) list every limit.": "Измерено с помощью `oslat` и `cyclictest`; `test/bench-latency.sh` повторит это на вашем оборудовании. DPDK тоже работает в капсуле, без ядра на сетевом пути. Пока это одна машина и одна сетевая карта, и ничего ещё не измерено по проводу: в [примечаниях к релизам](https://github.com/efops/capsule/blob/main/CHANGELOG.md) перечислены все ограничения."
+ }
+}
