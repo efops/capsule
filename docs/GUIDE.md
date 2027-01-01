@@ -10,10 +10,10 @@ that script will show where. Sections 11 onward are reference.
 
 Related documents:
 
-- [INSTALL.md](INSTALL.md): requirements, installing, upgrading and removing, in detail.
-- [CLI.md](CLI.md): every command and every option.
-- [AGENT.md](AGENT.md): letting an agent run code in a sealed capsule.
-- [../examples/](../examples/README.md): Python and Java applications to build and run.
+- [Installing capsule](INSTALL.md): requirements, installing, upgrading and removing, in detail.
+- [Command reference](CLI.md): every command and every option.
+- [Tools for an agent](AGENT.md): letting an agent run code in a sealed capsule.
+- [The examples](../examples/README.md): Python and Java applications to build and run.
 
 ## Contents
 
@@ -66,7 +66,7 @@ Some words used below:
 
 ### What you need
 
-- A Linux host, kernel 5.11 or newer, with cgroup v2 and systemd (a host without systemd works too: [INSTALL.md](INSTALL.md) says what differs). Ubuntu 24.04 and 25.04 are tested, on x86-64 and arm64.
+- A Linux host, kernel 5.11 or newer, with cgroup v2 and systemd (a host without systemd works too: [Installing capsule](INSTALL.md) says what differs). Ubuntu 24.04 and 25.04 are tested, on x86-64 and arm64.
 - Go 1.26 to build. You can build on a different machine, including a Mac.
 - For the walkthrough: `curl`, and `busybox` for a small network client (`sudo apt-get install -y busybox-static`).
 
@@ -500,13 +500,13 @@ turns answering: one published port is shared by all replicas.
 |---|---|
 | `min`, `max` | How many replicas |
 | `cpu` | Add a replica when average CPU stays above this percent of the CPU limit; remove one when it stays below half |
-| `gpu` | The same by how busy the capsule's GPUs are, for a capsule that asks for `gpus` (see [SCALING.md](SCALING.md)) |
+| `gpu` | The same by how busy the capsule's GPUs are, for a capsule that asks for `gpus` (see [Scaling with capsule](SCALING.md)) |
 | `memory_max` | Raise a replica's memory limit as it fills, up to this |
 | `cooldown` | Shortest time between changes (default `30s`) |
 | `restart` | When a replica exits: `always` (default), `on-failure`, or `never` |
 | `balance` | Sharing the published port: `least-connections` (default), `round-robin`, `random` |
 | `fleet` | Scale together with other hosts (section 9) |
-| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [SCALING.md](SCALING.md)) |
+| `idle` | With `min` 0: nothing runs until a connection comes to the published port; after this long without one, it stops again (see [Scaling with capsule](SCALING.md)) |
 
 For a job that should run once and finish, use `"restart": "on-failure"`.
 
@@ -842,7 +842,7 @@ capsule: gpus: count: 1
 - **It can reach nothing.** Its network is `none`, with one published port: the model is in the capsule because the capsule could not fetch it.
 - **A host that cannot give the GPU refuses**, and `capsule inspect` says so beforehand. Add `driver: "580"` beside `count` to have a host with an older driver refuse too.
 
-[GPU.md](GPU.md) has the rest: asking for particular GPUs, what the host needs, and the limits. [The demo page](https://runcapsule.io/demo/#gpu) has a recording of these steps.
+[The GPU chapter](GPU.md) has the rest: asking for particular GPUs, what the host needs, and the limits. [The demo page](https://runcapsule.io/demo/#gpu) has a recording of these steps.
 
 ### A model as data
 
@@ -1001,7 +1001,7 @@ it all come from that file.
 | `scale` | `min`, `max`, `cpu`, `gpu`, `memory_max`, `cooldown`, `restart`, `balance`, `fleet`, `idle` |
 | `unlock` | Environment variables that switch on at a set time: `at` and `env` |
 | `syscalls` | A list that narrows which kernel calls are allowed |
-| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver`, `own` and `memory` (see [GPU.md](GPU.md)) |
+| `gpus` | The host's graphics processors it may compute on: `count`, `all` or `ids`, optionally with `driver`, `own` and `memory` (see [GPUs](GPU.md)) |
 | `latency` | For programs where microseconds matter: `cores`, `memory_lock`, `realtime`, `hugepages`, `nic`, `devices` (see below) |
 
 An unknown field is an error, so a typo cannot silently turn a setting off.

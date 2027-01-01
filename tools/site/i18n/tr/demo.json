@@ -3,7 +3,7 @@
  "texts": {
   "capsule: demos that run in this page": "capsule: bu sayfada çalışan demolar",
   "Three parts of capsule to try without installing it: its dashboard on recorded telemetry, what each key level still holds when a kind of mathematics falls, and its own cipher, computed here.": "capsule'ün kurmadan denenebilecek üç parçası: kaydedilmiş telemetri üzerinde panosu, bir matematik dalı çöktüğünde her anahtar düzeyinin hâlâ neyi koruduğu ve burada hesaplanan kendi şifresi.",
-  "Try three parts of capsule in this page.": "capsule'ün üç parçasını bu sayfada deneyin.",
+  "Watch capsule on real hosts, and try three parts of it in this page.": "capsule'ü gerçek sunucularda izleyin ve üç parçasını bu sayfada deneyin.",
   "Nothing here is a mock-up. The dashboard is the page capsule serves, the levels follow the code's own rules, and the cipher is computed in your browser and checked against the answers the Go code gives.": "Buradaki hiçbir şey maket değil. Pano, capsule'ün sunduğu sayfanın kendisidir; düzeyler kodun kendi kurallarını izler; şifre ise tarayıcınızda hesaplanır ve Go kodunun verdiği yanıtlarla karşılaştırılır.",
   "A real application": "Gerçek bir uygulama",
   "Scaling": "Ölçekleme",
@@ -47,7 +47,7 @@
   "The dashboard, on recorded telemetry": "Kaydedilmiş telemetri üzerinde pano",
   "Open it full size": "Tam boyutta aç",
   "Ten capsules ran on a test host while faults were injected: loops that spin, leaks, crashes, a disk filling. This is what <code>capsule dashboard</code> shows of them. Pick a capsule, change the period, move the pointer over a chart. An eleventh, <code>llm</code>, was recorded on another host while it answered questions with a language model on an RTX 5090: pick it for the GPU charts.": "Bir sınama sunucusunda on kapsül çalışırken hatalar enjekte edildi: boşa dönen döngüler, sızıntılar, çökmeler, dolan bir disk. <code>capsule dashboard</code> bunlardan işte bunu gösterir. Bir kapsül seçin, dönemi değiştirin, imleci bir grafiğin üzerine getirin. On birincisi olan <code>llm</code>, başka bir sunucuda, RTX 5090 üzerinde bir dil modeliyle soruları yanıtlarken kaydedildi: GPU grafikleri için onu seçin.",
-  "On a host the page reads again every five seconds. Here it answers from a recording whose times are moved to now, so it does not advance.": "Bir sunucuda sayfa her beş saniyede yeniden okur. Burada, zamanları şimdiye kaydırılmış bir kayıttan yanıt verir; bu yüzden ilerlemez.",
+  "On a host the page reads again every five seconds. Here it answers from a recording made with capsule 0.13.0, which is why it names that version; its times are moved to now, so it does not advance.": "Bir sunucuda sayfa her beş saniyede yeniden okur. Burada capsule 0.13.0 ile yapılmış bir kayıttan yanıt verir, o sürümü göstermesi bundandır; zamanları şimdiye kaydırılmıştır, bu yüzden ilerlemez.",
   "What still holds when a kind of mathematics falls": "Bir matematik dalı çöktüğünde hâlâ ayakta kalan nedir",
   "capsule never rests on one scheme. Choose a key level, then give the attacker what you fear they will have one day. A signature is forged, or a capsule's key opened, only when every wall of that level is down.": "capsule asla tek bir şemaya dayanmaz. Bir anahtar düzeyi seçin, sonra saldırgana bir gün sahip olacağından korktuğunuz şeyi verin. Bir imza ancak o düzeyin bütün duvarları yıkıldığında taklit edilir, bir kapsülün anahtarı ancak o zaman açılır.",
   "Key level": "Anahtar düzeyi",

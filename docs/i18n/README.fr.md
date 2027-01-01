@@ -55,7 +55,7 @@ Pour trois raisons, dans cet ordre : sa construction même la rend sûre, il y a
 
 - **Pas d'équipe plateforme.** Un binaire, le stockage que vous avez déjà et des commandes qui tiennent sur une page.
 - **La même chose d'une machine à une flotte.** La capsule que vous avez exécutée sur une machine est celle qu'une flotte place et rétablit.
-- **Une petite facture.** Pas de machines pour un plan de contrôle, et un bac à sable au coût trop faible pour être mesuré.
+- **Une petite facture.** Pas de machines pour un plan de contrôle, et un bac à sable dont le coût, sur des cœurs qui lui sont réservés, est trop faible pour être mesuré.
 - **La sécurité que vous ajouteriez plus tard** est là dès la première exécution : versions signées, bac à sable, journal.
 - **Libre d'utilisation et de modification.** Le code source est ouvert à la lecture, et chaque version passe sous Apache 2.0 après deux ans.
 
@@ -116,7 +116,7 @@ Un moteur qui exécute des images démarre ce qu'on lui donne, et la signature e
 
 ### Comment installer capsule ?
 
-En une ligne sur l'hôte Linux : `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Sur Debian, Ubuntu, Fedora, la famille RHEL, openSUSE, Alpine et Arch Linux, elle ajoute le dépôt signé de capsule et installe le paquet avec apt, dnf, yum, zypper ou apk ; capsule est donc mise à niveau avec le reste du système. Sur les autres distributions, elle télécharge l'archive de la dernière version et la compare à sa liste SHA-256. Les dépôts peuvent aussi être [ajoutés à la main](https://runcapsule.io/fr/docs/install/#with-your-package-manager-by-hand).
+En une ligne sur l'hôte Linux : `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Sur Debian, Ubuntu, Fedora, la famille RHEL, openSUSE, Alpine et Arch Linux, elle ajoute le dépôt signé de capsule et installe le paquet avec apt, dnf, yum, zypper, apk ou pacman ; capsule est donc mise à niveau avec le reste du système. Sur les autres distributions, elle télécharge l'archive de la dernière version et la compare à sa liste SHA-256. Les dépôts peuvent aussi être [ajoutés à la main](https://runcapsule.io/fr/docs/install/#with-your-package-manager-by-hand).
 
 ### Sur quelles distributions Linux fonctionne-t-elle ?
 

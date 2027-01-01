@@ -55,7 +55,7 @@ Per tre ragioni, in quest'ordine: è sicuro per come è costruito, c'è pochissi
 
 - **Nessun team di piattaforma.** Un binario, lo spazio di archiviazione che hai già e comandi che stanno in una pagina.
 - **Lo stesso da una macchina a una flotta.** La capsula che hai eseguito su una macchina è quella che una flotta colloca e ripristina.
-- **Un conto leggero.** Nessuna macchina per un piano di controllo e una sandbox dal costo non misurabile.
+- **Un conto leggero.** Nessuna macchina per un piano di controllo e una sandbox dal costo non misurabile, su core tutti suoi.
 - **La sicurezza che altrimenti aggiungeresti dopo** c'è dalla prima esecuzione: release firmate, una sandbox, un registro.
 - **Libero da usare e da modificare.** Il codice sorgente è leggibile da tutti, e ogni versione diventa Apache 2.0 dopo due anni.
 
@@ -116,7 +116,7 @@ Un motore che esegue immagini avvia qualunque cosa gli venga data, e la firma è
 
 ### Come installo capsule?
 
-Con una riga sull'host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Su Debian, Ubuntu, Fedora, la famiglia RHEL, openSUSE, Alpine e Arch Linux aggiunge il repository firmato di capsule e installa il pacchetto con apt, dnf, yum, zypper o apk, così capsule si aggiorna con il resto del sistema. Su altre distribuzioni scarica l'archivio dell'ultima release e lo confronta con il suo elenco SHA-256. I repository si possono anche [aggiungere a mano](https://runcapsule.io/it/docs/install/#with-your-package-manager-by-hand).
+Con una riga sull'host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Su Debian, Ubuntu, Fedora, la famiglia RHEL, openSUSE, Alpine e Arch Linux aggiunge il repository firmato di capsule e installa il pacchetto con apt, dnf, yum, zypper, apk o pacman, così capsule si aggiorna con il resto del sistema. Su altre distribuzioni scarica l'archivio dell'ultima release e lo confronta con il suo elenco SHA-256. I repository si possono anche [aggiungere a mano](https://runcapsule.io/it/docs/install/#with-your-package-manager-by-hand).
 
 ### Su quali distribuzioni Linux funziona?
 

@@ -184,7 +184,7 @@
   .cards span { color: var(--soft); font-size: 14.5px; }
   footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; }
 
-  @media (max-width: 860px) { .walls, .lab { grid-template-columns: 1fr; } .cards { grid-template-columns: 1fr; } .frame iframe { height: 620px; } }
+  @media (max-width: 860px) { .walls, .lab { grid-template-columns: minmax(0, 1fr); } .cards { grid-template-columns: 1fr; } .frame iframe { height: 620px; } }
   @media (max-width: 860px) {
     header.top { flex-wrap: wrap; }
     .langs { margin-inline-start: auto; }
@@ -213,6 +213,7 @@
       <a href="../#choose">Why</a>
       <a href="./" aria-current="page">Demos</a>
       <a href="/docs/">Docs</a>
+      <a href="/blog/">Blog</a>
       <a href="../#start">Install</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
@@ -252,7 +253,7 @@
   <main id="main" tabindex="-1">
     <div class="intro">
       <p class="eyebrow">Demos</p>
-      <h1>Try three parts of capsule in this page.</h1>
+      <h1>Watch capsule on real hosts, and try three parts of it in this page.</h1>
       <p class="lede">Nothing here is a mock-up. The dashboard is the page capsule serves, the levels follow the code's own rules, and the cipher is computed in your browser and checked against the answers the Go code gives.</p>
       <nav class="onpage" aria-label="Demos">
         <a href="#real">A real application</a>
@@ -775,7 +776,7 @@ capsule: refusing to run: rootfs was changed after sealing</pre>
       </div>
       <p class="sub">Ten capsules ran on a test host while faults were injected: loops that spin, leaks, crashes, a disk filling. This is what <code>capsule dashboard</code> shows of them. Pick a capsule, change the period, move the pointer over a chart. An eleventh, <code>llm</code>, was recorded on another host while it answered questions with a language model on an RTX 5090: pick it for the GPU charts.</p>
       <div class="frame"><iframe src="dashboard.html" title="capsule's dashboard, answering from a recording" loading="lazy"></iframe></div>
-      <p class="note">On a host the page reads again every five seconds. Here it answers from a recording whose times are moved to now, so it does not advance.</p>
+      <p class="note">On a host the page reads again every five seconds. Here it answers from a recording made with capsule 0.13.0, which is why it names that version; its times are moved to now, so it does not advance.</p>
     </section>
 
     <section id="walls" aria-labelledby="h-walls">

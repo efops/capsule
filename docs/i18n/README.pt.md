@@ -55,7 +55,7 @@ Por três razões, nesta ordem: ele é seguro pela forma como é construído, h�
 
 - **Sem equipe de plataforma.** Um binário, o armazenamento que você já tem e comandos que cabem em uma página.
 - **O mesmo de uma máquina a uma frota.** A cápsula que você executou em uma máquina é a que uma frota posiciona e recupera.
-- **Uma conta pequena.** Sem máquinas para um plano de controle e com uma sandbox cujo custo não dá para medir.
+- **Uma conta pequena.** Sem máquinas para um plano de controle e com uma sandbox cujo custo, em núcleos próprios, não dá para medir.
 - **A segurança que você só acrescentaria depois** está lá desde a primeira execução: versões assinadas, uma sandbox, um registro.
 - **Livre para usar e modificar.** O código-fonte pode ser lido por todos, e cada versão passa a Apache 2.0 após dois anos.
 
@@ -116,7 +116,7 @@ Um motor que executa imagens inicia o que lhe entregarem, e a assinatura é um e
 
 ### Como instalo o capsule?
 
-Com uma linha no host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. No Debian, Ubuntu, Fedora, família RHEL, openSUSE, Alpine e Arch Linux, ela adiciona o repositório assinado do capsule e instala o pacote com apt, dnf, yum, zypper ou apk, de modo que o capsule é atualizado com o resto do sistema. Em outras distribuições, ela baixa o arquivo da versão mais recente e o confere com a lista SHA-256 da versão. Os repositórios também podem ser [adicionados à mão](https://runcapsule.io/pt/docs/install/#with-your-package-manager-by-hand).
+Com uma linha no host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. No Debian, Ubuntu, Fedora, família RHEL, openSUSE, Alpine e Arch Linux, ela adiciona o repositório assinado do capsule e instala o pacote com apt, dnf, yum, zypper, apk ou pacman, de modo que o capsule é atualizado com o resto do sistema. Em outras distribuições, ela baixa o arquivo da versão mais recente e o confere com a lista SHA-256 da versão. Os repositórios também podem ser [adicionados à mão](https://runcapsule.io/pt/docs/install/#with-your-package-manager-by-hand).
 
 ### Em quais distribuições Linux ele funciona?
 

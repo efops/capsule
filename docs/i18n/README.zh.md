@@ -55,7 +55,7 @@ curl -fsSL https://runcapsule.io/install.sh | sudo sh
 
 - **不需要平台团队。**一个可执行文件、您已有的存储，以及一页纸就写得下的命令。
 - **从一台机器到机群都一样。**您在一台机器上运行的胶囊，就是机群所放置和修复的那一个。
-- **账单很小。**不需要为控制平面准备机器，沙箱的开销也小到测不出来。
+- **账单很小。**不需要为控制平面准备机器，沙箱在独占的核心上开销也小到测不出来。
 - **原本要以后再补的安全**，从第一次运行起就有：签名的发布版本、沙箱和日志。
 - **可免费使用和修改。**源码公开可读，每个版本在两年后转为 Apache 2.0。
 
@@ -116,7 +116,7 @@ capsule 是一个 Linux 运行时，只有通过三道检查才会启动程序�
 
 ### 如何安装 capsule？
 
-在 Linux 主机上运行一行命令：`curl -fsSL https://runcapsule.io/install.sh | sudo sh`。在 Debian、Ubuntu、Fedora、RHEL 系列、openSUSE、Alpine 和 Arch Linux 上，它会添加 capsule 的签名软件仓库，并用 apt、dnf、yum、zypper 或 apk 安装软件包，因此 capsule 会随系统其余部分一起升级。在其他发行版上，它会下载最新版本的归档，并与该版本的 SHA-256 列表核对。软件仓库也可以[手动添加](https://runcapsule.io/zh/docs/install/#with-your-package-manager-by-hand)。
+在 Linux 主机上运行一行命令：`curl -fsSL https://runcapsule.io/install.sh | sudo sh`。在 Debian、Ubuntu、Fedora、RHEL 系列、openSUSE、Alpine 和 Arch Linux 上，它会添加 capsule 的签名软件仓库，并用 apt、dnf、yum、zypper、apk 或 pacman 安装软件包，因此 capsule 会随系统其余部分一起升级。在其他发行版上，它会下载最新版本的归档，并与该版本的 SHA-256 列表核对。软件仓库也可以[手动添加](https://runcapsule.io/zh/docs/install/#with-your-package-manager-by-hand)。
 
 ### 它能在哪些 Linux 发行版上运行？
 

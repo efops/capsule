@@ -55,7 +55,7 @@ Por tres razones, en este orden: es seguro por la forma en que está construido,
 
 - **Sin equipo de plataforma.** Un binario, el almacenamiento que ya tienes y comandos que caben en una página.
 - **Lo mismo de una máquina a una flota.** La cápsula que ejecutaste en una máquina es la que una flota coloca y recupera.
-- **Una factura pequeña.** Sin máquinas para un plano de control y con un sandbox cuyo coste no se puede medir.
+- **Una factura pequeña.** Sin máquinas para un plano de control y con un sandbox cuyo coste, en núcleos propios, no se puede medir.
 - **La seguridad que de otro modo añadirías después** está desde la primera ejecución: versiones firmadas, un sandbox, un registro.
 - **Libre de usar y de cambiar.** El código fuente se puede leer y cada versión pasa a Apache 2.0 a los dos años.
 
@@ -116,7 +116,7 @@ Un motor que ejecuta imágenes arranca lo que le den, y la firma es un extra. Un
 
 ### ¿Cómo instalo capsule?
 
-Con una línea en el host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. En Debian, Ubuntu, Fedora, la familia RHEL, openSUSE, Alpine y Arch Linux añade el repositorio firmado de capsule e instala el paquete con apt, dnf, yum, zypper o apk, de modo que capsule se actualiza con el resto del sistema. En otras distribuciones descarga el archivo de la última versión y lo coteja con su lista SHA-256. Los repositorios también se pueden [añadir a mano](https://runcapsule.io/es/docs/install/#with-your-package-manager-by-hand).
+Con una línea en el host Linux: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. En Debian, Ubuntu, Fedora, la familia RHEL, openSUSE, Alpine y Arch Linux añade el repositorio firmado de capsule e instala el paquete con apt, dnf, yum, zypper, apk o pacman, de modo que capsule se actualiza con el resto del sistema. En otras distribuciones descarga el archivo de la última versión y lo coteja con su lista SHA-256. Los repositorios también se pueden [añadir a mano](https://runcapsule.io/es/docs/install/#with-your-package-manager-by-hand).
 
 ### ¿En qué distribuciones de Linux funciona?
 

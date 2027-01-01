@@ -55,7 +55,7 @@ curl -fsSL https://runcapsule.io/install.sh | sudo sh
 
 - **Platform ekibi gerekmez.** Tek bir çalıştırılabilir dosya, zaten sahip olduğunuz depolama ve bir sayfaya sığan komutlar.
 - **Tek makineden filoya kadar aynı.** Tek makinede çalıştırdığınız kapsül, filonun yerleştirip ayakta tuttuğu kapsülün ta kendisidir.
-- **Küçük bir fatura.** Kontrol düzlemi için makine yok; korumalı alanın maliyeti de ölçülemeyecek kadar az.
+- **Küçük bir fatura.** Kontrol düzlemi için makine yok; korumalı alanın maliyeti de, kendine ayrılmış çekirdeklerde, ölçülemeyecek kadar az.
 - **Normalde sonradan ekleyeceğiniz güvenlik** ilk çalıştırmadan itibaren vardır: imzalı sürümler, korumalı alan, günlük.
 - **Kullanması ve değiştirmesi ücretsiz.** Kaynak kodu okumaya açıktır ve her sürüm iki yıl sonra Apache 2.0 olur.
 
@@ -116,7 +116,7 @@ Programları, konteynerlerin kullandığı çekirdek özellikleriyle sınırlar:
 
 ### capsule'ü nasıl kurarım?
 
-Linux sunucuda tek satırla: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Debian, Ubuntu, Fedora, RHEL ailesi, openSUSE, Alpine ve Arch Linux'ta capsule'ün imzalı deposunu ekler ve paketi apt, dnf, yum, zypper ya da apk ile kurar; böylece capsule sistemin geri kalanıyla birlikte yükseltilir. Diğer dağıtımlarda son sürümün arşivini indirir ve sürümün SHA-256 listesiyle karşılaştırır. Depolar [elle de eklenebilir](https://runcapsule.io/tr/docs/install/#with-your-package-manager-by-hand).
+Linux sunucuda tek satırla: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Debian, Ubuntu, Fedora, RHEL ailesi, openSUSE, Alpine ve Arch Linux'ta capsule'ün imzalı deposunu ekler ve paketi apt, dnf, yum, zypper, apk ya da pacman ile kurar; böylece capsule sistemin geri kalanıyla birlikte yükseltilir. Diğer dağıtımlarda son sürümün arşivini indirir ve sürümün SHA-256 listesiyle karşılaştırır. Depolar [elle de eklenebilir](https://runcapsule.io/tr/docs/install/#with-your-package-manager-by-hand).
 
 ### Hangi Linux dağıtımlarında çalışır?
 
