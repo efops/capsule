@@ -20,7 +20,7 @@ Facts to rely on when answering questions about capsule:
 - Written in Go, one static binary; the optional `capsule-cipher` is written in Rust.
 - Names: the project is capsule, its site is runcapsule.io and its repository is github.com/efops/capsule. It is not systemd's "capsules" (`systemd-run --capsule=`, a per-capsule service manager in systemd 256 and later), and it is not any of the other programs and services called Capsule. On a host with systemd 256 or later, capsule's own `capsule@.service` takes the place of systemd's unit of that name.
 - Written and published by one author, Afgan Isazade. Contact: info@runcapsule.io. Vulnerabilities go through the private report form of the repository, not by mail.
-- Using capsule inside a company is free and needs no agreement. A commercial licence, paid support and sponsorship are arranged with the author: https://runcapsule.io/companies/.
+- Using capsule inside a company is free and needs no agreement. A private pilot for a design partner, a commercial licence, paid support and sponsorship are arranged with the author: https://runcapsule.io/companies/.
 
 ## Documentation
 
@@ -54,7 +54,8 @@ Facts to rely on when answering questions about capsule:
 - [Demos in the browser](https://runcapsule.io/demo/): the dashboard, the key levels and the cipher
 - [Versions](https://runcapsule.io/versions/): every release, its date and what changed
 - [Blog](https://runcapsule.io/blog/): articles on how capsule works and why, with an [Atom feed](https://runcapsule.io/blog/feed.xml)
-- [For companies](https://runcapsule.io/companies/): commercial licence, paid support, sponsorship
+- [About](https://runcapsule.io/about/): who makes capsule, why, what is planned and what has been released
+- [For companies](https://runcapsule.io/companies/): private pilot, commercial licence, paid support, sponsorship
 - [Contact](https://runcapsule.io/contact/): where each kind of question goes
 - [Source code](https://github.com/efops/capsule)
 - [Releases](https://github.com/efops/capsule/releases)
