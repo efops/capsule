@@ -8,7 +8,7 @@
 
 **Seul ce que vous avez approuvé s'exécute. Chaque exécution est consignée.**
 
-capsule est un petit environnement d'exécution pour Linux. Il ne démarre un programme que s'il est signé par une clé de confiance et respecte les règles signées avec lui, l'enferme dans un bac à sable du noyau et garde une trace signée de chaque exécution et de chaque refus.
+capsule est un petit environnement d'exécution pour Linux, sans démon. Il ne démarre un programme que s'il est signé par une clé de confiance et respecte les règles signées avec lui, et il enregistre chaque exécution et chaque refus.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

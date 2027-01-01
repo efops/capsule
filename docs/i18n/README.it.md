@@ -8,7 +8,7 @@
 
 **Si esegue solo ciò che avete approvato. Ogni esecuzione è registrata.**
 
-capsule è un piccolo runtime per Linux. Avvia un programma solo se è firmato da una chiave di cui vi fidate e rispetta le regole firmate con esso, lo confina in una sandbox del kernel e tiene una traccia firmata di ogni esecuzione e di ogni rifiuto.
+capsule è un piccolo runtime per Linux, senza demone. Avvia un programma solo se è firmato da una chiave di cui vi fidate e rispetta le regole firmate con esso, e registra ogni esecuzione e ogni rifiuto.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

@@ -8,7 +8,7 @@
 
 **Yalnızca onayladığınız çalışır. Her çalıştırma kayıt altındadır.**
 
-capsule, Linux için küçük bir çalışma zamanıdır. Bir programı yalnızca güvendiğiniz bir anahtarla imzalanmışsa ve onunla birlikte imzalanan kurallara uyuyorsa başlatır, onu bir çekirdek korumalı alanına kapatır ve her çalıştırmanın ve her reddin imzalı kaydını tutar.
+capsule, Linux için daemon'suz küçük bir çalışma zamanıdır. Bir programı yalnızca güvendiğiniz bir anahtarla imzalanmışsa ve onunla birlikte imzalanan kurallara uyuyorsa başlatır; her çalıştırmayı ve her reddi kaydeder.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

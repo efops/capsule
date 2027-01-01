@@ -108,7 +108,8 @@
   .eyebrow { font: 500 13px var(--mono); color: var(--seal-ink); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 18px; }
   h1 { font: 500 clamp(36px, 5.4vw, 58px)/1.06 var(--serif); letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
   h1 em { font-style: italic; color: var(--seal); }
-  .lede { font-size: 19px; color: var(--soft); margin: 0 0 30px; max-width: 34em; text-wrap: pretty; }
+  .lede { font-size: 19px; color: var(--soft); margin: 0 0 14px; max-width: 34em; text-wrap: pretty; }
+  .nots { font: 500 14.5px var(--mono); color: var(--ink); margin: 0 0 30px; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn { display: inline-block; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none; border: 1.5px solid var(--ink); color: var(--ink); }
   .btn.primary { background: var(--ink); color: var(--paper); }
@@ -360,7 +361,13 @@
   .facts li { display: flex; align-items: center; gap: 10px; font-size: 15.5px; line-height: 1.35; color: var(--ink); }
   .facts li svg { flex: none; color: var(--seal-ink); }
   .inside { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 40px; align-items: center; }
-  .layers { --open: 1; width: 100%; height: auto; max-width: 470px; justify-self: center; overflow: visible; }
+  .stage { position: relative; width: 100%; max-width: 470px; justify-self: center; }
+  .stage::before { content: ""; position: absolute; inset: -4% -2%; background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 26px 26px; -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%); mask-image: radial-gradient(closest-side, #000 35%, transparent 100%); }
+  .layers { --open: 1; position: relative; display: block; width: 100%; height: auto; overflow: visible; }
+  .layers .sheen { fill: url(#sheen); stroke: none; pointer-events: none; }
+  .layers .dusk { fill: url(#dusk); stroke: none; }
+  .layers .glow { fill: var(--seal); opacity: calc(0.1 + var(--open) * 0.12); filter: blur(22px); }
+  .layers .shade { fill: #000; opacity: calc(0.34 - var(--open) * 0.12); filter: blur(10px); }
   .layers .slab { transition: opacity 0.25s; }
   .layers .l1 { transform: translateY(calc(var(--open) * -86px)); }
   .layers .l3 { transform: translateY(calc(var(--open) * 86px)); }
@@ -391,13 +398,16 @@
     .facts .member { border-right: 0; padding-right: 0; max-width: none; }
     .facts ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .inside { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-    .layers { max-width: 380px; }
+    .stage { max-width: 380px; }
   }
   footer .legal { flex-basis: 100%; font-size: 12.5px; color: var(--faint); }
   footer { border-top: 1px solid var(--rule); padding: 30px 0 44px; color: var(--soft); font-size: 14.5px; display: flex; flex-wrap: wrap; gap: 10px 26px; justify-content: space-between; }
 
   @media (max-width: 860px) {
     .hero { grid-template-columns: 1fr; padding-top: 30px; gap: 34px; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding: 2px 40px 2px 2px; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { flex: none; scroll-snap-align: start; }
     .not { grid-template-columns: 1fr; }
     .not div { border-right: 0; border-bottom: 1px solid var(--rule); }
     .not div:last-child { border-bottom: 0; }
@@ -481,9 +491,11 @@
       <div>
         <p class="eyebrow">For teams that run their own Linux servers</p>
         <h1>Only what you <em>approved</em> runs. Every run is <em>on record</em>.</h1>
-        <p class="lede">capsule is a small runtime for Linux. It starts a program only if it is signed by a key you trust and meets the rules signed with it, confines it in a kernel sandbox, and keeps a signed record of every run and every refusal.</p>
+        <p class="lede">capsule is a small Linux runtime with no daemon. It starts a program only if it is signed by a key you trust and meets the rules signed with it, and it records every run and every refusal.</p>
+        <p class="nots">No images. No registry. No control plane.</p>
         <div class="actions">
           <a class="btn primary" href="#start">Install in one line</a>
+          <a class="btn" href="#try">Try to get one past it</a>
         </div>
         <p class="version">Version 0.24.0 · source available (FSL) · one static binary</p>
         <p class="hunt"><a href="https://www.producthunt.com/products/capsule-21" rel="noopener noreferrer">capsule on Product Hunt</a></p>
@@ -531,33 +543,50 @@
       <h2 id="h-inside">A capsule is one folder with three parts</h2>
       <p class="sub">A release is a plain folder. Copy it to a host by any means, and the host checks it by itself against the keys it trusts.</p>
       <div class="inside">
-        <svg class="layers" id="layers" viewBox="0 0 460 420" role="img" aria-label="Three layers stacked into one block: the seal on top, the manifest in the middle, the root filesystem below.">
-        <g class="slab l3">
-          <rect class="side" width="100" height="100" rx="11" transform="translate(200 192) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <rect class="side" x="49.4" y="224" width="301.2" height="24"/>
-          <rect class="top" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <g transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"><path d="M30 30v56"/><path d="M39 30v56"/><path d="M48 30v56"/><path d="M57 30v56"/><path d="M66 30v56"/><path d="M75 30v56"/><path d="M84 30v56"/></g>
-          <path class="lead" d="M366 236.0H406"/>
-          <text x="414" y="241.0">03</text>
-        </g>
-        <g class="slab l2">
-          <rect class="side" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <rect class="side" x="49.4" y="200" width="301.2" height="24"/>
-          <rect class="top" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <g transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"><path d="M34 44h26"/><path d="M34 56h48"/><path d="M34 68h40"/><path d="M34 80h48"/></g>
-          <path class="lead" d="M366 212.0H406"/>
-          <text x="414" y="217.0">02</text>
-        </g>
-        <g class="slab l1">
-          <rect class="side" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <rect class="side" x="49.4" y="176" width="301.2" height="24"/>
-          <rect class="top" width="100" height="100" rx="11" transform="translate(200 120) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
-          <g transform="translate(200 120) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"></g>
-          <g class="deco" transform="translate(200 176)"><ellipse rx="50" ry="22"/><path d="M-20 -1l13 9 27-18"/></g>
-          <path class="lead" d="M366 188.0H406"/>
-          <text x="414" y="193.0">01</text>
-        </g>
-        </svg>
+        <div class="stage">
+          <svg class="layers" id="layers" viewBox="0 0 460 450" role="img" aria-label="Three layers stacked into one block: the seal on top, the manifest in the middle, the root filesystem below.">
+          <defs>
+            <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <linearGradient id="dusk" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="360" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.26"/><stop offset="0.5" stop-color="#000" stop-opacity="0.12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+          </defs>
+          <ellipse class="glow" cx="200" cy="398" rx="150" ry="30"/>
+          <ellipse class="shade" cx="200" cy="402" rx="128" ry="22"/>
+          <g class="slab l3">
+            <rect class="side" width="100" height="100" rx="11" transform="translate(200 192) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="side" x="49.4" y="224" width="301.2" height="24"/>
+            <rect class="dusk" width="100" height="100" rx="11" transform="translate(200 192) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="dusk" x="49.4" y="224" width="301.2" height="24"/>
+            <rect class="top" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="sheen" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <g transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"><path d="M30 30v56"/><path d="M39 30v56"/><path d="M48 30v56"/><path d="M57 30v56"/><path d="M66 30v56"/><path d="M75 30v56"/><path d="M84 30v56"/></g>
+            <path class="lead" d="M366 236.0H406"/>
+            <text x="414" y="241.0">03</text>
+          </g>
+          <g class="slab l2">
+            <rect class="side" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="side" x="49.4" y="200" width="301.2" height="24"/>
+            <rect class="dusk" width="100" height="100" rx="11" transform="translate(200 168) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="dusk" x="49.4" y="200" width="301.2" height="24"/>
+            <rect class="top" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="sheen" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <g transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"><path d="M34 44h26"/><path d="M34 56h48"/><path d="M34 68h40"/><path d="M34 80h48"/></g>
+            <path class="lead" d="M366 212.0H406"/>
+            <text x="414" y="217.0">02</text>
+          </g>
+          <g class="slab l1">
+            <rect class="side" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="side" x="49.4" y="176" width="301.2" height="24"/>
+            <rect class="dusk" width="100" height="100" rx="11" transform="translate(200 144) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="dusk" x="49.4" y="176" width="301.2" height="24"/>
+            <rect class="top" width="100" height="100" rx="11" transform="translate(200 120) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <rect class="sheen" width="100" height="100" rx="11" transform="translate(200 120) matrix(1.6 0.56 -1.6 0.56 0 0)"/>
+            <g transform="translate(200 120) matrix(1.6 0.56 -1.6 0.56 0 0)" class="deco"></g>
+            <g class="deco" transform="translate(200 176)"><ellipse rx="50" ry="22"/><path d="M-20 -1l13 9 27-18"/></g>
+            <path class="lead" d="M366 188.0H406"/>
+            <text x="414" y="193.0">01</text>
+          </g>
+          </svg>
+        </div>
         <ol class="parts" id="parts">
           <li data-l="1"><b><i>01</i> The seal <code>capsule.seal</code></b><span>A signature over the other two parts, made with a classical scheme and a post-quantum one together. Change one byte anywhere and it no longer holds.</span></li>
           <li data-l="2"><b><i>02</i> The manifest <code>capsule.json</code></b><span>What to run, its limits, and the conditions for running it, such as two named approvals or a date before which it stays shut.</span></li>
@@ -1119,6 +1148,7 @@ nix profile install github:efops/capsule</pre></div>
     b.tabIndex = k ? -1 : 0;
     b.addEventListener("click", function () {
       tabs.forEach(function (o) { o.setAttribute("aria-selected", o === b); o.tabIndex = o === b ? 0 : -1; });
+      var strip = b.parentNode; if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: b.offsetLeft - strip.offsetLeft - 24, behavior: still ? "auto" : "smooth" });
       play(b.dataset.s);
     });
     b.addEventListener("keydown", function (e) {

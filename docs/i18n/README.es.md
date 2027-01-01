@@ -8,7 +8,7 @@
 
 **Solo se ejecuta lo que usted aprobó. Cada ejecución queda registrada.**
 
-capsule es un pequeño entorno de ejecución para Linux. Solo inicia un programa si está firmado por una clave en la que usted confía y cumple las reglas firmadas con él, lo confina en un sandbox del kernel y guarda un registro firmado de cada ejecución y de cada rechazo.
+capsule es un pequeño entorno de ejecución para Linux, sin demonio. Solo inicia un programa si está firmado por una clave en la que usted confía y cumple las reglas firmadas con él, y registra cada ejecución y cada rechazo.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh

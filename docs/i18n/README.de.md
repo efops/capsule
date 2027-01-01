@@ -8,7 +8,7 @@
 
 **Es läuft nur, was Sie freigegeben haben. Jede Ausführung ist belegt.**
 
-capsule ist eine kleine Laufzeitumgebung für Linux. Sie startet ein Programm nur, wenn es mit einem Schlüssel signiert ist, dem Sie vertrauen, und die mitsignierten Regeln erfüllt, sperrt es in eine Kernel-Sandbox und führt einen signierten Nachweis über jede Ausführung und jede Ablehnung.
+capsule ist eine kleine Linux-Laufzeitumgebung ohne Daemon. Sie startet ein Programm nur, wenn es mit einem Schlüssel signiert ist, dem Sie vertrauen, und die mitsignierten Regeln erfüllt, und sie hält jede Ausführung und jede Ablehnung fest.
 
 ```sh
 curl -fsSL https://runcapsule.io/install.sh | sudo sh
