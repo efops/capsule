@@ -2,7 +2,7 @@
 
 This covers what a host needs, how to build and install, how to check the
 installation, and how to upgrade or remove it. For what to do next, see
-[GUIDE.md](GUIDE.md).
+[the guide](GUIDE.md).
 
 ## At a glance
 

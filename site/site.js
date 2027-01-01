@@ -5,6 +5,15 @@
   var root = document.documentElement;
   root.classList.add("js");
 
+  // ---------------------------------------------------------------- the menu stays at the top: how tall it is, for what is placed under it
+  (function () {
+    var head = document.querySelector("header.top");
+    if (!head) return;
+    function measure() { root.style.setProperty("--head", Math.round(head.getBoundingClientRect().height) + "px"); }
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(head); else window.addEventListener("resize", measure);
+  })();
+
   // ---------------------------------------------------------------- the menu, one button on a phone
   (function () {
     var nav = document.querySelector("header.top nav[aria-label]");

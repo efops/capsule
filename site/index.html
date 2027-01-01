@@ -149,7 +149,7 @@
   @media (prefers-reduced-motion: reduce) { .gate .line { animation: none; opacity: 1; } html { scroll-behavior: auto; } }
 
 
-  .term { min-width: 0; }
+  .term { min-width: 0; align-self: start; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .tabs button, .seg button, .chips button, .copy, .replay { font: inherit; cursor: pointer; }
   .tabs button { border: 1px solid var(--faint); background: var(--panel); color: var(--soft); border-radius: 999px; padding: 6px 13px; font-size: 14px; }
@@ -309,6 +309,8 @@
   .why td.us { color: var(--ink); background: var(--seal-wash); width: 31%; }
   .why thead th.us { color: var(--seal-ink); background: var(--seal-wash); }
   .why table { min-width: 760px; }
+  .swipe { display: none; font-size: 14px; color: var(--soft); margin: 0 0 8px; }
+  @media (max-width: 820px) { .swipe { display: block; } }
   .qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 44px; margin: 0; }
   .qs h3 { font: 600 17px var(--sans); margin: 0 0 6px; }
   .qs p { margin: 0; color: var(--soft); font-size: 16px; }
@@ -380,7 +382,7 @@
   [lang^="zh"] h1 em { font-style: normal; white-space: nowrap; }
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "capsule", "description": "A daemonless Linux runtime that runs a program only if it is sealed, trusted and allowed. A capsule is a signed directory; there is no daemon, no image format and no registry.", "url": "https://runcapsule.io/", "image": "https://runcapsule.io/art/card.png", "applicationCategory": "DeveloperApplication", "applicationSubCategory": "Application runtime and sandbox", "operatingSystem": "Linux", "processorRequirements": "x86-64 or arm64", "downloadUrl": "https://github.com/efops/capsule/releases/latest", "installUrl": "https://runcapsule.io/install.sh", "license": "https://github.com/efops/capsule/blob/main/LICENSE", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "codeRepository": "https://github.com/efops/capsule", "programmingLanguage": ["Go", "Rust"], "featureList": ["Runs only what is sealed, trusted and allowed", "No daemon, no image format, no registry", "Conditions sealed into the signature: approvals, time windows, host lists, run counts", "Hybrid post-quantum signatures and key exchange (ML-DSA-87, ML-KEM-1024)", "Kernel sandbox: namespaces, system call allow list, cgroup limits", "Orchestration with no scheduler, control plane or leader", "Runs without root"]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is capsule?", "acceptedAnswer": {"@type": "Answer", "text": "capsule is a runtime for Linux that starts a program only after three checks: it is sealed (nothing changed since it was signed), trusted (signed by a key this host trusts) and allowed (the conditions sealed inside it hold). A capsule is a plain directory with a manifest, a root filesystem and a signature. There is no daemon, no image format and no registry."}}, {"@type": "Question", "name": "Is capsule a container runtime?", "acceptedAnswer": {"@type": "Answer", "text": "It confines programs with the same kernel features containers use: its own process, mount, network, IPC and hostname namespaces, a read-only root filesystem, no capabilities, a system call allow list and cgroup limits. What differs is everything around that: nothing runs in the background, a release is a signed directory and not an image, and a host refuses whatever is not sealed, trusted and allowed."}}, {"@type": "Question", "name": "How is it different from an engine that runs images, or from a cluster orchestrator?", "acceptedAnswer": {"@type": "Answer", "text": "An engine that runs images will start whatever it is handed, and signing is an extra. A cluster orchestrator needs a control plane that must stay up and be secured. capsule has neither: the check is in the only path to starting a program, the rules are part of what is signed, and hosts place and take over work from one signed file and a public random beacon, with no scheduler and no leader."}}, {"@type": "Question", "name": "How do I install capsule?", "acceptedAnswer": {"@type": "Answer", "text": "One line on the Linux host: curl -fsSL https://runcapsule.io/install.sh | sudo sh. On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux it adds capsule's signed repository and installs the package with apt, dnf, yum, zypper or apk, so capsule is upgraded with the rest of the system. On other distributions it downloads the latest release's archive and checks it against the release's SHA-256 list. The repositories can also be added by hand."}}, {"@type": "Question", "name": "Which Linux distributions does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Every test suite is run on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2."}}, {"@type": "Question", "name": "Does capsule need root?", "acceptedAnswer": {"@type": "Answer", "text": "No. Capsules run in a user namespace. A small helper adds what only root can do, such as fast tunnels, sized volumes and ports below 1024, to members of one group and as far as the operator allows. That holds on hosts without systemd too, such as Alpine: there the helper also gives a user's capsule its cgroup."}}, {"@type": "Question", "name": "Does the Linux kernel itself hold a capsule to its seal?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, where the filesystem can. Every file of the copy a host runs is put under fs-verity, a part of Linux since 5.4: the kernel then refuses any write to those files, root's included, and checks every block it reads from the disk against a hash tree. A start compares the digests the kernel names with the ones recorded when the copy was read against the seal. On btrfs this needs nothing; on ext4, sudo capsule guard on turns the feature on; on XFS, which has no fs-verity, each capsule is kept in a small ext4 filesystem of its own. A host can refuse to run anything the kernel does not hold. fs-verity guards a file's contents, not the folder it is in: root can still replace a whole file, which the next start notices."}}, {"@type": "Question", "name": "Can I use the software I already package as images?", "acceptedAnswer": {"@type": "Answer", "text": "capsule does not read image formats or pull from registries. A capsule is built from any root filesystem as a tar archive or a directory, for example a distribution's minimal root filesystem with your program added, and can be declared in CUE."}}, {"@type": "Question", "name": "Is capsule ready for post-quantum cryptography?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Everything is hybrid, a classical scheme together with a post-quantum one, so an attacker must break both: Ed25519 with ML-DSA-87 for signatures and X25519 with ML-KEM-1024 for wrapping keys and for tunnels. Higher key levels add SLH-DSA, a shared secret and Classic McEliece."}}, {"@type": "Question", "name": "Is capsule open source?", "acceptedAnswer": {"@type": "Answer", "text": "It is source available under the Functional Source License: free to use, change and run, but not to resell as a competing product. Each version becomes Apache 2.0 two years after its release."}}, {"@type": "Question", "name": "Has capsule been audited?", "acceptedAnswer": {"@type": "Answer", "text": "No. capsule is young and written by one author, and it has not had an independent security audit. Its tests run on eight Linux distributions before every release, and its own cipher, which is only ever a second layer over AES-256-GCM, has an open challenge for anyone to break."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is capsule?", "acceptedAnswer": {"@type": "Answer", "text": "capsule is a runtime for Linux that starts a program only after three checks: it is sealed (nothing changed since it was signed), trusted (signed by a key this host trusts) and allowed (the conditions sealed inside it hold). A capsule is a plain directory with a manifest, a root filesystem and a signature. There is no daemon, no image format and no registry."}}, {"@type": "Question", "name": "Is capsule a container runtime?", "acceptedAnswer": {"@type": "Answer", "text": "It confines programs with the same kernel features containers use: its own process, mount, network, IPC and hostname namespaces, a read-only root filesystem, no capabilities, a system call allow list and cgroup limits. What differs is everything around that: nothing runs in the background, a release is a signed directory and not an image, and a host refuses whatever is not sealed, trusted and allowed."}}, {"@type": "Question", "name": "How is it different from an engine that runs images, or from a cluster orchestrator?", "acceptedAnswer": {"@type": "Answer", "text": "An engine that runs images will start whatever it is handed, and signing is an extra. A cluster orchestrator needs a control plane that must stay up and be secured. capsule has neither: the check is in the only path to starting a program, the rules are part of what is signed, and hosts place and take over work from one signed file and a public random beacon, with no scheduler and no leader."}}, {"@type": "Question", "name": "How do I install capsule?", "acceptedAnswer": {"@type": "Answer", "text": "One line on the Linux host: curl -fsSL https://runcapsule.io/install.sh | sudo sh. On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux it adds capsule's signed repository and installs the package with apt, dnf, yum, zypper, apk or pacman, so capsule is upgraded with the rest of the system. On other distributions it downloads the latest release's archive and checks it against the release's SHA-256 list. The repositories can also be added by hand."}}, {"@type": "Question", "name": "Which Linux distributions does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Every test suite is run on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2."}}, {"@type": "Question", "name": "Does capsule need root?", "acceptedAnswer": {"@type": "Answer", "text": "No. Capsules run in a user namespace. A small helper adds what only root can do, such as fast tunnels, sized volumes and ports below 1024, to members of one group and as far as the operator allows. That holds on hosts without systemd too, such as Alpine: there the helper also gives a user's capsule its cgroup."}}, {"@type": "Question", "name": "Does the Linux kernel itself hold a capsule to its seal?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, where the filesystem can. Every file of the copy a host runs is put under fs-verity, a part of Linux since 5.4: the kernel then refuses any write to those files, root's included, and checks every block it reads from the disk against a hash tree. A start compares the digests the kernel names with the ones recorded when the copy was read against the seal. On btrfs this needs nothing; on ext4, sudo capsule guard on turns the feature on; on XFS, which has no fs-verity, each capsule is kept in a small ext4 filesystem of its own. A host can refuse to run anything the kernel does not hold. fs-verity guards a file's contents, not the folder it is in: root can still replace a whole file, which the next start notices."}}, {"@type": "Question", "name": "Can I use the software I already package as images?", "acceptedAnswer": {"@type": "Answer", "text": "capsule does not read image formats or pull from registries. A capsule is built from any root filesystem as a tar archive or a directory, for example a distribution's minimal root filesystem with your program added, and can be declared in CUE."}}, {"@type": "Question", "name": "Is capsule ready for post-quantum cryptography?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Everything is hybrid, a classical scheme together with a post-quantum one, so an attacker must break both: Ed25519 with ML-DSA-87 for signatures and X25519 with ML-KEM-1024 for wrapping keys and for tunnels. Higher key levels add SLH-DSA, a shared secret and Classic McEliece."}}, {"@type": "Question", "name": "Is capsule open source?", "acceptedAnswer": {"@type": "Answer", "text": "It is source available under the Functional Source License: free to use, change and run, but not to resell as a competing product. Each version becomes Apache 2.0 two years after its release."}}, {"@type": "Question", "name": "Has capsule been audited?", "acceptedAnswer": {"@type": "Answer", "text": "No. capsule is young and written by one author, and it has not had an independent security audit. Its tests run on eight Linux distributions before every release, and its own cipher, which is only ever a second layer over AES-256-GCM, has an open challenge for anyone to break."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "capsule", "alternateName": ["runcapsule", "capsule runtime", "capsule for Linux"], "url": "https://runcapsule.io/", "description": "capsule is a daemonless Linux runtime: no daemon, no images, no registry. A host runs only what is sealed, trusted and allowed. Installs in one line.", "inLanguage": "en", "publisher": {"@type": "Organization", "name": "capsule", "url": "https://runcapsule.io/", "logo": "https://runcapsule.io/apple-touch-icon.png", "sameAs": ["https://github.com/efops/capsule", "https://www.producthunt.com/products/capsule-21"]}}</script>
 <script>try { var t = localStorage.getItem("capsule-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="/site.css">
@@ -398,6 +400,7 @@
       <a href="#choose">Why</a>
       <a href="demo/">Demos</a>
       <a href="/docs/">Docs</a>
+      <a href="/blog/">Blog</a>
       <a href="#start">Install</a>
       <a href="https://github.com/efops/capsule">GitHub</a>
     </nav>
@@ -557,7 +560,7 @@
           <ul>
             <li><b>No platform team.</b> One binary, the storage you already have, and commands that fit on a page.</li>
             <li><b>The same from one machine to a fleet.</b> The capsule you ran on one machine is the one a fleet places and heals.</li>
-            <li><b>A small bill.</b> No machines for a control plane, and a sandbox that costs nothing you can measure.</li>
+            <li><b>A small bill.</b> No machines for a control plane, and a sandbox that, on cores of its own, costs nothing you can measure.</li>
             <li><b>Security you would otherwise add later</b> is there from the first run: signed releases, a sandbox, a log.</li>
             <li><b>Free to use and to change.</b> The source is open to read, and each version becomes Apache 2.0 after two years.</li>
           </ul>
@@ -733,6 +736,7 @@
     <section id="why" aria-labelledby="h-why">
       <h2 id="h-why">Why capsule, and not the usual way</h2>
       <p class="sub">Most ways to run software on Linux have one of two shapes: an engine that pulls and runs images, or a cluster with a control plane. capsule is neither. The same questions, asked of all three:</p>
+      <p class="swipe">The table is wider than this screen: move it sideways to see capsule's column.</p>
       <div class="tablewrap why" tabindex="0" role="group" aria-label="Comparison table: scroll sideways on a narrow screen">
         <table>
           <thead><tr><th scope="col"><span class="sr">Question</span></th><th scope="col">An engine that runs images</th><th scope="col">A cluster with a control plane</th><th scope="col" class="us">capsule</th></tr></thead>
@@ -780,7 +784,7 @@
           <div class="rowb"><button class="act" type="button" id="p-reset">Start again</button></div>
         </div>
       </div>
-      <p class="note">The hashing is real (SHA-256, in your browser). Signatures are stood in for by the name of the key, and an approval by a button; in capsule each is an Ed25519 and an ML-DSA-87 signature over the seal.</p>
+      <p class="note">The hashing is real (SHA-256, in your browser), and the seal's number is the hash of the manifest's and the file's together. Signatures are stood in for by the name of the key, and an approval by a button; in capsule each is an Ed25519 and an ML-DSA-87 signature over the seal. What is wrong with a manifest that is not JSON is said in your browser's words.</p>
     </section>
 
     <section id="demos" aria-labelledby="h-demos">
@@ -795,7 +799,7 @@
     </section>
 
     <section id="measured" aria-labelledby="h-measured">
-      <h2 id="h-measured">The sandbox costs nothing you can measure</h2>
+      <h2 id="h-measured">With the latency profile, the sandbox costs nothing you can measure</h2>
       <p class="sub">With the latency profile a program gets dedicated cores, locked memory, huge pages and its own network card. Worst-case delay over 120 seconds, on a bare-metal Xeon E3-1245 v5 with every other core kept busy:</p>
       <div class="tablewrap">
         <table>
@@ -913,7 +917,7 @@ nix profile install github:efops/capsule</pre></div>
         <div><h3>What is capsule?</h3><p>capsule is a runtime for Linux that starts a program only after three checks: it is sealed (nothing changed since it was signed), trusted (signed by a key this host trusts) and allowed (the conditions sealed inside it hold). A capsule is a plain directory with a manifest, a root filesystem and a signature. There is no daemon, no image format and no registry.</p></div>
         <div><h3>Is capsule a container runtime?</h3><p>It confines programs with the same kernel features containers use: its own process, mount, network, IPC and hostname namespaces, a read-only root filesystem, no capabilities, a system call allow list and cgroup limits. What differs is everything around that: nothing runs in the background, a release is a signed directory and not an image, and a host refuses whatever is not sealed, trusted and allowed.</p></div>
         <div><h3>How is it different from an engine that runs images, or from a cluster orchestrator?</h3><p>An engine that runs images will start whatever it is handed, and signing is an extra. A cluster orchestrator needs a control plane that must stay up and be secured. capsule has neither: the check is in the only path to starting a program, the rules are part of what is signed, and hosts place and take over work from one signed file and a public random beacon, with no scheduler and no leader.</p></div>
-        <div><h3>How do I install capsule?</h3><p>One line on the Linux host: <code>curl -fsSL https://runcapsule.io/install.sh | sudo sh</code>. On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux it adds capsule's signed repository and installs the package with apt, dnf, yum, zypper or apk, so capsule is upgraded with the rest of the system. On other distributions it downloads the latest release's archive and checks it against the release's SHA-256 list. The repositories can also be <a href="docs/install/#with-your-package-manager-by-hand">added by hand</a>.</p></div>
+        <div><h3>How do I install capsule?</h3><p>One line on the Linux host: <code>curl -fsSL https://runcapsule.io/install.sh | sudo sh</code>. On Debian, Ubuntu, Fedora, the RHEL family, openSUSE, Alpine and Arch Linux it adds capsule's signed repository and installs the package with apt, dnf, yum, zypper, apk or pacman, so capsule is upgraded with the rest of the system. On other distributions it downloads the latest release's archive and checks it against the release's SHA-256 list. The repositories can also be <a href="docs/install/#with-your-package-manager-by-hand">added by hand</a>.</p></div>
         <div><h3>Which Linux distributions does it run on?</h3><p>Every test suite is run on Ubuntu 22.04, 24.04 and 26.04, Debian 12, Rocky Linux 9, Fedora 43, openSUSE Leap 15.6 and Alpine 3.23. Releases are built for x86-64 and arm64. It needs Linux 5.11 or newer with cgroup v2.</p></div>
         <div><h3>Does capsule need root?</h3><p>No. Capsules run in a user namespace. A small helper adds what only root can do, such as fast tunnels, sized volumes and ports below 1024, to members of one group and as far as the operator allows. That holds on hosts without systemd too, such as Alpine: there the helper also gives a user's capsule its cgroup.</p></div>
         <div><h3>Does the Linux kernel itself hold a capsule to its seal?</h3><p>Yes, where the filesystem can. Every file of the copy a host runs is put under fs-verity, a part of Linux since 5.4: the kernel then refuses any write to those files, root's included, and checks every block it reads from the disk against a hash tree. A start compares the digests the kernel names with the ones recorded when the copy was read against the seal. On btrfs this needs nothing; on ext4, <code>sudo capsule guard on</code> turns the feature on; on XFS, which has no fs-verity, each capsule is kept in a small ext4 filesystem of its own. A host can refuse to run anything the kernel does not hold. fs-verity guards a file's contents, not the folder it is in: root can still replace a whole file, which the next start notices.</p></div>
@@ -1140,7 +1144,17 @@ nix profile install github:efops/capsule</pre></div>
     if (!window.crypto || !crypto.subtle || !$("p-manifest")) return;
     var M0 = '{\n  "name": "vault",\n  "command": ["\/bin\/cat", "\/etc\/motd"],\n  "limits": {"memory": "64M", "pids": 16},\n  "policy": {"approvals": {"required": 2, "signers": ["alice", "bob"]}}\n}';
     var F0 = "opened";
-    var seal = null, approved = {};
+    var seal = null, approved = {}, sealError = null;
+    // What capsule says of a manifest it will not seal, or null.
+    function wrong(manifest) {
+      var m;
+      if (!manifest.trim()) return "capsule.json: EOF";
+      try { m = JSON.parse(manifest); } catch (e) { return "capsule.json: " + e.message; }
+      if (!m || typeof m !== "object" || Array.isArray(m)) return "capsule.json: json: cannot unmarshal into a manifest";
+      if (typeof m.name !== "string" || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(m.name)) return "capsule.json: name must match [a-z0-9][a-z0-9-]*";
+      if (!Array.isArray(m.command) || !m.command.length) return "capsule.json: command is empty";
+      return null;
+    }
     function sha(text) {
       return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (b) {
         return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
@@ -1164,7 +1178,7 @@ nix profile install github:efops/capsule</pre></div>
       var mine = ++turn, manifest = $("p-manifest").value, file = $("p-file").value;
       Promise.all([sha(manifest), sha(file)]).then(function (h) {
         if (mine !== turn) return;
-        var out = [line("c", "capsule run vault")], checks = [], refusal = null, policy = null;
+        var out = sealError ? [line("c", "capsule seal -key " + $("p-key").value + ".key vault"), line("x", "capsule: " + sealError), line("c", "capsule run vault")] : [line("c", "capsule run vault")], checks = [], refusal = null, policy = null;
         try { policy = (JSON.parse(manifest).policy || {}).approvals || null; } catch (e) { policy = "bad"; }
         // capsule's order: is there a seal, whose is it, does it still fit, do its conditions hold.
         if (!seal) { refusal = "capsule is not sealed"; checks = [check("no", T("sealed"), T("there is no seal yet")), check("skip", T("trusted"), T("not looked at")), check("skip", T("allowed"), T("not looked at"))]; }
@@ -1186,20 +1200,24 @@ nix profile install github:efops/capsule</pre></div>
         out.push(refusal ? line("x", "capsule: refusing to run: " + refusal) : line("o", file.trim() || T("(nothing printed)")));
         $("p-checks").replaceChildren.apply($("p-checks"), checks);
         $("p-out").replaceChildren.apply($("p-out"), out);
-        $("p-sealed").textContent = seal ? fill(T("sealed {0} by {1}"), "sha256:" + seal.rootfs.slice(0, 12) + "\u2026", seal.key) : T("not sealed");
+        $("p-sealed").textContent = seal ? fill(T("sealed {0} by {1}"), "sha256:" + seal.id.slice(0, 12) + "\u2026", seal.key) : T("not sealed");
         $("p-alice").setAttribute("aria-pressed", String(!!approved.alice)); $("p-bob").setAttribute("aria-pressed", String(!!approved.bob));
       });
     }
     function doSeal() {
       var manifest = $("p-manifest").value, file = $("p-file").value, key = $("p-key").value;
+      sealError = wrong(manifest);
+      if (sealError) { judge(); return; } // nothing is sealed: the seal there was stays, and no longer fits
       Promise.all([sha(manifest), sha(file)]).then(function (h) {
-        seal = { manifest: h[0], rootfs: h[1], key: key }; approved = {}; // an approval is for one seal; a new seal has none
-        judge();
+        return sha(h[0] + "\n" + h[1]).then(function (id) {
+          seal = { manifest: h[0], rootfs: h[1], id: id, key: key }; approved = {}; // an approval is for one seal; a new seal has none
+          judge();
+        });
       });
     }
     function reset() { $("p-manifest").value = M0; $("p-file").value = F0; $("p-key").value = "dev"; $("p-trust").checked = true; seal = null; approved = {}; doSeal(); }
     $("p-seal").onclick = doSeal; $("p-reset").onclick = reset;
-    $("p-manifest").oninput = $("p-file").oninput = $("p-trust").onchange = judge;
+    $("p-manifest").oninput = $("p-file").oninput = $("p-trust").onchange = function () { sealError = null; judge(); };
     $("p-alice").onclick = function () { approved.alice = !approved.alice; judge(); };
     $("p-bob").onclick = function () { approved.bob = !approved.bob; judge(); };
     reset();

@@ -3,7 +3,7 @@
  "texts": {
   "capsule: demos that run in this page": "capsule: demos que rodam nesta página",
   "Three parts of capsule to try without installing it: its dashboard on recorded telemetry, what each key level still holds when a kind of mathematics falls, and its own cipher, computed here.": "Três partes do capsule para experimentar sem instalar: o painel sobre telemetria gravada, o que cada nível de chave ainda protege quando um ramo da matemática cai, e a cifra própria dele, calculada aqui.",
-  "Try three parts of capsule in this page.": "Experimente três partes do capsule nesta página.",
+  "Watch capsule on real hosts, and try three parts of it in this page.": "Veja o capsule em hosts reais e experimente três partes dele nesta página.",
   "Nothing here is a mock-up. The dashboard is the page capsule serves, the levels follow the code's own rules, and the cipher is computed in your browser and checked against the answers the Go code gives.": "Nada aqui é maquete. O painel é a página que o capsule serve, os níveis seguem as regras do próprio código, e a cifra é calculada no seu navegador e conferida com as respostas que o código em Go dá.",
   "A real application": "Uma aplicação real",
   "Scaling": "Escala",
@@ -47,7 +47,7 @@
   "The dashboard, on recorded telemetry": "O painel, sobre telemetria gravada",
   "Open it full size": "Abrir em tamanho completo",
   "Ten capsules ran on a test host while faults were injected: loops that spin, leaks, crashes, a disk filling. This is what <code>capsule dashboard</code> shows of them. Pick a capsule, change the period, move the pointer over a chart. An eleventh, <code>llm</code>, was recorded on another host while it answered questions with a language model on an RTX 5090: pick it for the GPU charts.": "Dez cápsulas rodaram em um host de teste enquanto falhas eram injetadas: laços que giram à toa, vazamentos, quedas, um disco enchendo. Isto é o que <code>capsule dashboard</code> mostra delas. Escolha uma cápsula, mude o período, passe o ponteiro sobre um gráfico. Uma décima primeira, <code>llm</code>, foi gravada em outro host enquanto respondia perguntas com um modelo de linguagem em uma RTX 5090: escolha-a para ver os gráficos de GPU.",
-  "On a host the page reads again every five seconds. Here it answers from a recording whose times are moved to now, so it does not advance.": "Em um host, a página lê de novo a cada cinco segundos. Aqui ela responde a partir de uma gravação cujos horários foram deslocados para agora, por isso não avança.",
+  "On a host the page reads again every five seconds. Here it answers from a recording made with capsule 0.13.0, which is why it names that version; its times are moved to now, so it does not advance.": "Em um host, a página lê de novo a cada cinco segundos. Aqui ela responde a partir de uma gravação feita com o capsule 0.13.0, e por isso mostra essa versão; seus horários foram deslocados para agora, por isso não avança.",
   "What still holds when a kind of mathematics falls": "O que ainda se sustenta quando um ramo da matemática cai",
   "capsule never rests on one scheme. Choose a key level, then give the attacker what you fear they will have one day. A signature is forged, or a capsule's key opened, only when every wall of that level is down.": "O capsule nunca se apoia em um único esquema. Escolha um nível de chave e depois dê ao atacante aquilo que você teme que ele tenha um dia. Uma assinatura só é forjada, ou a chave de uma cápsula aberta, quando todos os muros daquele nível caíram.",
   "Key level": "Nível de chave",

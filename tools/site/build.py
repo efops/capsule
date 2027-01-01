@@ -163,9 +163,9 @@ PAGE = """<!doctype html>
       <span>capsule</span>
     </a>
     <nav aria-label="[[Site]]">
-      <a href="/#why">[[Why]]</a>
-      <a href="/docs/">[[Docs]]</a>
-      <a href="/demo/">[[Demos]]</a>{blog}
+      <a href="/#choose">[[Why]]</a>
+      <a href="/demo/">[[Demos]]</a>
+      <a href="/docs/">[[Docs]]</a>{blog}
       <a href="/#start">[[Install]]</a>
       <a href="{repo}">GitHub</a>
     </nav>

@@ -127,3 +127,9 @@ nav.onpage a:hover, nav.onpage a:focus-visible { border-color: var(--seal); }
 .art.wide::before { content: attr(aria-label); display: block; position: sticky; inset-inline-start: 0; width: max-content; max-width: 90vw; font-size: 13.5px; color: var(--soft); margin: 0 0 8px; }
 /* The reading line follows the scroll badly where the page's height changes as the address bar comes and goes: not on a phone. */
 @media (max-width: 860px), (pointer: coarse) { body::before { display: none !important; } }
+
+/* The menu stays at the top of the window while the page moves under it. Its ground reaches both edges of the window. */
+body header.top { position: sticky; top: 0; z-index: 40; padding-top: 14px; padding-bottom: 14px; }
+body header.top::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); background: var(--paper); border-bottom: 1px solid var(--rule); }
+html { scroll-padding-top: calc(var(--head, 64px) + 14px); }
+.side { top: calc(var(--head, 64px) + 16px); max-height: calc(100vh - var(--head, 64px) - 32px); }

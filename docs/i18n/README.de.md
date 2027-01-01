@@ -55,7 +55,7 @@ Aus drei Gründen, in dieser Reihenfolge: Es ist durch seine Bauweise sicher, es
 
 - **Kein Plattformteam.** Eine Binärdatei, der Speicher, den Sie schon haben, und Befehle, die auf eine Seite passen.
 - **Dasselbe von einer Maschine bis zur Flotte.** Die Kapsel, die Sie auf einer Maschine ausgeführt haben, ist die, die eine Flotte platziert und wiederherstellt.
-- **Eine kleine Rechnung.** Keine Maschinen für eine Control Plane und eine Sandbox, deren Kosten nicht messbar sind.
+- **Eine kleine Rechnung.** Keine Maschinen für eine Control Plane und eine Sandbox, deren Kosten auf eigenen Kernen nicht messbar sind.
 - **Sicherheit, die Sie sonst später nachrüsten**, ist vom ersten Lauf an da: signierte Releases, eine Sandbox, ein Protokoll.
 - **Frei zu nutzen und zu ändern.** Der Quellcode ist für alle lesbar, und jede Version wird nach zwei Jahren Apache 2.0.
 
@@ -116,7 +116,7 @@ Eine Engine, die Images ausführt, startet, was man ihr gibt, und Signaturen sin
 
 ### Wie installiere ich capsule?
 
-Mit einer Zeile auf dem Linux-Host: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Unter Debian, Ubuntu, Fedora, der RHEL-Familie, openSUSE, Alpine und Arch Linux fügt sie das signierte Repository von capsule hinzu und installiert das Paket mit apt, dnf, yum, zypper oder apk, sodass capsule mit dem übrigen System aktualisiert wird. Auf anderen Distributionen lädt sie das Archiv des neuesten Releases und vergleicht es mit dessen SHA-256-Liste. Die Repositorys lassen sich auch [von Hand hinzufügen](https://runcapsule.io/de/docs/install/#with-your-package-manager-by-hand).
+Mit einer Zeile auf dem Linux-Host: `curl -fsSL https://runcapsule.io/install.sh | sudo sh`. Unter Debian, Ubuntu, Fedora, der RHEL-Familie, openSUSE, Alpine und Arch Linux fügt sie das signierte Repository von capsule hinzu und installiert das Paket mit apt, dnf, yum, zypper, apk oder pacman, sodass capsule mit dem übrigen System aktualisiert wird. Auf anderen Distributionen lädt sie das Archiv des neuesten Releases und vergleicht es mit dessen SHA-256-Liste. Die Repositorys lassen sich auch [von Hand hinzufügen](https://runcapsule.io/de/docs/install/#with-your-package-manager-by-hand).
 
 ### Auf welchen Linux-Distributionen läuft es?
 

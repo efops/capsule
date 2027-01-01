@@ -1,6 +1,6 @@
 # capsule command reference
 
-Every command and every option. For a walkthrough, see [GUIDE.md](GUIDE.md);
+Every command and every option. For a walkthrough, see [the guide](GUIDE.md);
 for the manifest's fields, see section 13 there.
 
 ## Conventions
@@ -318,7 +318,7 @@ What the capsule writes to its volumes is kept from one call to the next and fro
 
 To use it, give the agent framework the command to start, such as `capsule mcp /var/lib/capsule/apps/tool`. It speaks the protocol's revisions 2024-11-05, 2025-03-26 and 2025-06-18.
 
-[AGENT.md](AGENT.md) takes a tool from a file to an agent that uses it, with a Python example.
+[Tools for an agent](AGENT.md) takes a tool from a file to an agent that uses it, with a Python example.
 
 ### ps
 
@@ -618,7 +618,7 @@ not follow.
 | `-export` | Print the host file instead: the public keys someone needs to seal a capsule for this host or grant it a volume. Contains nothing secret |
 | `-secret` | On a host of level 7 or 9: print the secret it shares with those who seal for it. **This one is secret.** Carry it by a way you trust and keep it readable by its owner only |
 | `-for <name>` | With `-secret`: a secret that is that sealer's own. It can be withdrawn alone |
-| `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, whether a capsule can be held to a part of its memory and how much of it is promised, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPU.md](GPU.md) |
+| `-gpus` | Print the graphics processors of this host instead: the driver's version, each GPU with its index, id and device file, whether a capsule can be held to a part of its memory and how much of it is promised, and what of the driver a capsule that asks for `gpus` is given. Starts nothing and makes no host secret. See [GPUs](GPU.md) |
 | `-facts` | Print what this host says of itself in the fleet ledger instead: its capsule version and level, the machine's kernel, CPUs and memory, its GPUs, the ids of the keys it trusts, the seals it has revoked, what it requires (`outer`, `verity`) and its own rules (`policy.d`) |
 | `-json` | With `-gpus`: the same as JSON, with every device file and library named. With `-facts`: what is published, without the signature |
 

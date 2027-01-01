@@ -22,7 +22,7 @@ and what is not there yet.
 | Name the oldest driver the program works with | `"gpus": {"count": 1, "driver": "580"}` |
 | Ask for a GPU that no other capsule is given | `"gpus": {"count": 1, "own": true}` |
 | Hold a capsule to a part of a GPU's memory | `"gpus": {"count": 1, "memory": "8G"}` |
-| More replicas while its GPUs are busy | `"scale": {"min": 1, "max": 4, "gpu": 70}`, see [SCALING.md](SCALING.md) |
+| More replicas while its GPUs are busy | `"scale": {"min": 1, "max": 4, "gpu": 70}`, see [Scaling with capsule](SCALING.md) |
 | See it run | [The guide](GUIDE.md#a-model-on-a-gpu), and [a recording](https://runcapsule.io/demo/#gpu) |
 | Whose GPUs | NVIDIA, with the driver the host already runs |
 | With root, without root | Both, and nothing extra to set up for either |
@@ -230,7 +230,7 @@ The figures are the driver's: capsule asks the host's `nvidia-smi` about the cap
 - **A limit on GPU memory needs a recent host**: Linux 6.14 and, for NVIDIA, driver 620. An older host refuses a capsule that has one. It does not count unified memory: see [what is not held](#a-limit-on-gpu-memory).
 - **A capsule can tell how many GPUs the host has**, though it can open only
   its own: the driver's control device answers that for every caller.
-- **`scale` follows GPU use only as far as there are GPUs.** With `"scale": {"gpu": 70}` a replica is added while the capsule's replicas keep their GPUs busy, on a GPU that is not busy itself: see [SCALING.md](SCALING.md). On a host with one GPU that adds nothing once the GPU is full.
+- **`scale` follows GPU use only as far as there are GPUs.** With `"scale": {"gpu": 70}` a replica is added while the capsule's replicas keep their GPUs busy, on a GPU that is not busy itself: see [Scaling with capsule](SCALING.md). On a host with one GPU that adds nothing once the GPU is full.
 - **In a fleet, placement knows the fleet's own cells only.** It counts what the ledger shows on a host. A GPU that another program on the host keeps busy, or memory that a capsule started by hand holds, it does not see; the host then refuses the cell at the start and the slot goes on. Every host of the tissue needs 0.24.0 or newer: an older one does not know the rule, may take a GPU cell, and loses it again when it cannot start it.
 - **NVIDIA only**, on x86-64 and arm64, and only programs built against the
   GNU C library: the driver's libraries need it, so a root filesystem built
