@@ -74,7 +74,7 @@ DOCS = [
 MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane",
           "gpu-ai-workloads", "air-gapped", "signed-deployments", "agent-tools",
-          "compare", "sandbox-cost", "questions"]
+          "compare", "sandbox-cost", "questions", "doctor"]
 # These grow with every release; they are in English in every language, and the menus say so.
 ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]
 
