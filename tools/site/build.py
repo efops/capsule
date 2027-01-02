@@ -36,7 +36,7 @@ MENU = i18n.MENU_DOCS
 # Installing is not among them: it is about getting the latest release, whichever it is.
 VERSIONED = ["docs/guide", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher"]
 PREVIEW = "preview/"
-STATIC = [("", "site/index.html"), ("demo/", "site/demo/index.html")]  # pages that are files in site/ already
+STATIC = [("", "site/index.html"), ("demo/", "site/demo/index.html"), ("doctor/", "site/doctor/index.html")]  # pages that are files in site/ already
 
 
 def slug(text):
@@ -565,7 +565,7 @@ def main():
     for address, files in i18n.build():
         made.append((f"{BASE}/{address}", changed(*files)))
     for code in [""] + [c for c, *_ in LANGUAGES]:
-        for address in ("", "demo/"):
+        for address in ("", "demo/", "doctor/"):
             remember_page(code, (code + "/" if code else "") + address, "index.html")
     write_search()
     everything(raw)
