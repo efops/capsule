@@ -74,7 +74,7 @@ DOCS = [
 MENU_DOCS = ["docs/guide", "docs/install", "docs/scaling", "docs/gpu", "docs/agent", "docs/cli", "docs/design", "docs/cipher", "versions", "docs/releases", "changelog"]
 TOPICS = ["daemonless-runtime", "post-quantum-signing", "orchestration-without-a-control-plane",
           "gpu-ai-workloads", "air-gapped", "signed-deployments", "agent-tools",
-          "compare", "sandbox-cost", "questions", "doctor"]
+          "compare", "sandbox-cost", "questions"]
 # These grow with every release; they are in English in every language, and the menus say so.
 ENGLISH_ONLY = ["versions", "docs/releases", "changelog"]
 
@@ -338,7 +338,7 @@ def documents():
 
 
 # The addresses that exist in every language.
-TRANSLATED = {"/", "/docs/", "/demo/"} | {f"/{url}/" for _, url, *_ in DOCS if url not in ENGLISH_ONLY} | {f"/{t}/" for t in TOPICS}
+TRANSLATED = {"/", "/docs/", "/demo/", "/doctor/"} | {f"/{url}/" for _, url, *_ in DOCS if url not in ENGLISH_ONLY} | {f"/{t}/" for t in TOPICS}
 
 
 def localise(page, code):
@@ -387,7 +387,8 @@ def site_texts():
 
 def sources():
     """Every English text, by where it is from."""
-    out = {"home": page_texts(read("site", "index.html")), "site": site_texts(), "demo": page_texts(read("site", "demo", "index.html"))}
+    out = {"home": page_texts(read("site", "index.html")), "site": site_texts(), "demo": page_texts(read("site", "demo", "index.html")),
+           "doctor": page_texts(read("site", "doctor", "index.html"))}
     for what, src in documents():
         meta, text = document(src)
         found = dict.fromkeys(meta.values())
@@ -396,7 +397,7 @@ def sources():
     return out
 
 
-PAGES = ("home", "site", "demo")  # texts from pages, with numbered tags; the rest is Markdown
+PAGES = ("home", "site", "demo", "doctor")  # texts from pages, with numbered tags; the rest is Markdown
 
 
 def store(code, what):
@@ -672,22 +673,24 @@ def build():
     made = []
     for code, lang, _, comma in LANGUAGES:
         write(os.path.join(ROOT, "site", code, "index.html"), build_page(code, lang, comma))
-        write(os.path.join(ROOT, "site", code, "demo", "index.html"), translated(read("site", "demo", "index.html"), code, lang, "demo", "demo/"))
+        for what in ("demo", "doctor"):
+            write(os.path.join(ROOT, "site", code, what, "index.html"), translated(read("site", what, "index.html"), code, lang, what, what + "/"))
         missing = localise(Page(speaker(code, "site", "home")).whole(read("site", "404.html")), code)
         write(os.path.join(ROOT, "site", code, "404.html"), missing.replace('<html lang="en">', f'<html lang="{lang}">', 1))
         write(os.path.join(ROOT, "docs", "i18n", f"README.{code}.md"), readme(code))
-        made += [(f"{code}/", ["site/index.html", f"tools/site/i18n/{code}/home.json"]), (f"{code}/demo/", ["site/demo/index.html", f"tools/site/i18n/{code}/demo.json"])]
+        made += [(f"{code}/", ["site/index.html", f"tools/site/i18n/{code}/home.json"]), (f"{code}/demo/", ["site/demo/index.html", f"tools/site/i18n/{code}/demo.json"]),
+                 (f"{code}/doctor/", ["site/doctor/index.html", f"tools/site/i18n/{code}/doctor.json"])]
     return made
 
 
 def check():
     """Broken translations and READMEs out of step fail; a translation that is behind is only named."""
     wrong, behind, now = [], [], sources()
-    for file, path in (("site/index.html", ""), ("site/demo/index.html", "demo/")):
+    for file, path in (("site/index.html", ""), ("site/demo/index.html", "demo/"), ("site/doctor/index.html", "doctor/")):
         page = read(file)
         if menu("", "Language", path) not in page or alternates(path) not in page:
             wrong.append(f"{file}: its language toggle or hreflang links are not those of LANGUAGES")
-    for file in ("site/index.html", "site/demo/index.html", "site/404.html"):
+    for file in ("site/index.html", "site/demo/index.html", "site/doctor/index.html", "site/404.html"):
         page = read(file)
         if TOOLS not in page or SHARED + "</head>" not in page:
             wrong.append(f"{file}: its head or its header has not the lines of SHARED and TOOLS in i18n.py")
