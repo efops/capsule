@@ -107,11 +107,21 @@ func hostLevel() (int, error) {
 	return level, nil
 }
 
+// lookOnly is set by `capsule doctor`, which changes nothing on the host: no
+// secret is made for a host that has none, and the id of a ledger met for
+// the first time is not recorded.
+var lookOnly bool
+
+var errNoHostSecret = errors.New("this host has no secret yet: one is made the first time it is needed (capsule host)")
+
 // createHostSecret writes a new secret so that it appears complete or not at
 // all, even if this process is interrupted or another creates one at the same
 // moment: the file is written and synced under a temporary name, then linked
 // into place, which fails rather than overwrites if a secret already exists.
 func createHostSecret(path string) ([]byte, error) {
+	if lookOnly {
+		return nil, errNoHostSecret
+	}
 	level, err := wantedLevel()
 	if err != nil {
 		return nil, err

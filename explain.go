@@ -22,10 +22,14 @@ import (
 
 // check is one of the checks a host makes before it runs a capsule.
 type check struct {
-	Name   string `json:"check"`
-	Result string `json:"result"` // "pass", "fail", or "unknown" when an earlier fault leaves it untold
+	Name string `json:"check"`
+	// Result is "pass", "fail", "unknown" when it cannot be told, or, from
+	// `capsule doctor`, "absent" for what only some capsules ask for and
+	// this host does not have.
+	Result string `json:"result"`
 	Detail string `json:"detail,omitempty"`
 	Turn   string `json:"turn,omitempty"` // for a fail: what would turn it
+	See    string `json:"see,omitempty"`  // the page that says how
 }
 
 // firstFail is the first check that does not hold, or nil.
@@ -296,11 +300,19 @@ func printChecks(indent string, checks []check) {
 	for _, c := range checks {
 		width = max(width, len(c.Name))
 	}
-	word := map[string]string{"pass": "ok", "fail": "NO", "unknown": "--"}
+	word := map[string]string{"pass": "ok", "fail": "NO", "unknown": "--", "absent": "--"}
 	for _, c := range checks {
 		fmt.Printf("%s%-*s  %s  %s\n", indent, width, c.Name, word[c.Result], c.Detail)
-		if c.Result == "fail" && c.Turn != "" {
+		if c.Result == "pass" {
+			continue
+		}
+		if c.Turn != "" && c.Result == "fail" {
 			fmt.Printf("%s%-*s      to turn it: %s\n", indent, width, "", c.Turn)
+		} else if c.Turn != "" {
+			fmt.Printf("%s%-*s      to have it: %s\n", indent, width, "", c.Turn)
+		}
+		if c.See != "" {
+			fmt.Printf("%s%-*s      see: %s\n", indent, width, "", c.See)
 		}
 	}
 }

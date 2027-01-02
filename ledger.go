@@ -129,6 +129,9 @@ func knownLedger(l ledger, setup bool) error {
 	switch pinned {
 	case id:
 	case "":
+		if lookOnly {
+			return nil // asked by `capsule doctor`: the id is recorded by the first command that uses the ledger
+		}
 		if err := os.MkdirAll(configDir(), 0o755); err != nil {
 			return fmt.Errorf("ledger: %w", err)
 		}

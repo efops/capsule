@@ -267,6 +267,15 @@ get_archive() { # get_archive VERSION-or-empty
 }
 
 next_steps() {
+  # What this host is ready for, and what is still to do: `capsule doctor`,
+  # which changes nothing. A release from before 0.25.0 has no such command
+  # and ends with 2; a host that trusts no key yet ends with 1.
+  ready=0
+  report=$(capsule doctor 2>/dev/null) || ready=$?
+  if [ "$ready" -le 1 ] && [ -n "$report" ]; then
+    say ""
+    printf '%s\n' "$report"
+  fi
   say ""
   say "Next:"
   say "  capsule keygen dev && sudo cp dev.pub /etc/capsule/trust.d/    a signing key this host trusts"
@@ -385,7 +394,7 @@ main() {
   fi
   archive_packages "$pm" || say "warning: some packages could not be installed; capsule itself is installed all the same, and docs/INSTALL.md says which feature needs which"
   get_archive "$version"
-  sh "$dir/dist/install.sh" "$dir/capsule"
+  CAPSULE_INSTALLER=1 sh "$dir/dist/install.sh" "$dir/capsule"
   next_steps
 }
 

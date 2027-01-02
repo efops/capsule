@@ -25,7 +25,7 @@ for the manifest's fields, see section 13 there.
 
 | Making capsules | Running | This host and the fleet |
 |---|---|---|
-| [`keygen`](#keygen) | [`run`](#run) | [`host`](#host) |
+| [`keygen`](#keygen) | [`run`](#run) | [`doctor`](#doctor), [`host`](#host) |
 | [`init`](#init) | [`ps`](#ps) | [`revoke`](#revoke) |
 | [`build`](#build) | [`kill`](#kill) | [`delegate`](#delegate) |
 | [`seal`](#seal) | [`resize`](#resize) | [`card`](#card) |
@@ -626,6 +626,65 @@ capsule version
 ```
 
 ## This host and the fleet
+
+### doctor
+
+```
+capsule doctor [-json]
+capsule doctor [-trust <pub>]... [-json] <dir>
+```
+
+Says whether this host is ready to run capsules. Each thing capsule needs of
+a host is on a line of its own, marked `ok` or `NO`, and under a `NO` is what
+to do about it and the page that says how. A second group lists what only
+some capsules ask for (the helper, the mesh, volumes with a size, GPUs, a
+fleet ledger), marked `--` where this host does not have it. It ends with
+`ready` and status 0, or with `not ready` and status 1.
+
+```
+this host, for any capsule
+  kernel           ok  6.8.0-163-generic
+  cgroup v2        ok  mounted at /sys/fs/cgroup, with cpu, memory and pids
+  seccomp          ok  the kernel filters system calls
+  services         ok  systemd
+  as               ok  an ordinary user, without root: in a user namespace
+  user namespaces  NO  the host restricts user namespaces
+                       to turn it: the AppArmor profile is missing: run the installer again
+                       see: https://runcapsule.io/docs/install/#8-if-installation-goes-wrong
+  own cgroup       ok  from this user's systemd session, with cpuset, cpu, io, memory, pids
+  trusted keys     ok  1: iQRe+xBpm1u5NTPHTGFxhQAHyoEW3Mgbov3ORF6cP6E=
+  host secret      ok  none yet: it is made the first time it is needed
+  own rules        ok  none: it runs whatever a trusted key sealed
+
+what only some capsules ask for
+  helper             ok  answers this user: volumes with a size, and what /etc/capsule/latency allows
+  mesh               ok  the wireguard module is there, and the kernel loads it when a tunnel is first made
+  sized volumes      ok  mkfs.ext4 is installed (/usr/sbin/mkfs.ext4)
+  encrypted volumes  ok  cryptsetup is installed (/usr/sbin/cryptsetup)
+  gpus               --  this host has no NVIDIA driver loaded: a capsule that asks for gpus is refused
+  ...
+
+not ready: one thing stands in the way, marked NO above
+```
+
+With a capsule it says the same of the host, then goes through every check a
+start makes of that capsule, as [`inspect -explain`](#inspect) does, and
+through what the capsule asks for that a host may not have: its network, its
+volumes, its limits and what it asks for under `latency`. It ends with
+`ready: this host would run it`, or with `would refuse` and how many things
+stand in the way.
+
+It changes nothing: no host secret is made, no module is loaded and no file
+is written. Two things can only be found out by trying them, whether this
+user may make a user namespace and whether they are given a cgroup to manage,
+and each is tried in a process that ends at once. Run it as the user who will
+run the capsules: as root it says what root has, and of the host's other
+users only what its settings allow.
+
+| Option | Meaning |
+|---|---|
+| `-trust <pub>` | An extra trusted public key file, as for `run`. Repeatable |
+| `-json` | The same as JSON: `ready`, and the lists `host` and `some`, or `host` and `capsule`. Each entry has `check`, `result` (`pass`, `fail`, `absent` or `unknown`), `detail`, and for what is not there `turn` and `see` |
 
 ### host
 

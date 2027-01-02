@@ -404,8 +404,14 @@ same script.
 
 ```sh
 capsule version                    # capsule 0.12.0
+capsule doctor                     # what this host is ready for, and what is still to do
 sudo capsule host                  # prints this host's id and signing key id
 ```
+
+[`capsule doctor`](CLI.md#doctor) goes through what capsule needs of a host
+and says, for anything that is missing, what to do about it. It changes
+nothing, and the installer ends by running it. Until the host trusts a key it
+says `not ready`, which the step below mends.
 
 The first `capsule host` creates the host's secret, `/etc/capsule/host.key`.
 **Back that file up somewhere safe.** The host's identity, its log signatures
@@ -573,6 +579,9 @@ A user's own files are in `~/.config/capsule` and `~/.local/share/capsule`;
 delete those by hand if you want them gone.
 
 ## 8. If installation goes wrong
+
+`capsule doctor` names the ones below that are about the host, on a host that
+has them, with what to do.
 
 | Symptom | Cause and fix |
 |---|---|
