@@ -134,17 +134,21 @@ func cmdInspect(args []string) error {
 	fl.Var(&fleet, "fleet", "say for each of these hosts whether it would run the capsule, from what it said of itself in the ledger: `tissue` for the hosts of the tissue, or a host file (repeat for more)")
 	against := fl.String("against", "", "an older release of the capsule: say what has changed in what a host decides by")
 	maxAge := fl.Duration("max-age", 0, "with -fleet: how old what a host said of itself may be, as in 2m or 6h; for a host whose word is older the answer is `cannot tell`")
-	asJSON := fl.Bool("json", false, "with -fleet or -against: as JSON")
+	explain := fl.Bool("explain", false, "every check a host makes, each on a line of its own, with what would turn a refusal: for this host, or with -fleet for each of those")
+	asJSON := fl.Bool("json", false, "with -explain, -fleet or -against: as JSON")
 	fl.Parse(args)
-	if fl.NArg() != 1 || (*asJSON && len(fleet) == 0 && *against == "") {
-		return errors.New("usage: capsule inspect [-trust <pub>] <dir>\n       capsule inspect [-fleet tissue|<host file>]... [-max-age <duration>] [-against <older dir>] [-json] <dir>")
+	if fl.NArg() != 1 || (*asJSON && len(fleet) == 0 && *against == "" && !*explain) {
+		return errors.New("usage: capsule inspect [-trust <pub>] [-explain [-json]] <dir>\n       capsule inspect [-fleet tissue|<host file>]... [-explain] [-max-age <duration>] [-against <older dir>] [-json] <dir>")
 	}
 	if *maxAge != 0 && (len(fleet) == 0 || *maxAge < 0) {
 		return errors.New("-max-age goes with -fleet, and is a length of time such as 2m or 6h")
 	}
 	dir := fl.Arg(0)
 	if len(fleet) > 0 || *against != "" {
-		return inspectFleet(dir, fleet, *against, *maxAge, *asJSON)
+		return inspectFleet(dir, fleet, *against, *maxAge, *asJSON, *explain)
+	}
+	if *explain && *asJSON {
+		return explainJSON(dir, trust)
 	}
 	m, _, err := loadManifest(dir)
 	if err != nil {
@@ -337,12 +341,25 @@ func cmdInspect(args []string) error {
 		}
 		return noGPUs // and a start that cannot be given its GPUs is refused
 	}()
+	if *explain {
+		checks := explainHere(dir, keys, time.Now())
+		fmt.Println("checks")
+		printChecks("  ", checks)
+		// The decision below is the host's own, made as a start makes it.
+		// Should the lines above ever tell another story, that is said.
+		if (verdict == nil) != (firstFail(checks) == nil) {
+			fmt.Println("  (these lines and the decision below do not agree; the decision is the one a start would make)")
+		}
+	}
 	if verdict != nil {
 		what := "would refuse"
 		if isData {
 			what = "would not take it"
 		}
 		row("this host", "%s: %v", what, verdict)
+		if *explain {
+			return exitError(1) // asked for the whole account, a script gets the decision as the exit status too
+		}
 		return nil
 	}
 	if isData {

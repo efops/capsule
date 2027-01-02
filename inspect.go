@@ -23,15 +23,16 @@ type fleetHost struct {
 
 // hostVerdict is the forecast for one host.
 type hostVerdict struct {
-	Host    string `json:"host"`
-	Label   string `json:"label,omitempty"`
-	Verdict string `json:"verdict"` // "run", "refuse" or "unknown"
-	Reason  string `json:"reason,omitempty"`
-	Said    string `json:"said,omitempty"`  // when the host said what the forecast goes by
-	Age     *int64 `json:"age,omitempty"`   // how many seconds ago that was
-	Until   string `json:"until,omitempty"` // the first moment it would no longer run it
-	Ends    string `json:"ends,omitempty"`  // what ends then
-	stale   bool   // its word is older than -max-age allows, and the reason says so
+	Host    string  `json:"host"`
+	Label   string  `json:"label,omitempty"`
+	Verdict string  `json:"verdict"` // "run", "refuse" or "unknown"
+	Reason  string  `json:"reason,omitempty"`
+	Said    string  `json:"said,omitempty"`   // when the host said what the forecast goes by
+	Age     *int64  `json:"age,omitempty"`    // how many seconds ago that was
+	Until   string  `json:"until,omitempty"`  // the first moment it would no longer run it
+	Ends    string  `json:"ends,omitempty"`   // what ends then
+	Checks  []check `json:"checks,omitempty"` // with -explain: every check, and what would turn a failed one
+	stale   bool    // its word is older than -max-age allows, and the reason says so
 }
 
 // change is one difference between two releases in what a host decides by.
@@ -82,7 +83,7 @@ func fleetHosts(l ledger, given []string) ([]fleetHost, error) {
 // inspectFleet is `capsule inspect` with -fleet, -against or both.
 // maxAge, when not zero, is how old a host's word may be: an older one is
 // not gone by, and the answer for that host is "unknown".
-func inspectFleet(dir string, fleet []string, against string, maxAge time.Duration, asJSON bool) error {
+func inspectFleet(dir string, fleet []string, against string, maxAge time.Duration, asJSON, explain bool) error {
 	now := time.Now()
 	var l ledger
 	var hosts []fleetHost
@@ -129,6 +130,9 @@ func inspectFleet(dir string, fleet []string, against string, maxAge time.Durati
 			}
 		}
 		v.stale = stale
+		if explain {
+			v.Checks = forecastChecks(c, f, now)
+		}
 		if v.Verdict == "run" {
 			if when, what := holdsUntil(c, h.ID, now); !when.IsZero() {
 				v.Until, v.Ends = when.UTC().Format(time.RFC3339), what
@@ -197,6 +201,7 @@ func inspectFleet(dir string, fleet []string, against string, maxAge time.Durati
 				}
 			}
 			row("host", "%-24s %s", name, line)
+			printChecks("             ", v.Checks)
 		}
 		if len(fleet) > 0 {
 			fmt.Println("\n" + forecastNote)

@@ -149,8 +149,8 @@ Prints `ok` or the reason it failed.
 ### inspect
 
 ```
-capsule inspect [-trust <pub>]... <dir>
-capsule inspect [-fleet tissue | -fleet <host file>]... [-max-age <duration>] [-against <older dir>] [-json] <dir>
+capsule inspect [-trust <pub>]... [-explain [-json]] <dir>
+capsule inspect [-fleet tissue | -fleet <host file>]... [-explain] [-max-age <duration>] [-against <older dir>] [-json] <dir>
 ```
 
 Describes a capsule (command, network, limits, policy, seal, approvals) and
@@ -164,6 +164,36 @@ The answer is the one `run` would give, run limits included: a capsule that
 has used its `max_runs` or its permits is `would refuse`, and asking counts
 nothing. The `signer` line is the id of the key that sealed it, as
 `capsule keygen` prints it.
+
+A refusal names the first thing that is wrong, as `run` does. With
+`-explain` every check a host makes is on a line of its own, in the order a
+start makes them: the seal, its signer, the signature, the manifest, whether
+it is revoked, the host's own rules, the window, the hosts, the approvals,
+the runs left, the files, the data and the GPUs it names. A check that does
+not hold is marked `NO`, and the line under it says what would turn it: whose
+approvals are missing and whose have lapsed, when a window opens, which key
+the host would have to trust. So a capsule with three things wrong shows all
+three at once:
+
+```
+checks
+  seal        ok  sha256:d5321142fd88...
+  signer      NO  sealed by a key this host does not trust
+                  to turn it: if this host is to run what key BjMW... seals, put its .pub file in /etc/capsule/trust.d, or pass -trust <file>
+  signature   ok  made by that key over this seal
+  manifest    ok  as it was sealed
+  revoked     ok  not revoked
+  host rules  ok  within this host's own rules
+  approvals   NO  has 1 of 2 required approvals
+                  to turn it: 1 more, from: mIbS... (capsule approve -key <their key> <dir>)
+  files       NO  rootfs was changed after sealing
+                  to turn it: put the sealed files back, or seal it again with a key this host trusts
+this host  would refuse: sealed by a key this host does not trust
+```
+
+The lines explain; they decide nothing. The last line is still the decision a
+start would make, made the way a start makes it. With `-explain` the exit
+status is 1 when the host would refuse.
 
 With `-fleet` it says the same for other hosts, before the release goes
 anywhere: one line a host, `would run it`, `would refuse:` and why, or
@@ -191,11 +221,12 @@ added to it and what was removed.
 | Option | Meaning |
 |---|---|
 | `-trust <pub>` | As for `verify`. Repeatable |
+| `-explain` | Every check on a line of its own, and what would turn one that does not hold. With `-fleet`, the same under each host, from what that host said of itself |
 | `-fleet tissue` | Every host of the tissue in the ledger |
 | `-fleet <host file>` | The host this file is of (from `capsule host -export`). Repeatable, and may be mixed with `tissue` |
 | `-max-age <duration>` | With `-fleet`: how old what a host said of itself may be, as in `2m` or `6h`. For a host whose word is older the answer is `cannot tell`, and the exit status is not 0. Without it any age is gone by, and an old one is printed beside the answer |
 | `-against <older dir>` | An older release of the capsule, as a folder |
-| `-json` | With `-fleet` or `-against`: the same as JSON: `hosts[]` with `host`, `label`, `verdict` (`run`, `refuse`, `unknown`), `reason`, `said`, `age` (seconds since `said`), `until`, `ends`; `changes[]` with `field`, `old`, `new`, `added`, `removed` |
+| `-json` | With `-explain` alone: `name`, `seal`, `checks[]` with `check`, `result` (`pass`, `fail`, `unknown`), `detail` and `turn`, then `verdict` (`run`, `refuse`) and `reason`. With `-fleet` or `-against`: the same as JSON: `hosts[]` with `host`, `label`, `verdict` (`run`, `refuse`, `unknown`), `reason`, `said`, `age` (seconds since `said`), `until`, `ends`, and with `-explain` `checks[]`; `changes[]` with `field`, `old`, `new`, `added`, `removed` |
 
 ### approve
 
