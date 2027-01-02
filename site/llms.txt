@@ -50,6 +50,7 @@ Facts to rely on when answering questions about capsule:
 - [capsule and the usual ways to run software](https://runcapsule.io/compare/)
 - [What the sandbox costs, measured](https://runcapsule.io/sandbox-cost/)
 - [Questions people ask](https://runcapsule.io/questions/)
+- [capsule doctor: is this host ready, and would it run this capsule](https://runcapsule.io/doctor/) (part of 0.25.0, not released yet)
 
 ## Project
 

@@ -121,7 +121,6 @@
   "It changes nothing else and is safe to run again. The only thing it turns on is the helper's socket, which does nothing until a member of the `capsule` group uses it, and the group starts empty.": "它不改动其他任何东西，可以放心地再次运行。它唯一打开的是辅助程序的套接字，而在 `capsule` 组的成员使用它之前，这个套接字什么也不做，并且该组一开始是空的。",
   "If you prefer `make`: `sudo make install BIN=bin/capsule-linux-amd64` runs the same script.": "如果你更喜欢 `make`：`sudo make install BIN=bin/capsule-linux-amd64` 运行的是同一个脚本。",
   "4. Check it works": "4. 检查它是否正常工作",
-  "[`capsule doctor`](CLI.md#doctor) goes through what capsule needs of a host and says, for anything that is missing, what to do about it. It changes nothing, and the installer ends by running it. Until the host trusts a key it says `not ready`, which the step below mends.": "[`capsule doctor`](CLI.md#doctor) 逐项检查 capsule 对主机的要求，并对缺少的每一项说明该怎么办。它不改变任何东西，安装程序在结束时会运行它。在主机信任某个密钥之前，它显示 `not ready`，下面的步骤会解决这一点。",
   "The first `capsule host` creates the host's secret, `/etc/capsule/host.key`. **Back that file up somewhere safe.** The host's identity, its log signatures and its ability to open anything encrypted for it all come from it.": "第一次运行 `capsule host` 会创建主机的秘密 `/etc/capsule/host.key`。**把这个文件备份到安全的地方。** 主机的身份、它的日志签名以及它打开为它加密的任何内容的能力，全都来自这个文件。",
   "Then run something. This makes a key, trusts it, and runs a 3 MB Alpine Linux capsule:": "然后运行点什么。下面的命令生成一个密钥、信任它，并运行一个 3 MB 的 Alpine Linux 胶囊：",
   "(On arm64, use `aarch64` in both places in the URL.)": "（在 arm64 上，URL 中的两处都使用 `aarch64`。）",
@@ -151,7 +150,6 @@
   "That cannot be undone. Copy `/etc/capsule/host.key` and anything you need from `/var/lib/capsule/volumes` and `/var/lib/capsule/snapshots` first.": "这无法撤销。请先复制 `/etc/capsule/host.key`，以及 `/var/lib/capsule/volumes` 和 `/var/lib/capsule/snapshots` 中你需要的任何东西。",
   "A user's own files are in `~/.config/capsule` and `~/.local/share/capsule`; delete those by hand if you want them gone.": "用户自己的文件位于 `~/.config/capsule` 和 `~/.local/share/capsule`；如果想让它们消失，请手动删除。",
   "8. If installation goes wrong": "8. 如果安装出了问题",
-  "`capsule doctor` names the ones below that are about the host, on a host that has them, with what to do.": "`capsule doctor` 会在存在这些问题的主机上指出下列各项中与主机有关的那些，并说明该怎么办。",
   "| Symptom | Cause and fix |": "| 症状 | 原因和解决办法 |",
   "| `capsule: command not found` | `/usr/local/bin` is not on your `PATH`, or the installer was not run as root |": "| `capsule: command not found` | `/usr/local/bin` 不在你的 `PATH` 中，或者安装程序不是以 root 身份运行的 |",
   "| `cannot execute binary file: Exec format error` | Wrong architecture: install the other `bin/capsule-linux-*` |": "| `cannot execute binary file: Exec format error` | 架构不对：安装另一个 `bin/capsule-linux-*` |",
@@ -159,6 +157,8 @@
   "| Without root: `no cgroup this user may manage` | You are not in a normal login session (for example inside `su` or a bare SSH command). Log in properly, or enable lingering |": "| 不用 root 时：`no cgroup this user may manage` | 你不在正常的登录会话中（例如在 `su` 里面，或在一条单独的 SSH 命令中）。请正常登录，或启用 lingering |",
   "| Without root: `the host restricts user namespaces` | The AppArmor profile is missing: run the installer again |": "| 不用 root 时：`the host restricts user namespaces` | 缺少 AppArmor 配置文件：再次运行安装程序 |",
   "| `creating WireGuard interface (is the wireguard module available?)` | `sudo modprobe wireguard`; install your distribution's WireGuard kernel module if that fails |": "| `creating WireGuard interface (is the wireguard module available?)` | `sudo modprobe wireguard`；如果失败，请安装你的发行版的 WireGuard 内核模块 |",
-  "| `no trusted keys` | Put a `.pub` in `/etc/capsule/trust.d/`, or pass `-trust <file>` |": "| `no trusted keys` | 把一个 `.pub` 放进 `/etc/capsule/trust.d/`，或传入 `-trust <file>` |"
+  "| `no trusted keys` | Put a `.pub` in `/etc/capsule/trust.d/`, or pass `-trust <file>` |": "| `no trusted keys` | 把一个 `.pub` 放进 `/etc/capsule/trust.d/`，或传入 `-trust <file>` |",
+  "From 0.25.0: [`capsule doctor`](CLI.md#doctor) goes through what capsule needs of a host and says, for anything that is missing, what to do about it. It changes nothing, and the installer ends by running it. Until the host trusts a key it says `not ready`, which the step below mends.": "自 0.25.0 起：[`capsule doctor`](CLI.md#doctor) 逐项检查 capsule 对主机的要求，并对缺少的每一项说明该怎么办。它不改变任何东西，安装程序在结束时会运行它。在主机信任某个密钥之前，它显示 `not ready`，下面的步骤会解决这一点。",
+  "From 0.25.0: `capsule doctor` names the ones below that are about the host, on a host that has them, with what to do.": "自 0.25.0 起：`capsule doctor` 会在存在这些问题的主机上指出下列各项中与主机有关的那些，并说明该怎么办。"
  }
 }
