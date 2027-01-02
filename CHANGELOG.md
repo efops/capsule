@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.25.0
+
+*In candidate: 0.25.0 is not released yet, and no candidate of it has been made.*
+
+The first hour. What a new user meets before anything runs: whether the host is ready, and why a capsule is refused.
+
+### Added
+
+- **`capsule inspect -explain`: every check on a line of its own** (#220). A refusal names the first thing that is wrong, and a person who mends it meets the next. With `-explain`, `inspect` goes through every check a host makes, in the order a start makes them, and says under each one that does not hold what would turn it: whose approvals are missing and whose have lapsed, when a window opens, which key the host would have to trust. A capsule with three things wrong shows all three in one run. With `-fleet` the same is said under each host, from what that host said of itself in the ledger. `-json` gives it to a script. The lines explain and decide nothing: the decision is still the one a start makes.
+
 ## 0.24.0
 
 A fleet that knows what its hosts have. A host says in the fleet ledger, signed with its own key, what a decision about it rests on: its capsule version, the keys it trusts, the seals it has revoked, its own rules and its GPUs. A tissue places a cell that asks for GPUs only on a host that has them (#121), and `capsule inspect -fleet` says before a release goes out which hosts would run it and why another would not (#174). An earlier statement about Debian is corrected: orders without root never needed `dbus-user-session` (#201).

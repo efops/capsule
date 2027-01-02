@@ -53,6 +53,24 @@ JSON
 "$CAPSULE" inspect -trust e2e.pub e2e | grep -q "would run it" || fail "inspect does not say the sealed capsule would run"
 pass "inspect explains why a capsule would or would not run"
 
+# Several things wrong at once: sealed by a key the host does not know, and a
+# file added since. A refusal names the first; -explain names both, and what
+# would turn each.
+cp -a e2e e2e-two
+"$CAPSULE" keygen e2e-other >/dev/null
+"$CAPSULE" seal -key e2e-other.key e2e-two >/dev/null
+echo x > e2e-two/rootfs/added
+out=$("$CAPSULE" inspect -trust e2e.pub -explain e2e-two) && fail "inspect -explain ends with 0 for a capsule the host would refuse"
+echo "$out" | grep -q '^  signer  *NO  sealed by a key this host does not trust' || fail "inspect -explain does not name the unknown signer: $out"
+echo "$out" | grep -q '^  files  *NO  rootfs was changed after sealing' || fail "inspect -explain does not name the changed file as well: $out"
+[ "$(echo "$out" | grep -c 'to turn it: ')" = 2 ] || fail "inspect -explain does not say what would turn each: $out"
+echo "$out" | grep -q '^this host  would refuse: sealed by a key this host does not trust' || fail "inspect -explain changed the decision: $out"
+"$CAPSULE" inspect -trust e2e.pub -explain -json e2e-two | grep -q '"verdict": "refuse"' || fail "inspect -explain -json does not carry the decision"
+out=$("$CAPSULE" inspect -trust e2e.pub -explain e2e) || fail "inspect -explain ends with an error for a capsule the host would run: $out"
+echo "$out" | grep -q ' NO ' && fail "inspect -explain marks a check of a sound capsule: $out"
+rm -rf e2e-two e2e-other.key e2e-other.pub e2e-other.id
+pass "inspect -explain names everything that is wrong, and what would turn it"
+
 # Install it the way an operator would: trusted key, app directory, service.
 install -D -m 644 e2e.pub /etc/capsule/trust.d/e2e.pub
 mkdir -p /var/lib/capsule/apps /etc/capsule/apps
