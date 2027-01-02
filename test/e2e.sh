@@ -71,6 +71,32 @@ echo "$out" | grep -q ' NO ' && fail "inspect -explain marks a check of a sound 
 rm -rf e2e-two e2e-other.key e2e-other.pub e2e-other.id
 pass "inspect -explain names everything that is wrong, and what would turn it"
 
+# doctor, before this host trusts any key: it names that and what to do, ends
+# with 1, and leaves the host as it found it. With the key, it is ready, and
+# says of a capsule what inspect -explain says, and what the capsule asks for.
+if [ -z "$(ls /etc/capsule/trust.d/*.pub 2>/dev/null)" ]; then
+  out=$("$CAPSULE" doctor) && fail "doctor ends with 0 on a host that trusts no key"
+  echo "$out" | grep -q '^  trusted keys  *NO  no trusted keys' || fail "doctor does not name the missing keys: $out"
+  echo "$out" | grep -q 'to turn it: put their .pub file in /etc/capsule/trust.d' || fail "doctor does not say what to do about them: $out"
+fi
+before=$(ls -la /etc/capsule 2>/dev/null | cksum)
+out=$("$CAPSULE" doctor -trust e2e.pub e2e) || fail "doctor ends with an error for a capsule this host would run: $out"
+echo "$out" | grep -q '^  kernel  *ok  ' || fail "doctor does not say of the kernel: $out"
+echo "$out" | grep -q '^  cgroup v2  *ok  ' || fail "doctor does not say of cgroup v2: $out"
+echo "$out" | grep -q '^  limits  *ok  on memory, cpu, pids' || fail "doctor does not say of the limits the capsule sets: $out"
+echo "$out" | grep -q '^ready: this host would run it' || fail "doctor does not say the host is ready for it: $out"
+echo "$out" | grep -q ' NO ' && fail "doctor marks a check on a host that is ready: $out"
+cp -a e2e e2e-two
+echo x > e2e-two/rootfs/added
+out=$("$CAPSULE" doctor -trust e2e.pub e2e-two) && fail "doctor ends with 0 for a capsule the host would refuse"
+echo "$out" | grep -q '^  files  *NO  rootfs was changed after sealing' || fail "doctor does not name the changed file: $out"
+echo "$out" | grep -q '^would refuse: one thing stands in the way' || fail "doctor does not say the capsule would be refused: $out"
+"$CAPSULE" doctor -trust e2e.pub -json e2e-two | grep -q '"ready": false' || fail "doctor -json does not carry the answer"
+"$CAPSULE" doctor -trust e2e.pub -json e2e | grep -q '"ready": true' || fail "doctor -json does not say a ready host is ready"
+[ "$(ls -la /etc/capsule 2>/dev/null | cksum)" = "$before" ] || fail "doctor changed the host's settings"
+rm -rf e2e-two
+pass "doctor says what this host is ready for, and changes nothing"
+
 # Install it the way an operator would: trusted key, app directory, service.
 install -D -m 644 e2e.pub /etc/capsule/trust.d/e2e.pub
 mkdir -p /var/lib/capsule/apps /etc/capsule/apps

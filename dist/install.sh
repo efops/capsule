@@ -81,3 +81,10 @@ if [ -d /etc/apparmor.d/abi ] && [ -e /etc/apparmor.d/abi/4.0 ] && command -v ap
   apparmor_parser -r /etc/apparmor.d/capsule
 fi
 echo "installed $(/usr/local/bin/capsule version)"
+# What this host is ready for, and what is still to do. It changes nothing,
+# and a host that trusts no key yet has not failed to install. The one-line
+# installer says it itself, after this.
+if [ -z "${CAPSULE_INSTALLER:-}" ]; then
+  echo
+  /usr/local/bin/capsule doctor || true
+fi

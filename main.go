@@ -82,6 +82,12 @@ const usage = `usage:
     capsule tissue status                    what is alive, where, and which draw put it there
     capsule tend                             on a host: do its part of the tissue
   this host
+    capsule doctor [-json]                   whether this host is ready to run capsules: each thing
+                                             it needs on a line, and what to do about one it lacks.
+                                             It changes nothing
+    capsule doctor [-trust <pub>] [-json] <dir>
+                                             the same, and whether it would run this capsule: every
+                                             check, and what the capsule asks for that is not here
     capsule host [-export | -secret]         print this host's id and signing key id, or with
                                              -export the host file needed to seal a capsule for it,
                                              or with -secret, on a level 7 host, the secret it shares
@@ -140,6 +146,8 @@ func main() {
 	args := os.Args[2:]
 	var err error
 	switch os.Args[1] {
+	case "__probe": // internal: one thing `capsule doctor` finds out by trying it
+		err = cmdProbe(args)
 	case "__init": // internal: first process inside the new namespaces
 		err = initCapsule()
 	case "__enter": // internal: a command joining a running capsule for an exec order
@@ -222,6 +230,8 @@ func main() {
 		err = cmdFetch(args)
 	case "data":
 		err = cmdData(args)
+	case "doctor":
+		err = cmdDoctor(args)
 	case "inspect":
 		err = cmdInspect(args)
 	case "keygen":
